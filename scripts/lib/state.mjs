@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 
 export const QUESTION_RE = /^>\s*QUESTION\b/m;
 export const FIT_RE = /^Fit score:\s*[1-5]/m;
+export const WIREFRAMES_RE = /^>\s*Wireframes:\s*(\w+)/im;
 export const TASK_RE = /^- \[( |x|X)\] (T\d+):\s*(.*)$/;
 export const FEATURE_BRANCH = 'feature/';
 
@@ -18,12 +19,13 @@ export function parseTasks(text) {
   for (const line of (text ?? '').split(/\r?\n/)) {
     const m = line.match(TASK_RE);
     if (!m) continue;
-    const after = m[3].match(/\(after:\s*([^)]*)\)/)?.[1];
+    const list = (key) => m[3].match(new RegExp(`\\(${key}:\\s*([^)]*)\\)`))?.[1]?.split(/[,\s]+/).filter(Boolean) ?? [];
     tasks.push({
       id: m[2],
       done: m[1].toLowerCase() === 'x',
-      title: m[3].replace(/\s*\((covers|after):[^)]*\)/g, '').trim(),
-      after: after ? after.split(/[,\s]+/).filter(Boolean) : [],
+      title: m[3].replace(/\s*\((covers|after|screens):[^)]*\)/g, '').trim(),
+      after: list('after'),
+      screens: list('screens'),
     });
   }
   return tasks;
@@ -35,7 +37,7 @@ export function isHarnessComment(body) {
 
 // ---------- per-feature and global decisions (pure) ----------
 
-const WORK = ['feedback', 'execute', 'pr', 'spec'];
+const WORK = ['feedback', 'execute', 'pr', 'wireframe', 'spec'];
 const NEEDS_QUAN = ['question', 'grill', 'gate-a', 'gate-b'];
 const RANK = [...WORK, ...NEEDS_QUAN];
 
@@ -51,6 +53,7 @@ export function featureStep(f) {
   if (!f.grill || parseStatus(f.grill) !== 'done') return { step: 'grill', reason: 'Grill log missing or not Status: done.' };
   if (!f.spec) return { step: 'spec', reason: 'Grill done, no spec yet.' };
   if (!pr) return { step: 'spec', reason: 'Spec written but no draft PR yet: finish G2 by opening it.' };
+  if (f.spec.match(WIREFRAMES_RE)?.[1]?.toLowerCase() === 'pending') return { step: 'wireframe', reason: 'The spec has new or layout screens without a wireframe; draw them before Gate A.' };
   if (parseStatus(f.spec) !== 'approved') return { step: 'gate-a', reason: `Spec waits for approval on draft PR #${pr.number} (say or comment "approved").` };
   const tasks = parseTasks(f.spec);
   const done = new Set(tasks.filter((t) => t.done).map((t) => t.id));
