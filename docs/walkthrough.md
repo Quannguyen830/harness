@@ -194,12 +194,63 @@ Output là JSON: `step` (bước sẽ chạy), `kind` (`work` = agent tự làm,
 | 5 | `skills/{grill,spec,execute,pr,feedback}/` | Mỗi gear một skill: agent làm bước đó thế nào | Đọc lướt, mỗi file 1–2 trang |
 | 6 | `templates/` | Mẫu grill, spec, PR; `rules.md` (luật workflow nạp vào mọi project); `project/` (file mà `init-project` tạo cho project) | Đọc `rules.md`, phần còn lại lướt |
 | 7 | `hooks/` | `session-rules.mjs`: nạp luật lúc mở session. `verify.mjs`: không cho dừng khi test đỏ. `safety/`: 3 hook an toàn mượn từ ngoài | Biết chúng làm gì là đủ |
-| 8 | `scripts/` khác | `init-project`, `new-feature`, `check-spec`, `pr-feedback`, `collect-logs`, `upstream-diff`, `selftest` | Biết mỗi cái làm gì (dòng đầu mỗi file có ghi) |
+| 8 | `scripts/` khác | `init-project`, `new-feature`, `check-spec`, `pr-feedback`, `collect-logs`, `upstream-diff`, `selftest` | Từng file: mục 4b |
 | 9 | Skill mượn: `tdd`, `diagnosing-bugs`, `domain-modeling`, `codebase-design`, `code-review`, `prototype`, `writing-for-agents`, `frontend-design`, `find-docs` | Dùng theo nhu cầu, nguồn ghi trong `SOURCES.md` | Biết tên và lúc nào dùng |
 | 10 | `SOURCES.md`, `vendor-licenses/` | Mỗi thứ mượn: lấy từ đâu, bản nào, license gì, đã sửa gì | Lướt |
-| 11 | `test/`, `benchmarks/`, `docs/reports/` | Test tự động; số đo mỗi lần chạy; báo cáo mỗi version | Khi cần |
+| 11 | `test/`, `benchmarks/`, `docs/reports/` | Test tự động (từng file: mục 4b); số đo mỗi lần chạy; báo cáo mỗi version | Khi cần |
 
 **Gear và component khác nhau thế nào.** *Gear* là một **bước** của quy trình, mô tả bằng hợp đồng trong `gears/`. *Component* là **công cụ** mà bước đó dùng: skill, command, hook, script, template. Ví dụ: gear `pr` dùng các component `skills/pr`, `skills/code-review`, `templates/pr.md`. `selftest` kiểm tra rằng mọi component đều được ít nhất một gear dùng, và không có hai component làm cùng một việc.
+
+### 4b. Script và test — từng file
+
+**Vì sao có script.** Phần nào phải luôn cho cùng một kết quả thì viết thành code, không để agent tự đoán: chọn bước tiếp theo, đánh số feature, kiểm tra spec. Skill bảo agent chạy script và tin kết quả của nó. Ví dụ: `/next` đọc JSON từ `next-state` thay vì tự suy luận.
+
+**Nhóm A: agent gọi trong workflow**
+
+| Script | Dòng | Ai gọi | Làm gì | Xóa khi |
+|---|---|---|---|---|
+| `scripts/next-state.mjs` | 16 | `/next` | In JSON bước tiếp theo; chỉ là vỏ gọi `lib/state.mjs` | Không bao giờ, đây là lõi |
+| `scripts/lib/state.mjs` | ~200 | `next-state`, `pr-feedback` | **Bộ não:** đọc branch `feature/*`, PR, comment và docs; `featureStep` cho biết một feature đang ở bước nào; `decide` chọn giữa các feature | Không bao giờ, đây là lõi |
+| `scripts/new-feature.mjs` | 64 | G1 `grill` | Tìm số NNN tiếp theo (xét cả `master` lẫn mọi branch), tạo branch `feature/NNN-slug` và `grill.md` | Khi Claude Code có sẵn chức năng tương đương |
+| `scripts/check-spec.mjs` | 73 | G2 `spec` | Kiểm tra spec trước Gate A: đủ mục, không còn chỗ trống của template, task nào cũng `covers` một tiêu chí, không có vòng phụ thuộc, có task cập nhật `product.md` | Khi spec có cách kiểm tra khác |
+| `scripts/pr-feedback.mjs` | 11 | G5 `feedback` | In các comment trên một PR mà chưa có reply `[harness]` phía sau | Có thể gộp vào `next-state` (ứng viên để rút gọn) |
+| `scripts/init-project.mjs` | 63 | `/next` ở bước `init` | Biến một repo thành harness project: tạo `harness.json`, một `CLAUDE.md` nhỏ, `docs/`. Không bao giờ ghi đè file đã có | Không |
+
+**Nhóm B: công cụ cho bạn và cho việc bảo trì harness (không gear nào gọi)**
+
+| Script | Dòng | Khi nào chạy | Làm gì |
+|---|---|---|---|
+| `scripts/selftest.mjs` | 150 | Trước mỗi PR vào harness (luật trong `CLAUDE.md`) | Kiểm tra cấu trúc: gear nào cũng có contract, component nào cũng được dùng và không trùng tên, mỗi thứ mượn đều có dòng trong SOURCES kèm license, MCP được ghim version, version của spec bằng version của plugin |
+| `scripts/collect-logs.mjs` | 111 | Sau mỗi lần chạy, để ghi benchmark | Đọc `docs/interventions.md`, fit score và các PR của một project, rồi xuất `benchmarks/<ngày>.md`: tỉ lệ lỗi, gear nào hay tắc, tỉ lệ merge ngay lần đầu, số vòng sửa |
+| `scripts/upstream-diff.mjs` | 72 | Khi muốn lấy bản mới của skill mượn | So bản copy trong harness với bản gốc hiện tại (Matt, Context7, …). Chỉ đọc, không sửa gì |
+
+Hai hook cũng là code: `hooks/verify.mjs` (105 dòng, không cho agent dừng khi test đỏ) và `hooks/session-rules.mjs` (32 dòng, nạp luật lúc mở session).
+
+**Vì sao cần test.** Agent tin script tuyệt đối, và hook có thể chặn agent. Nếu chúng sai thì cả workflow sai theo mà không ai nhận ra. Mỗi script và hook có một file test chạy bằng `npm test` (`node:test` có sẵn, không cài thêm gì):
+
+| File test | Kiểm tra cái gì |
+|---|---|
+| `test/state.test.mjs` | `featureStep` đi qua cả vòng đời một feature; `decide`: việc agent tự làm được xếp trước việc cần bạn, feature cũ trước; comment chưa được trả lời; dừng `blocked` khi không đọc được GitHub; PR bị conflict quay về G4 |
+| `test/e2e-flow.test.mjs` | **Cả vòng trên một repo git thật** (tạo tạm): hai feature, draft PR, merge, dọn dẹp, và hook verify chặn khi test fail. GitHub được giả lập |
+| `test/new-feature.test.mjs` | Tạo slug (bỏ dấu tiếng Việt), đánh số tiếp theo xuyên các branch, tạo branch |
+| `test/check-spec.test.mjs` | Spec đúng thì qua; template chưa điền, tiêu chí không có task, phụ thuộc vòng tròn thì bị bắt |
+| `test/init-project.test.mjs` | Tạo đúng file, chạy lại không ghi đè, tự nhận ra lệnh verify (`npm test`, `pytest`, …) |
+| `test/verify-hook.test.mjs` | Không có `harness.json` thì bỏ qua; chỉ sửa docs thì không chạy test; test fail thì chặn, và chặn tới 3 lần rồi thôi |
+| `test/session-rules.test.mjs` | Trong harness project thì in luật, kể cả khi đứng ở thư mục con; ngoài harness project thì không in gì |
+| `test/selftest.test.mjs` | Repo thật thì qua; mỗi loại lỗi cấu trúc (thiếu component, skill không ai dùng, trùng tên, thiếu license, MCP không ghim version) đều bị bắt |
+| `test/measure.test.mjs` | `collect-logs`: đếm can thiệp, fit score, thống kê PR; `upstream-diff`: mỗi dòng SOURCES đều trỏ tới một đường dẫn GitHub |
+
+Ngoài ra, `hooks/safety/tests/` chứa bộ test gốc của 3 hook an toàn mượn từ ngoài (ghi chú trong `SOURCES.md`).
+
+Để tự chạy, trong `D:\Driver_D\harness`:
+
+```powershell
+npm test
+```
+
+```powershell
+node scripts/selftest.mjs
+```
 
 ---
 
