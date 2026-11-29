@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Prints the review feedback on a PR that is newer than its last commit, as JSON.
+// Prints the review feedback on a PR posted after its last [harness] reply (spec D23), as JSON.
 // Usage: node pr-feedback.mjs <pr-number> [--root <dir>]
 import { fetchUnaddressed } from './lib/state.mjs';
 
