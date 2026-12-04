@@ -23,6 +23,10 @@ Call the Skill tool with `harness:code-review`, fixed point `master`, spec `docs
 
 Run the `verify` command from `harness.json`, read the result, and keep its output for the Evidence section. Don't continue on red.
 
+## 3b. Capture the screens (spec with a UI section)
+
+For every screen in the spec's UI section, start the app and capture each state at both widths into `docs/features/<NNN-slug>/screenshots/<screen>-<state>` with `node "${CLAUDE_PLUGIN_ROOT}/scripts/screenshot.mjs" <url> <prefix>` (or the Playwright MCP for states that need clicks). For a **style** screen, also capture `master`'s version as `<screen>-before`. Open each image and compare it with the screen's wireframe notes; fix inside the feature's scope what doesn't match. Commit the images: `docs(<NNN>): screenshots`.
+
 ## 4. Fill the PR body and mark it ready
 
 Fill `${CLAUDE_PLUGIN_ROOT}/templates/pr.md`:
@@ -31,6 +35,7 @@ Fill `${CLAUDE_PLUGIN_ROOT}/templates/pr.md`:
 - **Covers:** every acceptance criterion with how it's met and the test that shows it.
 - **Summary:** the smallest view that makes the change clear (file tree, call tree, diff sketch or pseudocode).
 - **Evidence:** fresh verify output (result lines) and a before/after for behaviour.
+- **UI** (only with a UI section): per screen, one wireframe (or before) row, then one actual row per state, mobile and desktop. Replace the `## Wireframes` section G2.5 put in the draft body with this one. Image links must be absolute and pinned to the commit, so they render in the PR: `https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`.
 - **Self-review:** one line per axis with what was found and fixed.
 - **Merge danger:** two-way door if cheap to revert; one-way if it migrates data, deletes things or changes a public contract. Blast radius in one word.
 - **Docs in sync?:** tick only what is true.

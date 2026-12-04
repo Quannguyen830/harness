@@ -1,0 +1,57 @@
+---
+name: wireframe
+description: Harness gear G2.5. Draw a low-fidelity HTML wireframe, rendered to mobile and desktop PNGs, for every new or layout screen in a feature spec's UI section, so Quan approves the UI at Gate A before code. Use when /next picks the wireframe step.
+---
+
+# G2.5 Wireframe
+
+The spec is on the draft PR with `> Wireframes: pending`. Draw one wireframe per **new** or **layout** screen in its `## UI` section, so Quan approves what each screen shows at Gate A, before any task builds it. A wireframe answers *what is on the screen and where*; how it looks (colour, type) is decided later, in code, from `docs/design.md`.
+
+## 1. Load the context
+
+You are on `feature/<NNN-slug>`, pulled. Read the whole spec (the UI section, the criteria and tasks that name each screen), `docs/design.md` if it exists, and `docs/product.md`. Read [example.html](example.html): it is the fidelity and style every wireframe matches.
+
+## 2. Draw each screen
+
+For every `### Screen \`<screen>\` — new` or `— layout` block, write `docs/features/<NNN-slug>/wireframes/<screen>.html`:
+
+- **Low fidelity:** grey boxes, borders, placeholder bars for images and secondary text; one system font; no colour except the red number badges. Copy example.html's CSS and change only the layout.
+- **Real content:** real labels, button text and sample data from the spec's domain, so Quan judges the actual screen.
+- **Every state** the spec names (empty, loading, error, has data, ...) side by side, each labelled `State: <name>`.
+- **Responsive:** one file that lays out for both 390px and 1280px wide; show what appears or hides at each.
+- **Numbered badges** on the parts Quan should look at, matching the notes you write in step 4. For a `layout` screen, number only what changes.
+
+## 3. Render
+
+For each file run `node "${CLAUDE_PLUGIN_ROOT}/scripts/screenshot.mjs" docs/features/<NNN-slug>/wireframes/<screen>.html docs/features/<NNN-slug>/wireframes/<screen>`. It writes `<screen>-mobile.png` and `<screen>-desktop.png`. Open both images and check them yourself: nothing clipped or overlapping, every badge visible, every state present. Fix the HTML and render again until they are clean.
+
+For a **layout** screen, also capture the screen as it is today, from the running app: start it with the command in the project's `CLAUDE.md` or `package.json`, then run the same script on the screen's URL with the prefix `wireframes/<screen>-before`. If the app can't be started or the screen can't be reached by URL, stop and ask.
+
+## 4. Show it in the spec
+
+Under each screen's block in the spec, below its description, add:
+
+```markdown
+| Mobile | Desktop |
+|---|---|
+| ![<screen> mobile](wireframes/<screen>-mobile.png) | ![<screen> desktop](wireframes/<screen>-desktop.png) |
+
+Source: [<screen>.html](wireframes/<screen>.html)
+
+1. <what badge 1 marks and how it behaves>
+2. ...
+```
+
+For a layout screen, put a `Before` row with the `-before` images above the wireframe row. One note per badge, one line each, so Quan can comment on a single line of the PR.
+
+## 5. Register the screens
+
+Create `docs/design.md` from `${CLAUDE_PLUGIN_ROOT}/templates/design.md` if it doesn't exist (replace `{{name}}` with the project name). Under `## Screens`, add each new screen and point each drawn screen's wireframe link at this feature.
+
+## 6. Check, commit, stop at Gate A
+
+1. Set `> Wireframes: done` in the spec header. If the spec was `> Status: approved`, set it back to `> Status: draft`: Quan approves code-bound wireframes before any task uses them.
+2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-spec.mjs" docs/features/<NNN-slug>/spec.md` and fix every problem.
+3. One commit `docs(<NNN>): wireframes`, with the HTML, the PNGs, the spec and `docs/design.md`; push.
+4. Show the wireframes on the PR page, so Quan reviews them without opening the spec: add (or replace) a `## Wireframes` section in the draft PR body with one table per screen, its images linked absolute and pinned to the commit you just pushed (`https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`), then a line saying the notes to comment on are in the spec. Write the body to a file and run `gh pr edit <number> --body-file <file>`.
+5. ⛔ Gate A: tell Quan in chat (in his language) which screens were drawn, the open UI choices you made, and the PR link. He comments on any note line or on the PR; approving means saying "approved" here or commenting "approved" on the PR, and covers the spec and the wireframes together. Stop.

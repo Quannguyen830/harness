@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- Example wireframe for the harness wireframe skill: screen habit-list, feature 001. Low fidelity: layout, content and states only. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe: habit-list</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 15px/1.4 system-ui, sans-serif; color: #333; background: #fff; }
+  .box { border: 2px solid #999; border-radius: 4px; background: #f2f2f2; position: relative; }
+  .ph  { background: #d9d9d9; border-radius: 3px; }
+  .btn { border: 2px solid #555; border-radius: 4px; padding: 8px 14px; font-weight: 600; background: #fff; white-space: nowrap; }
+  .n   { position: absolute; top: -11px; left: -11px; width: 22px; height: 22px; border-radius: 50%;
+         background: #e5484d; color: #fff; font: 700 12px/22px system-ui; text-align: center; z-index: 2; }
+  .frame-label { font: 600 12px system-ui; color: #888; padding: 6px 12px; border-bottom: 1px dashed #ccc; }
+
+  .app { display: flex; min-height: 100vh; }
+  .side { display: none; }
+  .main { flex: 1; padding: 20px 16px; display: flex; flex-direction: column; gap: 20px; }
+  header.box { display: flex; justify-content: space-between; align-items: center; padding: 12px; }
+  .list { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
+  .check { width: 26px; height: 26px; border: 2px solid #555; border-radius: 4px; flex: none; }
+  .check.on { background: #555; }
+  .streak { margin-left: auto; color: #666; font-size: 13px; }
+  .empty { padding: 28px 12px; text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  .states { display: grid; gap: 20px; }
+
+  @media (min-width: 900px) {
+    .side { display: block; width: 220px; padding: 20px 16px; border-right: 2px solid #999; background: #f7f7f7; position: relative; }
+    .side .ph { height: 14px; margin: 14px 0; }
+    .main { padding: 28px 40px; }
+    .states { grid-template-columns: 1fr 1fr; align-items: start; }
+  }
+</style>
+</head>
+<body>
+<div class="frame-label">WIREFRAME · habit-list · feature 001</div>
+<div class="app">
+  <nav class="side"><span class="n" style="top:8px;left:auto;right:8px">5</span>
+    <b>Habits</b><div class="ph" style="width:70%"></div><div class="ph" style="width:55%"></div><div class="ph" style="width:60%"></div>
+  </nav>
+  <main class="main">
+    <header class="box"><span class="n">1</span>
+      <div><b>Today</b><div style="font-size:13px;color:#666">Sunday, 29 Nov</div></div>
+      <span class="btn">+ Add habit</span>
+    </header>
+
+    <div class="states">
+      <section class="box list"><span class="n">2</span>
+        <div style="font-size:12px;color:#888">State: has habits</div>
+        <div class="row"><span class="check on"></span>Drink water<span class="streak">🔥 12 days</span></div>
+        <div class="row"><span class="check"></span>Read 20 pages<span class="streak">3 days</span></div>
+        <div class="row"><span class="check"></span>Walk 30 min<span class="streak">—</span></div>
+        <div style="position:relative;font-size:13px;color:#666;padding-top:4px"><span class="n" style="top:-2px">4</span>&nbsp;&nbsp;&nbsp;&nbsp;1 of 3 done today</div>
+      </section>
+
+      <section class="box empty"><span class="n">3</span>
+        <div style="font-size:12px;color:#888">State: empty</div>
+        <div class="ph" style="width:64px;height:64px;border-radius:50%"></div>
+        <b>No habits yet</b>
+        <div style="color:#666;font-size:13px">Add one thing you want to do every day.</div>
+        <span class="btn">+ Add habit</span>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

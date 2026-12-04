@@ -10,6 +10,7 @@ Nên đọc theo thứ tự sau, mỗi phần khoảng 10–20 phút:
 3. **Mục 3:** tự mở sandbox và đối chiếu từng bước.
 4. **Mục 4:** đi qua repo harness, từng thư mục.
 5. **Mục 5:** trên máy bây giờ có gì (sau v0.4).
+6. **Mục 6:** feature có giao diện: wireframe trước khi code (v0.5, đang làm).
 
 ---
 
@@ -25,14 +26,15 @@ Harness sửa cả ba bằng **một quy trình cố định** và **một bộ 
 **Quy trình: 5 bước, gọi là gear, và 2 cổng duyệt, gọi là gate.**
 
 ```
-G1 Grill → G2 Spec → ⛔ Gate A → G3 Execute → G4 PR → ⛔ Gate B → (G5 Feedback bất cứ lúc nào có comment)
+G1 Grill → G2 Spec → (G2.5 Wireframe, chỉ khi có màn hình) → ⛔ Gate A → G3 Execute → G4 PR → ⛔ Gate B → (G5 Feedback bất cứ lúc nào có comment)
 ```
 
 | Bước | Ai làm | Làm gì | Để lại gì |
 |---|---|---|---|
 | G1 Grill | Agent hỏi, bạn trả lời | Phỏng vấn bạn cho đến khi rõ feature | `grill.md` |
 | G2 Spec | Agent | Viết spec: tiêu chí chấp nhận (EARS) và danh sách task, rồi mở **draft PR** | `spec.md`, draft PR |
-| ⛔ Gate A | **Bạn** | Đọc spec, nói "approved" (trong chat hoặc comment trên PR), hoặc yêu cầu sửa | `> Status: approved` |
+| G2.5 Wireframe | Agent | Chỉ khi spec có màn hình mới hoặc đổi bố cục: vẽ wireframe từng màn hình (mục 6) | `wireframes/` |
+| ⛔ Gate A | **Bạn** | Đọc spec (và wireframe), nói "approved" (trong chat hoặc comment trên PR), hoặc yêu cầu sửa | `> Status: approved` |
 | G3 Execute | Agent | Mỗi lần làm một task, test trước, mỗi task một commit | commit `feat(NNN/Tn)` |
 | G4 PR | Agent | Tự review theo spec, sửa lỗi, điền body PR, chuyển PR sang ready | commit `fix(NNN): self-review` |
 | ⛔ Gate B | **Bạn** | Review, comment `Fit: N — ...`, rồi merge | fit score |
@@ -212,7 +214,8 @@ Output là JSON: `step` (bước sẽ chạy), `kind` (`work` = agent tự làm,
 | `scripts/next-state.mjs` | 16 | `/next` | In JSON bước tiếp theo; chỉ là vỏ gọi `lib/state.mjs` | Không bao giờ, đây là lõi |
 | `scripts/lib/state.mjs` | ~200 | `next-state`, `pr-feedback` | **Bộ não:** đọc branch `feature/*`, PR, comment và docs; `featureStep` cho biết một feature đang ở bước nào; `decide` chọn giữa các feature | Không bao giờ, đây là lõi |
 | `scripts/new-feature.mjs` | 64 | G1 `grill` | Tìm số NNN tiếp theo (xét cả `master` lẫn mọi branch), tạo branch `feature/NNN-slug` và `grill.md` | Khi Claude Code có sẵn chức năng tương đương |
-| `scripts/check-spec.mjs` | 73 | G2 `spec` | Kiểm tra spec trước Gate A: đủ mục, không còn chỗ trống của template, task nào cũng `covers` một tiêu chí, không có vòng phụ thuộc, có task cập nhật `product.md` | Khi spec có cách kiểm tra khác |
+| `scripts/check-spec.mjs` | ~125 | G2 `spec`, G2.5 `wireframe` | Kiểm tra spec trước Gate A: đủ mục, không còn chỗ trống của template, task nào cũng `covers` một tiêu chí, không có vòng phụ thuộc, có task cập nhật `product.md`. Với mục `## UI`: tên và loại màn hình hợp lệ, màn hình nào cũng có task làm, có dòng `> Wireframes:` khi cần, và khi `done` thì file wireframe tồn tại thật | Khi spec có cách kiểm tra khác |
+| `scripts/screenshot.mjs` | ~60 | G2.5, G3, G4, G5 | Chụp một file HTML hoặc một URL ở hai khổ: 390px (điện thoại) và 1280px (máy tính). Dùng Playwright CLI ghim version với Chrome/Edge có sẵn trên máy | Khi Claude Code tự chụp và xem màn hình được |
 | `scripts/pr-feedback.mjs` | 11 | G5 `feedback` | In các comment trên một PR mà chưa có reply `[harness]` phía sau | Có thể gộp vào `next-state` (ứng viên để rút gọn) |
 | `scripts/init-project.mjs` | 63 | `/next` ở bước `init` | Biến một repo thành harness project: tạo `harness.json`, một `CLAUDE.md` nhỏ, `docs/`. Không bao giờ ghi đè file đã có | Không |
 
@@ -230,10 +233,11 @@ Hai hook cũng là code: `hooks/verify.mjs` (105 dòng, không cho agent dừng 
 
 | File test | Kiểm tra cái gì |
 |---|---|
-| `test/state.test.mjs` | `featureStep` đi qua cả vòng đời một feature; `decide`: việc agent tự làm được xếp trước việc cần bạn, feature cũ trước; comment chưa được trả lời; dừng `blocked` khi không đọc được GitHub; PR bị conflict quay về G4 |
+| `test/state.test.mjs` | `featureStep` đi qua cả vòng đời một feature, kể cả bước wireframe (chạy sau khi có draft PR, trước Gate A, kể cả khi spec đã approved); `decide`: việc agent tự làm được xếp trước việc cần bạn, feature cũ trước; comment chưa được trả lời; dừng `blocked` khi không đọc được GitHub; PR bị conflict quay về G4 |
 | `test/e2e-flow.test.mjs` | **Cả vòng trên một repo git thật** (tạo tạm): hai feature, draft PR, merge, dọn dẹp, và hook verify chặn khi test fail. GitHub được giả lập |
 | `test/new-feature.test.mjs` | Tạo slug (bỏ dấu tiếng Việt), đánh số tiếp theo xuyên các branch, tạo branch |
-| `test/check-spec.test.mjs` | Spec đúng thì qua; template chưa điền, tiêu chí không có task, phụ thuộc vòng tròn thì bị bắt |
+| `test/check-spec.test.mjs` | Spec đúng thì qua; template chưa điền, tiêu chí không có task, phụ thuộc vòng tròn thì bị bắt; mục UI: thiếu `> Wireframes:`, thiếu file wireframe, màn hình `layout` thiếu ảnh "before", tên/loại màn hình sai |
+| `test/screenshot.test.mjs` | Đường dẫn file thành URL, một prefix ra hai file mobile/desktop, Playwright được ghim version |
 | `test/init-project.test.mjs` | Tạo đúng file, chạy lại không ghi đè, tự nhận ra lệnh verify (`npm test`, `pytest`, …) |
 | `test/verify-hook.test.mjs` | Không có `harness.json` thì bỏ qua; chỉ sửa docs thì không chạy test; test fail thì chặn, và chặn tới 3 lần rồi thôi |
 | `test/session-rules.test.mjs` | Trong harness project thì in luật, kể cả khi đứng ở thư mục con; ngoài harness project thì không in gì |
@@ -271,3 +275,39 @@ claude plugin update harness@harness
 ```
 
 Tiếp theo: chạy habit tracker, **bạn tự điều khiển**. Đó là lần đo thật đầu tiên.
+
+---
+
+## 6. Feature có giao diện (v0.5, đang làm)
+
+**Vấn đề.** Với feature có UI, bạn muốn **thấy màn hình và duyệt trước khi agent code**. Test không cho biết màn hình trông ra sao, và trước đây spec chỉ mô tả bằng chữ.
+
+**Cách làm: thêm gear G2.5 Wireframe, dùng chung Gate A.**
+
+```
+G2 Spec ─► G2.5 Wireframe ─► ⛔ Gate A ─► G3 Execute ─► G4 PR ─► ⛔ Gate B
+           (chỉ khi spec có                 (agent tự xem     (ảnh thật đặt cạnh
+            màn hình new/layout)             ảnh chụp)          wireframe)
+```
+
+**Đơn vị là màn hình, không phải task.** Mỗi màn hình có một tên cố định cho cả project (ví dụ `habit-list`), liệt kê trong `docs/design.md`. Task ghi màn hình nó làm: `(screens: habit-list)`. Feature sau sửa màn đó thì dùng lại đúng tên.
+
+**G2 xếp mỗi màn hình vào một trong ba loại**, bạn sửa được ở Gate A:
+
+| Loại | Khi nào | Trước Gate A | Ở Gate B |
+|---|---|---|---|
+| `new` | Màn hình chưa có | Wireframe | Wireframe cạnh màn hình thật |
+| `layout` | Đổi cấu trúc, nội dung hay luồng của màn đã có | Ảnh màn hình hiện tại ("before") cạnh wireframe mới, chỉ đánh số chỗ thay đổi | Wireframe cạnh màn hình thật |
+| `style` | Chỉ đổi khoảng cách, màu, chữ | Không có gì | Ảnh trước cạnh ảnh sau |
+
+**Wireframe là gì.** Một file HTML "thô": hộp xám, chữ thật, đủ mọi trạng thái (trống, có dữ liệu…), và các chấm đỏ đánh số. `scripts/screenshot.mjs` chụp nó ra hai ảnh PNG (điện thoại và máy tính). Mẫu chuẩn là `skills/wireframe/example.html`. Trong spec, mỗi màn hình có hai ảnh cạnh nhau và danh sách chú thích 1, 2, 3 khớp với các chấm đỏ. Hai ảnh này cũng hiện ngay trong body của draft PR, nên bạn không phải mở file spec. Bạn comment vào đúng dòng chú thích trên PR; G5 sửa HTML, chụp lại rồi push.
+
+**Ai lo màu sắc, font chữ?** Không phải wireframe. Task UI đầu tiên của project chọn "Visual direction" bằng skill `frontend-design` và ghi vào `docs/design.md`. Bạn thấy nó ở Gate B của feature đó.
+
+**State máy.** Spec có thêm dòng `> Wireframes: pending | done`. Khi là `pending` và draft PR đã mở, `/next` chọn bước `wireframe`. Nếu sau Gate A bạn comment thêm một màn hình, G5 đặt lại `pending`. G2.5 vẽ xong thì trả spec về `draft` để bạn duyệt lại: không task nào code một màn hình chưa được duyệt.
+
+**File mới hoặc sửa:** `gears/wireframe.md`, `skills/wireframe/` (SKILL.md và example.html), `scripts/screenshot.mjs`, `templates/design.md`, mục `## UI` trong `templates/spec.md`, mục UI trong `templates/pr.md`; skill spec/execute/pr/feedback mỗi skill thêm vài dòng; `state.mjs` và `check-spec.mjs` hiểu mục UI.
+
+**Chưa làm (cố ý):** quay video hoặc GIF, vì GitHub chỉ phát video được kéo thả bằng tay, còn GIF cần thêm ffmpeg; test so ảnh tự động (visual regression).
+
+**Chạy thử trên sandbox (2026-12-05).** Hai feature trên `harness-sandbox`: 004 thêm màn hình mới `counter-page` (PR #6, đã merge), 005 đổi layout của nó (PR #7). Mọi bước chạy đúng, tốn khoảng $14. Lần chạy tìm ra 5 lỗ hổng, đã sửa hết trên PR #24. Ví dụ: ở Gate A, PR chưa hiện ảnh wireframe; sau khi G5 sửa UI, PR vẫn hiện ảnh cũ. Chi tiết trong `benchmarks/2026-12-05-v0.5-ui-features.md`. Loại `style` chưa được chạy thử.

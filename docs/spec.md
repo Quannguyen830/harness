@@ -84,10 +84,11 @@ Which gear uses which components:
 | `/next` | command `next`, scripts `next-state`, `init-project` |
 | G1 Grill | skill `grill` (from `grilling`) + template `grill.md`; skill `prototype` when a question is best answered by something visible |
 | G2 Spec | skill `spec` + template `spec.md` (Spec Kit + EARS) + script `check-spec` |
-| G3 Execute | skill `execute` + skill `tdd` + hook `verify` |
-| G4 PR | skill `pr` + skill `code-review` (self-review against the spec) + template `pr.md` |
-| G5 Feedback | skill `feedback` + script `pr-feedback` |
-| *(on demand)* | skills `diagnosing-bugs`, `domain-modeling`, `codebase-design`, `find-docs`, `frontend-design`, `writing-for-agents`; MCP server `playwright`; safety hooks |
+| G2.5 Wireframe | skill `wireframe` + script `screenshot` + template `design.md` |
+| G3 Execute | skill `execute` + skill `tdd` + hook `verify`; for UI tasks skill `frontend-design`, script `screenshot`, MCP server `playwright` |
+| G4 PR | skill `pr` + skill `code-review` (self-review against the spec) + template `pr.md`; script `screenshot` for UI |
+| G5 Feedback | skill `feedback` + script `pr-feedback`; script `screenshot` to re-render a wireframe |
+| *(on demand)* | skills `diagnosing-bugs`, `domain-modeling`, `codebase-design`, `find-docs`, `writing-for-agents`; safety hooks |
 
 Rules that follow:
 
@@ -115,7 +116,9 @@ feature/001-streaks:  grill.md ─ spec.md ─ T1 ─ T2 ─ T3 ─ (fixes)
 Idea
  → [G1 Grill]    branch feature/<NNN-slug>; agent interviews Quan        → grill.md
  → [G2 Spec]     agent writes spec + tasks; opens a DRAFT PR to master    → spec.md
- → ⛔ Gate A      Quan reviews the spec on the draft PR and approves
+ → [G2.5 Wireframe] only if the spec adds or restructures screens:
+                 agent draws a low-fidelity wireframe per screen           → wireframes/
+ → ⛔ Gate A      Quan reviews the spec (and wireframes) on the draft PR and approves
  → [G3 Execute]  one task = one commit on the same branch, repeated per task
  → [G4 PR]       agent self-reviews the branch against the spec, marks the PR ready
  → ⛔ Gate B      Quan reviews, comments the fit score, merges
@@ -141,6 +144,7 @@ Example: after Gate A on a spec with tasks T1–T3, `/next` builds T1 and stops;
 | A comment on its PR has no `[harness]` reply after it | **G5 Feedback** | work |
 | Spec approved, an unchecked task is ready | **G3 Execute** that task | work |
 | All tasks checked, PR still draft — or ready but in conflict with `master` | **G4 PR** (rebase first) | work |
+| Spec has `> Wireframes: pending` and its draft PR exists | **G2.5 Wireframe** | work |
 | Grill done, no spec (or no draft PR yet) | **G2 Spec** | work |
 | A `> QUESTION` block is open in its docs | **question** — remind Quan | needs Quan |
 | Grill missing or not `Status: done` | **G1 Grill** — continue the interview | needs Quan |
@@ -157,13 +161,14 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 |---|---|---|---|---|
 | G1 Grill | `/next <idea>`, or an open feature's grill is unfinished | Idea (free text), `docs/product.md`, `docs/decisions.md` | Branch `feature/<NNN-slug>` with `grill.md`: rounds, decisions, open questions | Quan says the idea is clear enough → `Status: done` |
 | G2 Spec | Grill done, no spec | `grill.md`, `docs/product.md`, the codebase | `spec.md` (problem, scope, non-goals, EARS acceptance criteria, test seams, decisions, task list) committed on the branch; a **draft PR** to `master` | Spec passes `check-spec`, draft PR opened → Gate A |
+| G2.5 Wireframe | Spec has `> Wireframes: pending`, draft PR open | The spec's UI section, `docs/design.md`, the running app (for screens that exist) | Per new/layout screen: `wireframes/<screen>.html` + mobile and desktop PNGs, shown in the spec with numbered notes; `docs/design.md` lists the screens; `> Wireframes: done` | Every such screen drawn, check-spec passes → Gate A |
 | G3 Execute | Spec approved, a task is ready | One task + spec | One commit `feat(Tn): ...` on the feature branch with code, tests, synced docs and the task's checkbox ticked; verify passes | Task done and verified, or a stop condition hits |
 | G4 PR | All tasks checked, PR still draft | The feature branch, the spec | Self-review with `code-review` (standards + spec) and fixes; PR body filled from `pr.md`; PR marked ready for review | PR ready → Gate B |
 | G5 Feedback | A comment on the feature PR has no `[harness]` reply after it | The comments | Docs first, then code; verify; pushed to the same branch; one `docs/interventions.md` line per comment; one `[harness]` reply | Docs, tasks and code consistent again |
 
 ### 4.4 Gates
 
-- **Gate A — approve the spec.** The spec is on the draft PR, so Quan reads it on GitHub and can comment on any line; G5 applies the comments. To approve, Quan says "approved" in chat or comments "approved" on the PR; the agent records `Status: approved` in the spec and pushes. (GitHub's own "Approve" button is not available: the agent works through Quan's GitHub account, so Quan is the PR's author, and authors cannot approve their own PRs.) Quan never has to edit the file himself.
+- **Gate A — approve the spec.** One approval covers the spec and its wireframes (§4.10). The spec is on the draft PR, so Quan reads it on GitHub and can comment on any line; G5 applies the comments. To approve, Quan says "approved" in chat or comments "approved" on the PR; the agent records `Status: approved` in the spec and pushes. (GitHub's own "Approve" button is not available: the agent works through Quan's GitHub account, so Quan is the PR's author, and authors cannot approve their own PRs.) Quan never has to edit the file himself.
 - **A comment counts as handled** once a `[harness]` reply is posted after it. G5 always ends with such a reply, so pushing task commits never hides an unanswered comment.
 - **Gate B — accept the feature.** Quan reviews the ready PR (GitHub's "changes since last review" helps), comments if needed (G5 applies), writes the fit score as a comment (`Fit: 4 — <one sentence>`), and merges. The agent records the fit score in the spec before the merge. **Merging is the only way a feature reaches `master`, and only Quan merges.**
 
@@ -173,11 +178,14 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 docs/
   product.md               # the CURRENT truth about the system (living doc)
   decisions.md             # project-wide decision log, append-only
+  design.md                # visual direction and the list of screens (projects with a UI, §4.10)
   interventions.md         # intervention log for this project (§8)
   features/
     001-streaks/
       grill.md
       spec.md              # scope, acceptance, test seams, task list, fit score
+      wireframes/          # <screen>.html + PNGs (G2.5), only for features with a UI
+      screenshots/         # the built screens (G4), only for features with a UI
 ```
 
 - Feature specs are **history**; `product.md` is **the present**. The last task of every feature updates `product.md`.
@@ -225,6 +233,23 @@ The agent must stop and ask when:
 3. Quan comments on two lines of the spec; `/next` applies them (G5). Quan approves.
 4. `/next auto` → T1, T2, T3 as three commits (G3), self-review (G4), PR marked ready; stops at Gate B. Meanwhile Quan can start `/next export to CSV` as a second feature.
 5. Quan reviews, leaves one comment and `Fit: 4 — ...`; `/next` applies the comment (G5) and records the fit score. Quan merges.
+
+### 4.10 Features with a UI
+
+Quan sees and approves every screen before code builds it. The unit is the **screen**, not the task:
+
+- **Screens have project-wide names** (`habit-list`), listed in `docs/design.md` with a link to their latest wireframe. Specs, wireframes, tasks (`(screens: habit-list)`) and screenshots use the same name, so a later feature changing a screen reuses it.
+- **G2 classifies each screen** in the spec's `## UI` section by what changes for the user:
+
+| Kind | What changes | Before Gate A | At Gate B |
+|---|---|---|---|
+| `new` | The screen doesn't exist yet | Wireframe | Wireframe beside the built screen |
+| `layout` | Structure, content or flow of an existing screen | Today's screen ("before") beside the wireframe, notes only on what changes | Wireframe beside the built screen |
+| `style` | Spacing, colour or type, within `docs/design.md` | Nothing | Before beside after |
+
+  Quan can reclassify a screen at Gate A with a comment.
+- **A wireframe** is a low-fidelity HTML file (grey boxes, real content, every state, numbered badges) rendered to a 390px and a 1280px PNG by `scripts/screenshot.mjs`. The spec shows both images and one note line per badge, so Quan comments on a single line of the PR; G5 edits the HTML and renders again. Look and feel are not in the wireframe: the first UI task fixes them in `docs/design.md` with `frontend-design`, shown at that feature's Gate B.
+- **G3** builds each screen to its wireframe and looks at it (screenshots at both widths, no console errors) before the task counts as done. **G4** commits the final screenshots and puts them beside the wireframes in the PR body. Video and GIFs are not used yet.
 
 ## 5. Gear contract
 
@@ -281,14 +306,14 @@ harness/
     spec.md              # this document
     walkthrough.md       # guided tour for Quan (Vietnamese), updated every version
     reports/             # build and review reports
-  gears/                 # contracts only: next.md, grill.md, spec.md, execute.md, pr.md, feedback.md
+  gears/                 # contracts only: next.md, grill.md, spec.md, wireframe.md, execute.md, pr.md, feedback.md
   # components, organised by kind (the standard Claude Code plugin layout):
   skills/                # grill/, spec/, execute/, pr/, feedback/, tdd/, code-review/, prototype/, ...
   commands/              # next.md
   hooks/                 # hooks.json, verify.mjs, safety hooks
   agents/                # empty until a gear needs a subagent
-  templates/             # grill.md, spec.md, pr.md, project scaffold files
-  scripts/               # next-state, init-project, new-feature, check-spec, pr-feedback, selftest, upstream-diff, collect-logs
+  templates/             # grill.md, spec.md, pr.md, design.md, project scaffold files
+  scripts/               # next-state, init-project, new-feature, check-spec, screenshot, pr-feedback, selftest, upstream-diff, collect-logs
   test/                  # node:test suites, including an end-to-end flow
   SOURCES.md
   vendor-licenses/
@@ -389,11 +414,15 @@ Each run records the harness version (git tag). Greenfield runs are not reproduc
 - Every change to `~/.claude` is listed first and approved by Quan item by item. Nothing is changed before that review.
 - **Exit criteria:** a fresh Claude Code session in any repo loads only the harness for workflow jobs (one of each).
 
+**v0.5: UI workflow** — exit criteria met in the sandbox (2026-12-05, `benchmarks/2026-12-05-v0.5-ui-features.md`); release pending.
+- Gear G2.5 Wireframe: screens Quan approves at Gate A before code (§4.10); G3 and G4 look at the built screens.
+- **Exit criteria:** in `harness-sandbox`, a live agent takes one feature with a new screen and one changing an existing screen through wireframes → approval → build → PR with screenshots.
+
 **Then: dogfood.** Greenfield baseline run on the habit tracker, with Quan driving.
 
 **After validation:** the harness becomes the base for all of Quan's other repos.
 
-**Later, only when the intervention log shows real pain:** Matt's issue-tracker flow · kanban board · contracts for special task types (data migration, UI, architecture decisions) · eval and guardrails · decision-first review view · subagents · memory · automatic doc/code sync checks · triggering `/next` automatically from new PR comments.
+**Later, only when the intervention log shows real pain:** Matt's issue-tracker flow · kanban board · contracts for special task types (data migration, architecture decisions; UI is §4.10) · eval and guardrails · decision-first review view · subagents · memory · automatic doc/code sync checks · triggering `/next` automatically from new PR comments.
 
 ### 9.1 Machine cleanup list (v0.4, approved item by item on 2026-11-18)
 
@@ -416,7 +445,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 
 ## 10. Non-goals (v0.x)
 
-- No UI.
+- No UI for the harness itself (projects' UIs are covered by §4.10).
 - No unattended loop that merges or skips a gate. `/next auto` stops at every gate.
 - No multi-user or corporate features.
 - No support for other people's workflows.
@@ -464,6 +493,8 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D23 | Gate A approval is "approved" in chat or as a PR comment (GitHub's Approve is impossible on one's own PR). A PR comment is handled once a `[harness]` reply follows it. `/next` does all work it can before stopping for anything that needs Quan. | 2026-11-18 |
 | D24 | Principle 12: Quan understands every piece. Smaller steps, explained first; each version ships with an updated `docs/walkthrough.md`. | 2026-11-18 |
 | D25 | One version number: the spec carries the plugin's version (`plugin.json`), bumped together at each release and tagged `vX.Y.Z`. The old separate spec numbering (spec v0.3 → code v0.2, spec v0.4 → code v0.3) ends at 0.4.0. | 2026-11-18 |
+
+| D26 | **UI features get wireframes before code** (§4.10): gear G2.5 draws a low-fidelity HTML wireframe, rendered to mobile and desktop PNGs, for every new or layout screen; Gate A approves spec and wireframes together. Screens have project-wide names in `docs/design.md`. Screenshots in the PR; no video yet. | 2026-11-29 |
 
 Still open:
 
