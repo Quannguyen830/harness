@@ -29,6 +29,7 @@ If a spec change touches tasks already committed, rework their code in this same
 
 1. Edit the docs, then the code, test-first where behaviour changes (`harness:tdd`).
 2. If code changed, run the `verify` command from `harness.json` and read the result. Don't push on red.
+3. If the code change touches a screen and the PR body has a `## UI` section, capture that screen's states again into `screenshots/` (as G4 step 3b does), push, then point every image link in the body at the new commit sha and run `gh pr edit <number> --body-file <file>`. Links pinned to the old sha keep showing the old screen.
 
 ## 4. Log every correction (harness spec §8)
 
