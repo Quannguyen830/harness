@@ -414,7 +414,7 @@ Each run records the harness version (git tag). Greenfield runs are not reproduc
 - Every change to `~/.claude` is listed first and approved by Quan item by item. Nothing is changed before that review.
 - **Exit criteria:** a fresh Claude Code session in any repo loads only the harness for workflow jobs (one of each).
 
-**v0.5: UI workflow** — in progress.
+**v0.5: UI workflow** — exit criteria met in the sandbox (2026-12-05, `benchmarks/2026-12-05-v0.5-ui-features.md`); release pending.
 - Gear G2.5 Wireframe: screens Quan approves at Gate A before code (§4.10); G3 and G4 look at the built screens.
 - **Exit criteria:** in `harness-sandbox`, a live agent takes one feature with a new screen and one changing an existing screen through wireframes → approval → build → PR with screenshots.
 

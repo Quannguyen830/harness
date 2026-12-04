@@ -300,7 +300,7 @@ G2 Spec ─► G2.5 Wireframe ─► ⛔ Gate A ─► G3 Execute ─► G4 PR �
 | `layout` | Đổi cấu trúc, nội dung hay luồng của màn đã có | Ảnh màn hình hiện tại ("before") cạnh wireframe mới, chỉ đánh số chỗ thay đổi | Wireframe cạnh màn hình thật |
 | `style` | Chỉ đổi khoảng cách, màu, chữ | Không có gì | Ảnh trước cạnh ảnh sau |
 
-**Wireframe là gì.** Một file HTML "thô": hộp xám, chữ thật, đủ mọi trạng thái (trống, có dữ liệu…), và các chấm đỏ đánh số. `scripts/screenshot.mjs` chụp nó ra hai ảnh PNG (điện thoại và máy tính). Mẫu chuẩn là `skills/wireframe/example.html`. Trong spec, mỗi màn hình có hai ảnh cạnh nhau và danh sách chú thích 1, 2, 3 khớp với các chấm đỏ. Bạn comment vào đúng dòng chú thích trên PR; G5 sửa HTML, chụp lại rồi push.
+**Wireframe là gì.** Một file HTML "thô": hộp xám, chữ thật, đủ mọi trạng thái (trống, có dữ liệu…), và các chấm đỏ đánh số. `scripts/screenshot.mjs` chụp nó ra hai ảnh PNG (điện thoại và máy tính). Mẫu chuẩn là `skills/wireframe/example.html`. Trong spec, mỗi màn hình có hai ảnh cạnh nhau và danh sách chú thích 1, 2, 3 khớp với các chấm đỏ. Hai ảnh này cũng hiện ngay trong body của draft PR, nên bạn không phải mở file spec. Bạn comment vào đúng dòng chú thích trên PR; G5 sửa HTML, chụp lại rồi push.
 
 **Ai lo màu sắc, font chữ?** Không phải wireframe. Task UI đầu tiên của project chọn "Visual direction" bằng skill `frontend-design` và ghi vào `docs/design.md`. Bạn thấy nó ở Gate B của feature đó.
 
@@ -308,4 +308,6 @@ G2 Spec ─► G2.5 Wireframe ─► ⛔ Gate A ─► G3 Execute ─► G4 PR �
 
 **File mới hoặc sửa:** `gears/wireframe.md`, `skills/wireframe/` (SKILL.md và example.html), `scripts/screenshot.mjs`, `templates/design.md`, mục `## UI` trong `templates/spec.md`, mục UI trong `templates/pr.md`; skill spec/execute/pr/feedback mỗi skill thêm vài dòng; `state.mjs` và `check-spec.mjs` hiểu mục UI.
 
-**Chưa làm (cố ý):** quay video hoặc GIF, vì GitHub chỉ phát video được kéo thả bằng tay, còn GIF cần thêm ffmpeg; test so ảnh tự động (visual regression); chạy thử trên sandbox (là điều kiện để xong v0.5).
+**Chưa làm (cố ý):** quay video hoặc GIF, vì GitHub chỉ phát video được kéo thả bằng tay, còn GIF cần thêm ffmpeg; test so ảnh tự động (visual regression).
+
+**Chạy thử trên sandbox (2026-12-05).** Hai feature trên `harness-sandbox`: 004 thêm màn hình mới `counter-page` (PR #6, đã merge), 005 đổi layout của nó (PR #7). Mọi bước chạy đúng, tốn khoảng $14. Lần chạy tìm ra 5 lỗ hổng, đã sửa hết trên PR #24. Ví dụ: ở Gate A, PR chưa hiện ảnh wireframe; sau khi G5 sửa UI, PR vẫn hiện ảnh cũ. Chi tiết trong `benchmarks/2026-12-05-v0.5-ui-features.md`. Loại `style` chưa được chạy thử.
