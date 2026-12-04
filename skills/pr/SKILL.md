@@ -35,7 +35,7 @@ Fill `${CLAUDE_PLUGIN_ROOT}/templates/pr.md`:
 - **Covers:** every acceptance criterion with how it's met and the test that shows it.
 - **Summary:** the smallest view that makes the change clear (file tree, call tree, diff sketch or pseudocode).
 - **Evidence:** fresh verify output (result lines) and a before/after for behaviour.
-- **UI** (only with a UI section): per screen, the wireframe (or before image) beside the actual screenshot, mobile and desktop. Image links must be absolute and pinned to the commit, so they render in the PR: `https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`.
+- **UI** (only with a UI section): per screen, one wireframe (or before) row, then one actual row per state, mobile and desktop. Replace the `## Wireframes` section G2.5 put in the draft body with this one. Image links must be absolute and pinned to the commit, so they render in the PR: `https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`.
 - **Self-review:** one line per axis with what was found and fixed.
 - **Merge danger:** two-way door if cheap to revert; one-way if it migrates data, deletes things or changes a public contract. Blast radius in one word.
 - **Docs in sync?:** tick only what is true.

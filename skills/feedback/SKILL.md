@@ -35,7 +35,7 @@ If a spec change touches tasks already committed, rework their code in this same
 For every item except "approved", fit scores and plain questions, append one line to `docs/interventions.md` on this branch:
 
 ```
-| <date> | <feature> | <task or -> | <gear that produced the issue: grill/spec/execute/pr> | <type> | <what Quan pointed out> | <what the system should have done> |
+| <date> | <feature> | <task or -> | <gear that produced the issue: grill/spec/wireframe/execute/pr> | <type> | <what Quan pointed out> | <what the system should have done> |
 ```
 
 Type is about whose fault it was: `agent-mistake` (spec was clear, agent got it wrong), `missing-context`, `spec-gap` (spec was vague or missing it), `manual-trigger`, or `changed-mind` (Quan changed his mind: not a harness fault). Pick honestly; this log is how the harness improves. Quan confirms or edits the lines when he reviews.
