@@ -5,7 +5,7 @@ How {{name}} looks and which screens it has. Created by the first feature with a
 ## Visual direction
 
 <!--
-Filled by the first task that builds UI, with the frontend-design skill; Quan sees it at Gate B of that feature.
+Filled by G2.5 of the first feature with screens, with the frontend-design skill, and shown as a style tile; Quan approves it at that feature's Gate A.
 Keep it to the tokens the code uses: colour (4–6 named hex values), type (families, scale), spacing, radius, and the
 component library if any. Later UI tasks follow this section; changing it is a decision for docs/decisions.md.
 -->

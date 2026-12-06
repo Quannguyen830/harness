@@ -302,7 +302,9 @@ G2 Spec ─► G2.5 Wireframe ─► ⛔ Gate A ─► G3 Execute ─► G4 PR �
 
 **Wireframe là gì.** Một file HTML "thô": hộp xám, chữ thật, đủ mọi trạng thái (trống, có dữ liệu…), và các chấm đỏ đánh số. `scripts/screenshot.mjs` chụp nó ra hai ảnh PNG (điện thoại và máy tính). Mẫu chuẩn là `skills/wireframe/example.html`. Trong spec, mỗi màn hình có hai ảnh cạnh nhau và danh sách chú thích 1, 2, 3 khớp với các chấm đỏ. Hai ảnh này cũng hiện ngay trong body của draft PR, nên bạn không phải mở file spec. Bạn comment vào đúng dòng chú thích trên PR; G5 sửa HTML, chụp lại rồi push.
 
-**Ai lo màu sắc, font chữ?** Không phải wireframe. Task UI đầu tiên của project chọn "Visual direction" bằng skill `frontend-design` và ghi vào `docs/design.md`. Bạn thấy nó ở Gate B của feature đó.
+**Ai lo màu sắc, font chữ?** Không phải wireframe. Đây là quyết định cấp project, giống stack hay schema, nên bạn duyệt nó trước khi code. Lần đầu một feature có màn hình (`docs/design.md` còn ghi _Not chosen yet_), G2.5 vẽ thêm một **style tile**: một trang HTML có màu thật, gồm bảng màu, cỡ chữ và vài thành phần mẫu (nút, ô nhập, thông báo lỗi). Nó dùng skill `frontend-design` và ghi các token vào `docs/design.md`. Bạn duyệt style tile ở Gate A, cùng lúc với wireframe. Từ đó G3 chỉ làm theo, không tự chọn nữa (D27).
+
+**Ảnh để ở đâu?** Ảnh wireframe và ảnh chụp được commit vào repo của project. Mỗi feature UI có khoảng 4–8 ảnh, mỗi ảnh 20–60KB. Khi `docs/features` vượt khoảng 50MB hoặc clone chậm thấy rõ thì chuyển ảnh sang một dịch vụ lưu ảnh bên ngoài (D28).
 
 **State máy.** Spec có thêm dòng `> Wireframes: pending | done`. Khi là `pending` và draft PR đã mở, `/next` chọn bước `wireframe`. Nếu sau Gate A bạn comment thêm một màn hình, G5 đặt lại `pending`. G2.5 vẽ xong thì trả spec về `draft` để bạn duyệt lại: không task nào code một màn hình chưa được duyệt.
 

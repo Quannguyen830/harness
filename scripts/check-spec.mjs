@@ -17,14 +17,16 @@ export function parseScreens(text) {
   if (ui === undefined) return null;
   return ui.split(/^### /m).slice(1).map((block) => {
     const m = block.match(/^Screen\s+`([^`]+)`\s*[—-]+\s*(\w+)/);
-    return { name: m?.[1] ?? null, kind: m?.[2]?.toLowerCase() ?? null, heading: block.split(/\r?\n/)[0], body: block };
+    return { name: m?.[1] ?? null, kind: m?.[2]?.toLowerCase() ?? null, heading: block.split(/\r?\n/)[0], body: block, tile: /^Style tile\b/i.test(block) };
   });
 }
 
 // The UI section (wireframe gear, spec §4.3): screen names and kinds, task links, wireframe files.
 function checkUi(text, tasks, dir) {
   const problems = [];
-  const screens = parseScreens(text);
+  const blocks = parseScreens(text);
+  const tile = blocks?.find((b) => b.tile);
+  const screens = blocks?.filter((b) => !b.tile) ?? null;
   const linked = tasks.filter((t) => t.screens.length);
   if (!screens) {
     if (linked.length) problems.push(`tasks name screens (${linked.map((t) => t.id).join(', ')}) but there is no "## UI" section`);
@@ -46,7 +48,12 @@ function checkUi(text, tasks, dir) {
   if (drawn.length && !state) problems.push(`screens ${drawn.map((s) => s.name).join(', ')} need wireframes: add "> Wireframes: pending" to the header`);
   if (!drawn.length && state) problems.push('"> Wireframes:" is set but no screen is new or layout; remove the line');
   if (state && !['pending', 'done'].includes(state)) problems.push(`"> Wireframes: ${state}" must be pending or done`);
+  if (tile && !drawn.length) problems.push('a style tile needs at least one new or layout screen (G2.5 draws it)');
   if (state === 'done') {
+    if (tile) for (const f of ['style-tile.html', 'style-tile-mobile.png', 'style-tile-desktop.png']) {
+      if (!tile.body.includes(`wireframes/${f}`)) problems.push(`style tile does not link wireframes/${f}`);
+      else if (dir && !fs.existsSync(path.join(dir, 'wireframes', f))) problems.push(`style tile links wireframes/${f}, which does not exist`);
+    }
     for (const s of drawn) {
       const files = [`${s.name}.html`, `${s.name}-mobile.png`, `${s.name}-desktop.png`];
       if (s.kind === 'layout') files.push(`${s.name}-before-mobile.png`, `${s.name}-before-desktop.png`);

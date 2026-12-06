@@ -78,6 +78,13 @@ test('done wireframes must be linked, exist, and have notes; layout screens need
   assert.ok(problems.includes('screen habit-list has no numbered notes (1. ...) for its wireframe badges'));
 });
 
+test('a style tile is not a screen, and when done must link its three files', () => {
+  const tile = '### Style tile\n| ![m](wireframes/style-tile-mobile.png) | ![d](wireframes/style-tile-desktop.png) |\nSource: [t](wireframes/style-tile.html)\n';
+  assert.deepEqual(checkSpec(ui('done', `${tile}${drawnNew}### Screen \`settings\` — style\ny\n`)), []);
+  assert.ok(checkSpec(ui('done', `### Style tile\nnothing\n${drawnNew}### Screen \`settings\` — style\ny\n`)).includes('style tile does not link wireframes/style-tile.html'));
+  assert.ok(checkSpec(ui(null, `${tile}### Screen \`habit-list\` — style\nx\n### Screen \`settings\` — style\ny\n`)).some((p) => p.includes('style tile needs at least one new or layout screen')));
+});
+
 test('bad screen names, kinds and task links are reported', () => {
   const problems = checkSpec(ui('pending', '### Screen `Habit List` — new\nx\n### Screen `settings` — modal\ny\n'));
   assert.ok(problems.some((p) => p.includes('must read: Screen `<kebab-name>`')));

@@ -84,8 +84,8 @@ Which gear uses which components:
 | `/next` | command `next`, scripts `next-state`, `init-project` |
 | G1 Grill | skill `grill` (from `grilling`) + template `grill.md`; skill `prototype` when a question is best answered by something visible |
 | G2 Spec | skill `spec` + template `spec.md` (Spec Kit + EARS) + script `check-spec` |
-| G2.5 Wireframe | skill `wireframe` + script `screenshot` + template `design.md` |
-| G3 Execute | skill `execute` + skill `tdd` + hook `verify`; for UI tasks skill `frontend-design`, script `screenshot`, MCP server `playwright` |
+| G2.5 Wireframe | skill `wireframe` + script `screenshot` + template `design.md`; skill `frontend-design` for the style tile |
+| G3 Execute | skill `execute` + skill `tdd` + hook `verify`; for UI tasks script `screenshot`, MCP server `playwright` |
 | G4 PR | skill `pr` + skill `code-review` (self-review against the spec) + template `pr.md`; script `screenshot` for UI |
 | G5 Feedback | skill `feedback` + script `pr-feedback`; script `screenshot` to re-render a wireframe |
 | *(on demand)* | skills `diagnosing-bugs`, `domain-modeling`, `codebase-design`, `find-docs`, `writing-for-agents`; safety hooks |
@@ -161,7 +161,7 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 |---|---|---|---|---|
 | G1 Grill | `/next <idea>`, or an open feature's grill is unfinished | Idea (free text), `docs/product.md`, `docs/decisions.md` | Branch `feature/<NNN-slug>` with `grill.md`: rounds, decisions, open questions | Quan says the idea is clear enough → `Status: done` |
 | G2 Spec | Grill done, no spec | `grill.md`, `docs/product.md`, the codebase | `spec.md` (problem, scope, non-goals, EARS acceptance criteria, test seams, decisions, task list) committed on the branch; a **draft PR** to `master` | Spec passes `check-spec`, draft PR opened → Gate A |
-| G2.5 Wireframe | Spec has `> Wireframes: pending`, draft PR open | The spec's UI section, `docs/design.md`, the running app (for screens that exist) | Per new/layout screen: `wireframes/<screen>.html` + mobile and desktop PNGs, shown in the spec with numbered notes; `docs/design.md` lists the screens; `> Wireframes: done` | Every such screen drawn, check-spec passes → Gate A |
+| G2.5 Wireframe | Spec has `> Wireframes: pending`, draft PR open | The spec's UI section, `docs/design.md`, the running app (for screens that exist) | Per new/layout screen: `wireframes/<screen>.html` + mobile and desktop PNGs, shown in the spec with numbered notes; a style tile while no visual direction is chosen; `docs/design.md` lists the screens; `> Wireframes: done` | Every such screen drawn, check-spec passes → Gate A |
 | G3 Execute | Spec approved, a task is ready | One task + spec | One commit `feat(Tn): ...` on the feature branch with code, tests, synced docs and the task's checkbox ticked; verify passes | Task done and verified, or a stop condition hits |
 | G4 PR | All tasks checked, PR still draft | The feature branch, the spec | Self-review with `code-review` (standards + spec) and fixes; PR body filled from `pr.md`; PR marked ready for review | PR ready → Gate B |
 | G5 Feedback | A comment on the feature PR has no `[harness]` reply after it | The comments | Docs first, then code; verify; pushed to the same branch; one `docs/interventions.md` line per comment; one `[harness]` reply | Docs, tasks and code consistent again |
@@ -248,7 +248,7 @@ Quan sees and approves every screen before code builds it. The unit is the **scr
 | `style` | Spacing, colour or type, within `docs/design.md` | Nothing | Before beside after |
 
   Quan can reclassify a screen at Gate A with a comment.
-- **A wireframe** is a low-fidelity HTML file (grey boxes, real content, every state, numbered badges) rendered to a 390px and a 1280px PNG by `scripts/screenshot.mjs`. The spec shows both images and one note line per badge, so Quan comments on a single line of the PR; G5 edits the HTML and renders again. Look and feel are not in the wireframe: the first UI task fixes them in `docs/design.md` with `frontend-design`, shown at that feature's Gate B.
+- **A wireframe** is a low-fidelity HTML file (grey boxes, real content, every state, numbered badges) rendered to a 390px and a 1280px PNG by `scripts/screenshot.mjs`. The spec shows both images and one note line per badge, so Quan comments on a single line of the PR; G5 edits the HTML and renders again. Look and feel are not in the wireframe: the first feature with screens also gets a full-colour **style tile** from G2.5 (palette, type scale, basic parts, drawn with `frontend-design`), whose tokens go into `docs/design.md`; Quan approves it at that Gate A, and later features follow it (D27). Images are committed to the project repo (D28).
 - **G3** builds each screen to its wireframe and looks at it (screenshots at both widths, no console errors) before the task counts as done. **G4** commits the final screenshots and puts them beside the wireframes in the PR body. Video and GIFs are not used yet.
 
 ## 5. Gear contract
@@ -493,8 +493,9 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D23 | Gate A approval is "approved" in chat or as a PR comment (GitHub's Approve is impossible on one's own PR). A PR comment is handled once a `[harness]` reply follows it. `/next` does all work it can before stopping for anything that needs Quan. | 2026-11-18 |
 | D24 | Principle 12: Quan understands every piece. Smaller steps, explained first; each version ships with an updated `docs/walkthrough.md`. | 2026-11-18 |
 | D25 | One version number: the spec carries the plugin's version (`plugin.json`), bumped together at each release and tagged `vX.Y.Z`. The old separate spec numbering (spec v0.3 → code v0.2, spec v0.4 → code v0.3) ends at 0.4.0. | 2026-11-18 |
-
 | D26 | **UI features get wireframes before code** (§4.10): gear G2.5 draws a low-fidelity HTML wireframe, rendered to mobile and desktop PNGs, for every new or layout screen; Gate A approves spec and wireframes together. Screens have project-wide names in `docs/design.md`. Screenshots in the PR; no video yet. | 2026-11-29 |
+| D27 | **The visual direction is approved at Gate A, like a stack or schema:** G2.5 of the first feature with screens draws a full-colour style tile with `frontend-design` and writes its tokens into `docs/design.md`; G3 only follows them. (Before: the first UI task chose it and Quan saw it at Gate B, after the code.) | 2026-12-06 |
+| D28 | **Wireframe PNGs and screenshots stay in the project repo** for now (4–8 files of 20–60 KB per UI feature). Revisit when `docs/features` passes ~50 MB or cloning gets noticeably slow; then move images to an image host and keep only links. | 2026-12-06 |
 
 Still open:
 

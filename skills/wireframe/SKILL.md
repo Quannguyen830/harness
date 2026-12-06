@@ -5,7 +5,7 @@ description: Harness gear G2.5. Draw a low-fidelity HTML wireframe, rendered to 
 
 # G2.5 Wireframe
 
-The spec is on the draft PR with `> Wireframes: pending`. Draw one wireframe per **new** or **layout** screen in its `## UI` section, so Quan approves what each screen shows at Gate A, before any task builds it. A wireframe answers *what is on the screen and where*; how it looks (colour, type) is decided later, in code, from `docs/design.md`.
+The spec is on the draft PR with `> Wireframes: pending`. Draw one wireframe per **new** or **layout** screen in its `## UI` section, so Quan approves what each screen shows at Gate A, before any task builds it. A wireframe answers *what is on the screen and where*. How the project looks (colour, type) is decided once, by the **style tile** (step 2b), the first time a feature has screens; after that every screen follows `docs/design.md`.
 
 ## 1. Load the context
 
@@ -20,6 +20,16 @@ For every `### Screen \`<screen>\` — new` or `— layout` block, write `docs/f
 - **Every state** the spec names (empty, loading, error, has data, ...) side by side, each labelled `State: <name>`.
 - **Responsive:** one file that lays out for both 390px and 1280px wide; show what appears or hides at each.
 - **Numbered badges** on the parts Quan should look at, matching the notes you write in step 4. For a `layout` screen, number only what changes.
+
+## 2b. Style tile (only while the visual direction is not chosen)
+
+If `docs/design.md` is missing or its Visual direction still says _Not chosen yet_, this feature chooses it, so Quan approves the look at Gate A like a stack or schema, before any code:
+
+1. Call the Skill tool with `harness:frontend-design` and pick one direction that fits `docs/product.md`.
+2. Write `docs/features/<NNN-slug>/wireframes/style-tile.html`: one page in full colour with the palette as named swatches (hex values), the type scale with real text, and the project's basic parts (button, input, a card or list row, an error message), using real content from this feature's screens. It is a sample sheet, not a screen.
+3. Write the same tokens into `docs/design.md`'s Visual direction (create the file from `${CLAUDE_PLUGIN_ROOT}/templates/design.md` if needed).
+
+Render it in step 3 like a screen (prefix `wireframes/style-tile`) and show it in step 4 under a `### Style tile` heading at the top of the UI section, with notes on the choices Quan should judge.
 
 ## 3. Render
 
@@ -53,5 +63,5 @@ Create `docs/design.md` from `${CLAUDE_PLUGIN_ROOT}/templates/design.md` if it d
 1. Set `> Wireframes: done` in the spec header. If the spec was `> Status: approved`, set it back to `> Status: draft`: Quan approves code-bound wireframes before any task uses them.
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-spec.mjs" docs/features/<NNN-slug>/spec.md` and fix every problem.
 3. One commit `docs(<NNN>): wireframes`, with the HTML, the PNGs, the spec and `docs/design.md`; push.
-4. Show the wireframes on the PR page, so Quan reviews them without opening the spec: add (or replace) a `## Wireframes` section in the draft PR body with one table per screen, its images linked absolute and pinned to the commit you just pushed (`https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`), then a line saying the notes to comment on are in the spec. Write the body to a file and run `gh pr edit <number> --body-file <file>`.
-5. ⛔ Gate A: tell Quan in chat (in his language) which screens were drawn, the open UI choices you made, and the PR link. He comments on any note line or on the PR; approving means saying "approved" here or commenting "approved" on the PR, and covers the spec and the wireframes together. Stop.
+4. Show the wireframes on the PR page, so Quan reviews them without opening the spec: add (or replace) a `## Wireframes` section in the draft PR body with one table per screen (and the style tile first, if there is one), its images linked absolute and pinned to the commit you just pushed (`https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`), then a line saying the notes to comment on are in the spec. Write the body to a file and run `gh pr edit <number> --body-file <file>`.
+5. ⛔ Gate A: tell Quan in chat (in his language) which screens were drawn, the visual direction if this feature chose it, the open UI choices you made, and the PR link. He comments on any note line or on the PR; approving means saying "approved" here or commenting "approved" on the PR, and covers the spec and the wireframes together. Stop.
