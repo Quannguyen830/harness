@@ -34,7 +34,7 @@ If a spec change touches tasks already committed, rework their code in this same
 
 ## 4. Log every correction (harness spec §8)
 
-For every item except "approved", fit scores and plain questions, append one line to `docs/interventions.md` on this branch:
+For every item except "approved", style tile picks, fit scores and plain questions, append one line to `docs/interventions.md` on this branch:
 
 ```
 | <date> | <feature> | <task or -> | <gear that produced the issue: grill/spec/wireframe/execute/pr> | <type> | <what Quan pointed out> | <what the system should have done> |
