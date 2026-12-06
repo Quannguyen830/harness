@@ -25,7 +25,7 @@ For every `### Screen \`<screen>\` — new` or `— layout` block, write `docs/f
 
 If `docs/design.md` is missing or its Visual direction still says _Not chosen yet_, this feature chooses it, so Quan approves the look at Gate A like a stack or schema, before any code:
 
-1. Call the Skill tool with `harness:frontend-design` and pick one direction that fits `docs/product.md`.
+1. Call the Skill tool with `harness:frontend-design` and pick one direction that fits `docs/product.md` and obeys `docs/decisions.md` (a project that allows no external dependencies gets system fonts, not web fonts).
 2. Write `docs/features/<NNN-slug>/wireframes/style-tile.html`: one page in full colour with the palette as named swatches (hex values), the type scale with real text, and the project's basic parts (button, input, a card or list row, an error message), using real content from this feature's screens. It is a sample sheet, not a screen.
 3. Write the same tokens into `docs/design.md`'s Visual direction (create the file from `${CLAUDE_PLUGIN_ROOT}/templates/design.md` if needed).
 
