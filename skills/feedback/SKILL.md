@@ -15,7 +15,8 @@ Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/pr-feedback.mjs" <number>`. It lists ev
 
 | Item | What you do |
 |---|---|
-| **"approved"** (Gate A) | Set `> Status: approved` in the spec |
+| **"approved"** (Gate A) | Set `> Status: approved` in the spec. If it has `### Style tiles`, keep only the chosen tile (below) |
+| **A style tile letter** ("B", "pick B") | Write that tile's tokens into `docs/design.md`'s Visual direction and set `Recommended:` to `Chosen: <x>`. At approval, delete the other tiles' files and rows; with no pick, the recommended tile is the chosen one |
 | **`Fit: N — <sentence>`** (Gate B) | Append `Fit score: N — <sentence>` as the last line of the spec |
 | Changes *what* the feature should do (criterion, scope, a decision, a task) | **Spec first:** edit the spec (and `docs/decisions.md` if it outlives the feature), then the code. If the spec isn't approved yet, editing the spec is all there is |
 | On a wireframe (a note line, an image, "move X") | Edit `wireframes/<screen>.html`, render it again with `scripts/screenshot.mjs`, update the screen's notes in the spec. Adding a screen or turning one into new/layout instead: add or edit its UI block and set `> Wireframes: pending`, so `/next` draws it before Gate A |

@@ -78,11 +78,16 @@ test('done wireframes must be linked, exist, and have notes; layout screens need
   assert.ok(problems.includes('screen habit-list has no numbered notes (1. ...) for its wireframe badges'));
 });
 
-test('a style tile is not a screen, and when done must link its three files', () => {
-  const tile = '### Style tile\n| ![m](wireframes/style-tile-mobile.png) | ![d](wireframes/style-tile-desktop.png) |\nSource: [t](wireframes/style-tile.html)\n';
-  assert.deepEqual(checkSpec(ui('done', `${tile}${drawnNew}### Screen \`settings\` — style\ny\n`)), []);
-  assert.ok(checkSpec(ui('done', `### Style tile\nnothing\n${drawnNew}### Screen \`settings\` — style\ny\n`)).includes('style tile does not link wireframes/style-tile.html'));
-  assert.ok(checkSpec(ui(null, `${tile}### Screen \`habit-list\` — style\nx\n### Screen \`settings\` — style\ny\n`)).some((p) => p.includes('style tile needs at least one new or layout screen')));
+test('style tiles are not screens; when done each links its files and one is recommended or chosen', () => {
+  const row = (x) => `| ${x.toUpperCase()} | ![m](wireframes/style-tile-${x}-mobile.png) | ![d](wireframes/style-tile-${x}-desktop.png) | [s](wireframes/style-tile-${x}.html) |\n`;
+  const tiles = (pick, ...xs) => `### Style tiles\n${xs.map(row).join('')}${pick}\n`;
+  const rest = `${drawnNew}### Screen \`settings\` — style\ny\n`;
+  assert.deepEqual(checkSpec(ui('done', tiles('Recommended: b — calm', 'a', 'b', 'c') + rest)), []);
+  assert.deepEqual(checkSpec(ui('done', tiles('Chosen: b', 'b') + rest)), []);
+  assert.ok(checkSpec(ui('done', tiles('', 'a', 'b') + rest)).some((p) => p.includes('add "Recommended: <x>')));
+  assert.ok(checkSpec(ui('done', tiles('Chosen: c', 'a', 'b') + rest)).includes('style tiles: "c" is recommended or chosen but has no tile'));
+  assert.ok(checkSpec(ui('done', '### Style tiles\n![m](wireframes/style-tile-a-mobile.png)\nRecommended: a\n' + rest)).includes('style tiles do not link wireframes/style-tile-a.html'));
+  assert.ok(checkSpec(ui(null, tiles('Recommended: a', 'a') + '### Screen `habit-list` — style\nx\n### Screen `settings` — style\ny\n')).some((p) => p.includes('style tiles need at least one new or layout screen')));
 });
 
 test('bad screen names, kinds and task links are reported', () => {

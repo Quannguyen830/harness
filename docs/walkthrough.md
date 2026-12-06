@@ -302,7 +302,12 @@ G2 Spec ─► G2.5 Wireframe ─► ⛔ Gate A ─► G3 Execute ─► G4 PR �
 
 **Wireframe là gì.** Một file HTML "thô": hộp xám, chữ thật, đủ mọi trạng thái (trống, có dữ liệu…), và các chấm đỏ đánh số. `scripts/screenshot.mjs` chụp nó ra hai ảnh PNG (điện thoại và máy tính). Mẫu chuẩn là `skills/wireframe/example.html`. Trong spec, mỗi màn hình có hai ảnh cạnh nhau và danh sách chú thích 1, 2, 3 khớp với các chấm đỏ. Hai ảnh này cũng hiện ngay trong body của draft PR, nên bạn không phải mở file spec. Bạn comment vào đúng dòng chú thích trên PR; G5 sửa HTML, chụp lại rồi push.
 
-**Ai lo màu sắc, font chữ?** Không phải wireframe. Đây là quyết định cấp project, giống stack hay schema, nên bạn duyệt nó trước khi code. Lần đầu một feature có màn hình (`docs/design.md` còn ghi _Not chosen yet_), G2.5 vẽ thêm một **style tile**: một trang HTML có màu thật, gồm bảng màu, cỡ chữ và vài thành phần mẫu (nút, ô nhập, thông báo lỗi). Nó dùng skill `frontend-design` và ghi các token vào `docs/design.md`. Bạn duyệt style tile ở Gate A, cùng lúc với wireframe. Từ đó G3 chỉ làm theo, không tự chọn nữa (D27).
+**Ai lo màu sắc, font chữ?** Không phải wireframe. Đây là quyết định cấp project, giống stack hay schema, nên được chốt trước khi code. Bạn không phải designer, nên hệ thống đề xuất, còn bạn chọn bằng mắt (D27):
+1. Ở grill của feature UI đầu tiên (`docs/design.md` còn ghi _Not chosen yet_), agent hỏi thêm một vòng bằng lời thường: ai dùng app, dùng ở đâu, và muốn cảm giác ra sao (chọn một trong 3 nhóm tính từ, ví dụ "bình tĩnh, gọn" · "ấm, thân thiện" · "đậm, vui").
+2. G2.5 dùng skill `frontend-design` vẽ **3 style tile** khác hẳn nhau. Mỗi tile là một trang có màu thật, gồm bảng màu, cỡ chữ và vài thành phần mẫu. Agent đánh dấu tile mình khuyên chọn và ghi token của tile đó vào `docs/design.md`.
+3. Ở Gate A, bạn comment "B" để chọn tile B, hoặc chỉ nói "approved" để lấy tile được khuyên. Các tile còn lại bị xoá. Từ đó G3 chỉ làm theo.
+
+**Wireframe duyệt ở đâu?** Ngay trong draft PR của feature, ở Gate A, không tách thành PR thiết kế riêng: một feature là một PR, spec và wireframe sửa cùng chỗ, và nếu feature bị bỏ thì wireframe không rơi vào master.
 
 **Ảnh để ở đâu?** Ảnh wireframe và ảnh chụp được commit vào repo của project. Mỗi feature UI có khoảng 4–8 ảnh, mỗi ảnh 20–60KB. Khi `docs/features` vượt khoảng 50MB hoặc clone chậm thấy rõ thì chuyển ảnh sang một dịch vụ lưu ảnh bên ngoài (D28).
 
