@@ -224,7 +224,8 @@ Output là JSON: `step` (bước sẽ chạy), `kind` (`work` = agent tự làm,
 | Script | Dòng | Khi nào chạy | Làm gì |
 |---|---|---|---|
 | `scripts/selftest.mjs` | 150 | Trước mỗi PR vào harness (luật trong `CLAUDE.md`) | Kiểm tra cấu trúc: gear nào cũng có contract, component nào cũng được dùng và không trùng tên, mỗi thứ mượn đều có dòng trong SOURCES kèm license, MCP được ghim version, version của spec bằng version của plugin |
-| `scripts/collect-logs.mjs` | 111 | Sau mỗi lần chạy, để ghi benchmark | Đọc `docs/interventions.md`, fit score và các PR của một project, rồi xuất `benchmarks/<ngày>.md`: tỉ lệ lỗi, gear nào hay tắc, tỉ lệ merge ngay lần đầu, số vòng sửa |
+| `scripts/collect-logs.mjs` | ~260 | Sau mỗi lần chạy, để ghi benchmark | Đọc `docs/interventions.md`, fit score, các PR và chi phí của một project, rồi xuất `benchmarks/<ngày>.md`: bảng điểm có màu 🟢🟡🔴 theo ngưỡng trong spec §8.3, chi phí theo gear và theo feature, so với lần chạy trước. Cách đọc: mục 7 |
+| `scripts/lib/cost.mjs` | ~120 | `collect-logs` | Đọc transcript của Claude Code (`~/.claude/projects/<project>/`, chỉ đọc): mỗi session tốn bao nhiêu $, chia cho feature (theo branch) và gear (theo skill đang chạy) |
 | `scripts/upstream-diff.mjs` | 72 | Khi muốn lấy bản mới của skill mượn | So bản copy trong harness với bản gốc hiện tại (Matt, Context7, …). Chỉ đọc, không sửa gì |
 
 Hai hook cũng là code: `hooks/verify.mjs` (105 dòng, không cho agent dừng khi test đỏ) và `hooks/session-rules.mjs` (32 dòng, nạp luật lúc mở session).
@@ -242,7 +243,8 @@ Hai hook cũng là code: `hooks/verify.mjs` (105 dòng, không cho agent dừng 
 | `test/verify-hook.test.mjs` | Không có `harness.json` thì bỏ qua; chỉ sửa docs thì không chạy test; test fail thì chặn, và chặn tới 3 lần rồi thôi |
 | `test/session-rules.test.mjs` | Trong harness project thì in luật, kể cả khi đứng ở thư mục con; ngoài harness project thì không in gì |
 | `test/selftest.test.mjs` | Repo thật thì qua; mỗi loại lỗi cấu trúc (thiếu component, skill không ai dùng, trùng tên, thiếu license, MCP không ghim version) đều bị bắt |
-| `test/measure.test.mjs` | `collect-logs`: đếm can thiệp, fit score, thống kê PR; `upstream-diff`: mỗi dòng SOURCES đều trỏ tới một đường dẫn GitHub |
+| `test/measure.test.mjs` | `collect-logs`: đếm can thiệp, fit score, thống kê PR, gán màu theo ngưỡng, ngưỡng trong script khớp với bảng trong spec, so với lần chạy trước; `upstream-diff`: mỗi dòng SOURCES đều trỏ tới một đường dẫn GitHub |
+| `test/cost.test.mjs` | Đọc transcript: subagent tính vào session của nó, một request chỉ đếm một lần, chia $ theo token, skill phụ (`tdd`, `code-review`) tính vào gear gọi nó, session không ghi $ thì ước tính |
 
 Ngoài ra, `hooks/safety/tests/` chứa bộ test gốc của 3 hook an toàn mượn từ ngoài (ghi chú trong `SOURCES.md`).
 
@@ -318,3 +320,41 @@ G2 Spec ─► G2.5 Wireframe ─► ⛔ Gate A ─► G3 Execute ─► G4 PR �
 **Chưa làm (cố ý):** quay video hoặc GIF, vì GitHub chỉ phát video được kéo thả bằng tay, còn GIF cần thêm ffmpeg; test so ảnh tự động (visual regression).
 
 **Chạy thử trên sandbox (2026-12-05).** Hai feature trên `harness-sandbox`: 004 thêm màn hình mới `counter-page` (PR #6, đã merge), 005 đổi layout của nó (PR #7). Mọi bước chạy đúng, tốn khoảng $14. Lần chạy tìm ra 5 lỗ hổng, đã sửa hết trên PR #24. Ví dụ: ở Gate A, PR chưa hiện ảnh wireframe; sau khi G5 sửa UI, PR vẫn hiện ảnh cũ. Chi tiết trong `benchmarks/2026-12-05-v0.5-ui-features.md`. Loại `style` chưa được chạy thử.
+
+---
+
+## 7. Đọc một bản benchmark (D29)
+
+**Vì sao đổi.** Bản cũ chỉ có số, không có mốc, nên bạn không biết số đó tốt hay xấu. Nó cũng không đo tiền, trong khi nghiên cứu năm 2026 cho thấy các harness khác nhau chủ yếu ở số token, không phải ở tỉ lệ làm đúng.
+
+**Chạy:**
+
+```powershell
+node scripts/collect-logs.mjs ..\harness-sandbox --out benchmarks/<ngày>-greenfield-harness-sandbox.md
+```
+
+Script tự so với bản benchmark mới nhất trong `benchmarks/` có số liệu (hoặc chỉ định bằng `--previous <file>`).
+
+**Bảng điểm (Scorecard).** Mỗi dòng có màu, giá trị, một câu giải thích và cột "Since last run". Màu theo ngưỡng của bạn trong spec §8.3:
+
+| Chỉ số | Nghĩa là | 🟢 | 🔴 |
+|---|---|---|---|
+| Harness faults per feature | Mỗi feature harness bắt bạn sửa lỗi của nó mấy lần. **Chỉ số chính về chất lượng** | ≤ 0,5 | > 1,5 |
+| Interventions per feature | Mỗi feature bạn nhúng tay mấy lần, kể cả đổi ý | ≤ 1 | > 3 |
+| First-pass merge | Bao nhiêu % PR merge mà không cần comment sửa sau Gate A | ≥ 70% | < 40% |
+| Rework | Mỗi PR qua mấy vòng comment → sửa | ≤ 1 | > 2 |
+| Fit score (mean) | Điểm bạn tự chấm ở Gate B | ≥ 4,5 | < 3,5 |
+| Cost per feature | Một feature tốn bao nhiêu $ từ grill tới merge. **Chỉ số chính về chi phí** | ≤ $5 | > $15 |
+| Startup tokens | Mỗi session tốn bao nhiêu token trước khi làm gì. Màu tính theo mức tăng so với lần trước | tăng ≤ 1k | tăng > 3k |
+
+Ở giữa hai mức là 🟡. Error rate cũ bị bỏ: mẫu số của nó (tổng số can thiệp) nhỏ đi khi harness tốt lên, nên nó dễ đọc sai.
+
+**Where the cost goes.** Mỗi gear tốn bao nhiêu và chiếm bao nhiêu % tổng, đặt cạnh số lỗi của gear đó. Một gear chiếm hơn 45% là 🔴. Gear vừa đắt vừa hay sai là gear cần sửa trước. `next` là chi phí của bước `/next` chọn việc; `outside a gear` là phần session chạy trước khi gọi gear nào.
+
+**Cost by feature** và **Tokens by type** là chi tiết để tra. Cache read thường có nhiều token nhất nhưng rẻ (bằng 0,1 lần input), nên đừng nhìn tổng token.
+
+**Tiền lấy từ đâu.** Claude Code tự ghi tổng $ của mỗi session vào transcript. Script chỉ chia số đó cho từng request theo trọng số token: tổng mỗi session là chính xác, còn phần chia cho gear là gần đúng. Session nào không có số $ thì được ước tính, và báo cáo ghi rõ có bao nhiêu session như vậy.
+
+**Cách đánh giá nhanh:** đếm màu ở Scorecard → xem gear nào vừa đắt vừa hay sai → xem cột "Since last run" có dòng nào xấu đi không → đọc Notes. Chỉ so chi phí giữa các lần chạy cùng model.
+
+**Chưa làm:** replay set (pass^3) mới có trong spec §8.4, chưa có script chạy. Ngưỡng là kỳ vọng của bạn, đặt ngày 2026-12-08; xem lại sau 3 lần chạy thật.
