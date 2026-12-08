@@ -346,7 +346,7 @@ The agent logs every intervention, so Quan never has to remember to:
 2. **PR comments (Gate A, Gate B, in between):** G5 logs each comment as a line.
 3. **Fit score at Gate B:** Quan comments `Fit: N — <one sentence>` on the feature PR.
 
-**Fit score** answers: "did I get what I wanted, for the effort I put in?" It catches what the error rate misses (zero interventions but the wrong product).
+**Fit score** answers: "did I get what I wanted, for the effort I put in?" It catches what the intervention counts miss (zero interventions but the wrong product).
 
 | Score | Meaning |
 |---|---|
@@ -378,24 +378,54 @@ Add new types when they appear.
 
 ### 8.3 Metrics
 
+Two axes, always read together: **quality** (does the harness get it right?) and **cost** (what did it spend?). Scaffolds differ far more in tokens than in success rate, so a quality gain that costs several times more is not a win.
+
 | Metric | Definition | Tells us |
 |---|---|---|
-| **Error rate** (headline) | harness-fault interventions ÷ all interventions | How often the harness gets it wrong |
+| **Harness faults per feature** (headline, quality) | harness-fault interventions ÷ feature PRs | How often the harness made Quan fix its mistakes; 0 is perfect |
+| **Interventions per feature** | all interventions ÷ feature PRs | How much Quan stepped in, changes of mind included |
 | **Bottleneck** | harness-fault interventions per gear and per type | Which gear to fix first |
-| **First-pass merge** | Feature PRs merged with no comment after Gate A ÷ all feature PRs | Execution quality |
-| **Rework** | G5 rounds per feature PR | Cost of mistakes |
+| **First-pass merge** | Feature PRs merged with no comment after Gate A ÷ all feature PRs | Execution quality (elsewhere: first-pass acceptance) |
+| **Rework** | G5 rounds per feature PR | Cost of mistakes (elsewhere: iteration cycles) |
 | **Fit score** | Quan's 1–5 per feature | Overall satisfaction |
-| Active time | Estimated later from session transcripts | Secondary; not tracked by hand |
+| **Cost per feature** (headline, cost) | Estimated USD of every session on the feature's branch, grill to merge | What a feature costs; a guard metric, never a goal on its own |
+| **Cost by gear** | Cost per feature split by the gear skill running | Which gear is expensive; read beside Bottleneck |
+| **Startup tokens** | Context tokens of a session's first request, before any work | Fixed cost the plugin adds to every session |
+| Active time | Estimated from session transcripts | Secondary; not tracked by hand |
+
+**Where cost comes from.** Claude Code writes every session to `~/.claude/projects/<project>/<session>.jsonl`; each request records its model, git branch and token usage (input, output, cache write, cache read). `collect-logs` reads these files (read-only), maps a branch `feature/<NNN-slug>` to its feature and a `harness:<gear>` skill call to its gear, and prices tokens by type with a table kept in the script. Report USD, with tokens by type beside it: cache reads cost about a tenth of fresh input, so a raw token total misleads.
+
+**Reading a report.** No market standard fits this workflow, so the thresholds below are Quan's own expectations, set 2026-12-08; revisit them after three real runs. Each report puts every metric on one row with its value, a 🟢/🟡/🔴 mark from this table, one plain Vietnamese sentence saying what the value means, and the change since the previous run. Cost by gear shows each gear's share of the feature cost beside its harness faults; a gear that is both 🔴 and faulty is the one to fix first.
+
+| Metric | 🟢 Good | 🟡 OK | 🔴 Bad |
+|---|---|---|---|
+| Harness faults per feature | ≤ 0.5 | 0.5–1.5 | > 1.5 |
+| Interventions per feature | ≤ 1 | 1–3 | > 3 |
+| First-pass merge | ≥ 70% | 40–70% | < 40% |
+| Rework | ≤ 1 | 1–2 | > 2 |
+| Fit score (mean) | ≥ 4.5 | 3.5–4.5 | < 3.5 |
+| Cost per feature | ≤ $5 | $5–15 | > $15 |
+| One gear's share of cost | ≤ 30% | 30–45% | > 45% |
+| Startup tokens, change since last run | ≤ +1k | +1k–3k | > +3k |
+| Replay pass^3 | every task passes 3/3 | a task passes 2/3 | a task does worse than the previous version |
+
+Cost depends on the model and its price, so a report names the model, and cost is compared only between runs on the same model.
 
 ### 8.4 Benchmarks
 
 | | Greenfield run | Replay set |
 |---|---|---|
-| Measures | Speed and fit, from empty repo to running app | Whether a gear change reduces harness-fault interventions |
-| Starts from | The same frozen, approved spec | Tagged commits |
+| Measures | Speed, fit and cost, from empty repo to running app | Whether a gear change keeps tasks passing at lower or equal cost |
+| Starts from | The same frozen, approved spec | A few tagged commits, each with an approved spec and the project's verify command |
+| Runs | Once per milestone | Each task 3 times (k = 3), headless with `/next auto` from Gate A to Gate B |
+| Reports | §8.3 metrics | **pass^3** (passes verify all 3 times) and cost per task |
 | When | At major harness milestones | After every gear change |
 
 Each run records the harness version (git tag). Greenfield runs are not reproducible exactly; compare trends over several runs, never a single run.
+
+- **Comparing two versions:** the new one wins only if it is no worse on quality and on cost; better on one and worse on the other is a trade-off for Quan to decide.
+- **Read transcripts:** every run, read two or three session transcripts and note in the report's **Notes** any path that wasted tokens or reached the right result the wrong way. The numbers miss both.
+- **Public benchmarks** (SWE-bench, Terminal-Bench and the like) are not run: they score one agent solving one task alone, with no grill, spec, gates or Quan, and cost hundreds of dollars per run. They measure the model, not this workflow.
 
 ## 9. Milestones
 
@@ -478,7 +508,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D8 | The agent drafts intervention-log lines from chat and PR comments; Quan confirms. | 2026-11-14 |
 | D9 | Questions: a few in chat, a long list in the doc. | 2026-11-14 |
 | D10 | Decision-first review view: not now; revisit Plannotator if Gate B reviews get heavy. | 2026-11-14 |
-| D11 | Intervention log lives in each project; the harness collects it. Types are split by whose fault it was; headline metric is error rate. | 2026-11-14 |
+| D11 | Intervention log lives in each project; the harness collects it. Types are split by whose fault it was. ~~Headline metric is error rate~~ — superseded by D29. | 2026-11-14 |
 | D12 | Three layers: upstream → harness → projects. Upstream changes come in only through `upstream-diff` and Quan's choice. | 2026-11-14 |
 | D13 | One component per job machine-wide. | 2026-11-14 |
 | D14 | **Gear** = workflow step with a contract; **component** = skill, command, hook, agent, template, script or MCP server. Repo is organised by component kind; `gears/` holds only contracts. | 2026-11-14 |
@@ -496,7 +526,9 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D26 | **UI features get wireframes before code** (§4.10): gear G2.5 draws a low-fidelity HTML wireframe, rendered to mobile and desktop PNGs, for every new or layout screen; Gate A approves spec and wireframes together. Screens have project-wide names in `docs/design.md`. Screenshots in the PR; no video yet. | 2026-11-29 |
 | D27 | **The visual direction is picked at Gate A, like a stack or schema; the system proposes, Quan picks by sight** (he is not a designer): the first UI feature's grill asks about the feel in plain words, G2.5 draws 3 full-colour style tiles with `frontend-design` and recommends one, Quan comments a letter (approving alone takes the recommendation). The chosen tokens go into `docs/design.md`; G3 only follows them. Wireframes and tiles are approved in the feature's own draft PR, not a separate design PR. (Before: the first UI task chose the look and Quan saw it at Gate B, after the code.) | 2026-12-06 |
 | D28 | **Wireframe PNGs and screenshots stay in the project repo** for now (4–8 files of 20–60 KB per UI feature). Revisit when `docs/features` passes ~50 MB or cloning gets noticeably slow; then move images to an image host and keep only links. | 2026-12-06 |
+| D29 | **Measure cost beside quality** (§8.3): cost per feature, cost by gear and startup tokens come from session transcripts. **Harness faults per feature** replaces error rate as the quality headline (error rate shrinks its own denominator as the harness improves, so it misreads). Every metric gets Quan's 🟢/🟡/🔴 thresholds, a plain sentence and the change since the last run. The replay set runs each task 3 times and reports pass^3 and cost. Our own metrics stay; the method is borrowed from HAL (cost beside accuracy) and Anthropic's agent-eval guide (pass^k, reading transcripts). Public benchmarks are not run. | 2026-12-08 |
 
 Still open:
 
 - Stop conditions beyond §4.7 — add as the intervention log shows them.
+- Replay set: which tagged tasks, and how many (start with 3?).
