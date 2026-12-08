@@ -8,10 +8,10 @@ const pr = (over = {}) => ({ number: 7, url: 'https://x/pull/7', isDraft: true, 
 const feature = (over = {}) => ({ dir: '001-streaks', branch: 'feature/001-streaks', grill: GRILL_DONE, spec: null, pr: null, ...over });
 const base = (over = {}) => ({ harnessProject: true, idea: null, otherDocs: [], features: [], staleBranch: null, ...over });
 
-test('parseTasks reads ids, done state, deps', () => {
-  assert.deepEqual(parseTasks('- [x] T1: Model (covers: A1)\n- [ ] T2: UI (covers: A2) (after: T1)\nnoise'), [
-    { id: 'T1', done: true, title: 'Model', after: [] },
-    { id: 'T2', done: false, title: 'UI', after: ['T1'] },
+test('parseTasks reads ids, done state, deps, screens', () => {
+  assert.deepEqual(parseTasks('- [x] T1: Model (covers: A1)\n- [ ] T2: UI (covers: A2) (after: T1) (screens: habit-list, settings)\nnoise'), [
+    { id: 'T1', done: true, title: 'Model', after: [], screens: [] },
+    { id: 'T2', done: false, title: 'UI', after: ['T1'], screens: ['habit-list', 'settings'] },
   ]);
 });
 
@@ -34,6 +34,18 @@ test('featureStep walks one feature through its life', () => {
   assert.equal(b.step, 'gate-b');
   assert.match(b.reason, /fit score/);
   assert.doesNotMatch(featureStep(feature({ spec: spec('approved', ['- [x] T1: a'], 'Fit score: 4 — ok\n'), pr: pr({ isDraft: false }) })).reason, /fit score/);
+});
+
+test('wireframes pending: drawn after the draft PR opens, before Gate A, even after approval', () => {
+  const ui = (status, wf) => spec(status, ['- [ ] T1: a (screens: habit-list)'], '').replace('> Status', `> Wireframes: ${wf}
+> Status`);
+  assert.equal(featureStep(feature({ spec: ui('draft', 'pending') })).step, 'spec', 'G2 opens the draft PR first');
+  const w = featureStep(feature({ spec: ui('draft', 'pending'), pr: pr() }));
+  assert.equal(w.step, 'wireframe');
+  assert.equal(featureStep(feature({ spec: ui('approved', 'pending'), pr: pr() })).step, 'wireframe', 'no task runs on undrawn screens');
+  assert.equal(featureStep(feature({ spec: ui('draft', 'done'), pr: pr() })).step, 'gate-a');
+  const r = decide(base({ features: [feature({ dir: '001-a', spec: ui('draft', 'pending'), pr: pr() }), feature({ dir: '002-b', grill: null })] }));
+  assert.deepEqual([r.step, r.kind], ['wireframe', 'work']);
 });
 
 test('unanswered comment and open QUESTION', () => {

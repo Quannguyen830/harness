@@ -41,6 +41,8 @@ Finding _facts_ is your job, never Quan's. When a question needs a fact from the
 
 Cover, in roughly this order: the problem and who has it · what done looks like (observable behaviour) · scope and explicit non-goals · data and edge cases · constraints (tech, time, platform) · how it will be tested (the public seams) · how to split it into independently shippable slices.
 
+If the feature brings the project's first screens (`docs/design.md` is missing or its Visual direction says _Not chosen yet_), add one round on the **feel**, in plain words, because Quan is not a designer: who uses it and where (phone on the go, desk at work), and how it should feel, offered as 3 contrasting sets of adjectives with your recommendation (e.g. calm and plain · warm and friendly · bold and playful). G2.5 turns the answers into style tiles; Quan picks the look there, by sight.
+
 ## Record every round
 
 After each round's answers, append to `grill.md` under `## Rounds`:
