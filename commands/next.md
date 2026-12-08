@@ -28,7 +28,8 @@ For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the p
 | `question` | Show the open question(s) with options and your default. Stop. |
 | `grill` | Call the Skill tool with `harness:grill` (pass the idea if there is one). |
 | `spec` | Call the Skill tool with `harness:spec` for the feature. |
-| `gate-a` | ⛔ Gate A. Give the draft PR link; approving = saying "approved" here or commenting "approved" on the PR. If Quan says "approved" in chat: set `> Status: approved` in the spec, commit `docs(<NNN>): approve spec`, push. Stop. |
+| `wireframe` | Call the Skill tool with `harness:wireframe` for the feature. |
+| `gate-a` | ⛔ Gate A. Give the draft PR link; approving = saying "approved" here or commenting "approved" on the PR. If Quan says "approved" in chat (with a style tile letter, or none): set `> Status: approved` in the spec, keep only the chosen style tile as `harness:feedback` describes, commit `docs(<NNN>): approve spec`, push. Stop. |
 | `execute` | Call the Skill tool with `harness:execute` for the task. |
 | `pr` | Call the Skill tool with `harness:pr` for the feature (also when the reason says the PR conflicts with master: it rebases first). |
 | `feedback` | Call the Skill tool with `harness:feedback` for the PR. |

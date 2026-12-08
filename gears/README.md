@@ -8,6 +8,6 @@ One contract per workflow step (spec §5). Copy `templates/gear-contract.md` to 
 
 Components no gear calls; agents or Quan use them when needed.
 
-- On-demand: skills/diagnosing-bugs, skills/domain-modeling, skills/codebase-design, skills/find-docs, skills/frontend-design, skills/writing-for-agents
+- On-demand: skills/diagnosing-bugs, skills/domain-modeling, skills/codebase-design, skills/find-docs, skills/writing-for-agents
 
-MCP servers (declared in `.mcp.json`, spec §3.2): `playwright` — browser automation for testing web UIs. Pin exact versions; never `@latest`.
+MCP servers (declared in `.mcp.json`, spec §3.2): `playwright` — browser automation; G3 and G4 use it to reach UI states that need clicks. Pin exact versions; never `@latest`.

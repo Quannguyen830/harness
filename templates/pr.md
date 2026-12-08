@@ -18,6 +18,16 @@ Feature: `{{feature}}` · Spec: `docs/features/{{feature}}/spec.md`
 
 <!-- Fresh output of the verify command, and before/after for behaviour (failing → passing test, CLI output, screenshot). -->
 
+## UI
+
+<!-- Only when the spec has a UI section; otherwise delete. One block per screen; the wireframe images already hold every state, so they get one row, then one Actual row per state. Links absolute and pinned to a commit sha:
+### `<screen>`
+| | Mobile | Desktop |
+|---|---|---|
+| Wireframe (or Before) | ![](https://github.com/<owner>/<repo>/blob/<sha>/docs/features/<feature>/wireframes/<screen>-mobile.png?raw=true) | ... |
+| Actual: <state> | ![](.../screenshots/<screen>-<state>-mobile.png?raw=true) | ... |
+-->
+
 ## Self-review
 
 - Standards: <what was found / fixed>
