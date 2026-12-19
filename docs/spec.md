@@ -23,7 +23,7 @@ The harness does **not** invent new agent machinery. It **curates** existing ski
 4. **Design for deletion.** When models or Claude Code cover a gear, delete the gear. Delete gears; never add toggles.
 5. **Docs are required, but minimal.** The spec is the source of truth. As long as the spec exists, the system can be rebuilt.
 6. **Humans at gates, not everywhere.** The agent stops and asks when uncertain. A few questions go straight to chat; a long list goes into the doc (§4.7).
-7. **Reliability over speed.** Measured by how often the harness gets things wrong and where it gets stuck (§8).
+7. **Reliability over speed.** Judged by how often the harness gets things wrong and where it gets stuck (§8).
 8. **Separation.** The harness lives in its own repo. Projects use it, never change it.
 9. **One of each.** Exactly one component per job across the whole machine. If the harness has a grill skill, no other grill skill is installed.
 10. **Code follows docs.** Docs change first; code is derived from them. Docs and code of a feature travel together on one branch.
@@ -44,7 +44,7 @@ Layer 2: HARNESS         this repo — the ONLY Claude Code plugin Quan installs
 Layer 3: PROJECTS        real repos — code, docs/, a small CLAUDE.md, and project-only extras
 ```
 
-- **Upstream is a shop, not an install.** Nothing from layer 1 is installed on the machine. `upstream-diff` shows what changed upstream; Quan decides what to take.
+- **Upstream is a shop, not an install.** Nothing from layer 1 is installed on the machine. Quan decides what to take, and when.
 - **Packaging:** the harness repo is a **Claude Code plugin** and its own one-plugin marketplace. Like a VS Code extension: installed once, Claude Code keeps one copy in its plugin cache, every session in every repo loads that copy.
 - **Change propagation:** edit the harness → merge → `claude plugin update harness@harness` → every project uses the new version. Projects hold no copies. Versions are git tags, so a change can be rolled back.
 - **Separation (principle 8):** Claude Code runs the plugin from its cache, outside the project, so an agent working in a project cannot change the harness.
@@ -82,18 +82,18 @@ Which gear uses which components:
 | Gear | Components |
 |---|---|
 | `/next` | command `next`, scripts `next-state`, `init-project` |
-| G1 Grill | skill `grill` (from `grilling`) + template `grill.md`; skill `prototype` when a question is best answered by something visible |
+| G1 Grill | skill `grill` (from `grilling`) + template `grill.md` |
 | G2 Spec | skill `spec` + template `spec.md` (Spec Kit + EARS) + script `check-spec` |
 | G2.5 Wireframe | skill `wireframe` + script `screenshot` + template `design.md`; skill `frontend-design` for the style tiles |
 | G3 Execute | skill `execute` + skill `tdd` + hook `verify`; for UI tasks script `screenshot`, MCP server `playwright` |
 | G4 PR | skill `pr` + skill `code-review` (self-review against the spec) + template `pr.md`; script `screenshot` for UI |
 | G5 Feedback | skill `feedback` + script `pr-feedback`; script `screenshot` to re-render a wireframe |
-| *(on demand)* | skills `diagnosing-bugs`, `domain-modeling`, `codebase-design`, `find-docs`, `writing-for-agents`; safety hooks |
+| *(on demand)* | skill `writing-for-agents`; safety hooks |
 
 Rules that follow:
 
 - **Contracts apply to gears:** no step exists without a contract.
-- **"One of each" applies to components:** one grill skill, one review skill, one docs-lookup skill on the whole machine.
+- **"One of each" applies to components:** one grill skill, one review skill on the whole machine.
 - **Deleting:** delete a gear by deleting its contract; then delete any component no gear or on-demand use still needs.
 - The table above is the starting point; the contracts in `gears/` are the source of truth once built.
 
@@ -224,7 +224,7 @@ The agent must stop and ask when:
 ### 4.8 Grill rounds
 
 - Each round asks at most **5 questions** so Quan can answer quickly. There is **no limit on rounds**: a vague idea simply takes more rounds, and a vague question is split into smaller ones in later rounds.
-- When a question is about how something should look or behave, the agent may build a throwaway prototype (`prototype` skill) instead of asking in words.
+- When a question is about how something should look or behave, the agent may build a throwaway prototype instead of asking in words.
 
 ### 4.9 Example: one feature, end to end
 
@@ -276,17 +276,16 @@ No gear exists without a contract. Where each borrowed component came from is re
 - **Check the license first.** No license → don't copy.
 - **Take the smallest piece.** One template or one skill, never a whole framework.
 - **One of each.** Before adding a component, check nothing in the harness already does that job.
-- **Pull upstream on purpose.** Use `upstream-diff`; never auto-update.
+- **Pull upstream on purpose.** Compare with the version in `SOURCES.md` by hand; never auto-update.
 
 | Source | What the harness takes | Status |
 |---|---|---|
-| mattpocock-skills 1.3.1 (MIT) | `grilling` (G1); `tdd`, `diagnosing-bugs`, `domain-modeling`, `codebase-design`; PR template structure | In v0.2 |
-| mattpocock-skills 1.3.1 (MIT) | `code-review` (G4 self-review), `prototype` (G1), `writing-for-agents` (editing the harness itself) | **v0.3** |
+| mattpocock-skills 1.3.1 (MIT) | `grilling` (G1); `tdd`; PR template structure | In v0.2 |
+| mattpocock-skills 1.3.1 (MIT) | `code-review` (G4 self-review), `writing-for-agents` (editing the harness itself) | **v0.3** |
 | GitHub Spec Kit (MIT) | Spec template structure | In v0.2 |
 | EARS requirement syntax | Acceptance criteria format | In v0.2 |
 | Superpowers 7.0.2 (MIT) | Only the "evidence before claims" rule from `verification-before-completion` (G3). Not its TDD | In v0.2 |
 | Anthropic official plugins (Apache-2.0) | `frontend-design` skill | **v0.3** |
-| upstash/context7 (MIT) | `find-docs` skill (docs lookup via the `ctx7` CLI) | **v0.3** |
 | Microsoft Playwright MCP (Apache-2.0) | Playwright MCP server (declared in `.mcp.json`, not copied) | **v0.3** |
 | karanb192/claude-code-hooks (MIT) | Safety hooks `block-dangerous-commands`, `protect-secrets`, `case-insensitive-guard` | **v0.3** |
 | mattpocock-skills issue-tracker flow (`to-tickets`, `triage`, `wayfinder`) | Tasks as issues instead of spec checkboxes | **Later** — Quan likes it; adopt after the basic workflow is validated on the dogfood |
@@ -308,16 +307,15 @@ harness/
     reports/             # build and review reports
   gears/                 # contracts only: next.md, grill.md, spec.md, wireframe.md, execute.md, pr.md, feedback.md
   # components, organised by kind (the standard Claude Code plugin layout):
-  skills/                # grill/, spec/, execute/, pr/, feedback/, tdd/, code-review/, prototype/, ...
+  skills/                # grill/, spec/, execute/, pr/, feedback/, tdd/, code-review/, ...
   commands/              # next.md
   hooks/                 # hooks.json, verify.mjs, safety hooks
   agents/                # empty until a gear needs a subagent
   templates/             # grill.md, spec.md, pr.md, design.md, project scaffold files
-  scripts/               # next-state, init-project, new-feature, check-spec, screenshot, pr-feedback, selftest, upstream-diff, collect-logs
+  scripts/               # next-state, init-project, new-feature, check-spec, screenshot, pr-feedback, selftest
   test/                  # node:test suites, including an end-to-end flow
   SOURCES.md
   vendor-licenses/
-  benchmarks/            # one file per run, records the harness version (git tag)
 ```
 
 **What `scripts/init-project` creates in a project** (nothing else — everything else comes from the plugin):
@@ -358,7 +356,7 @@ Read it as a trend over several features, never one. If after a few features it 
 
 ### 8.2 Intervention log
 
-Lives in the project at `docs/interventions.md` (projects never write into the harness). `scripts/collect-logs` gathers logs into the harness's `benchmarks/`.
+Lives in the project at `docs/interventions.md` (projects never write into the harness). Quan reads it directly: repeated lines for one gear show what to fix or delete next.
 
 ```
 date | feature | task | gear | type | what happened | what I wished the system had done
@@ -376,56 +374,9 @@ Types are split by **whose fault it was**:
 
 Add new types when they appear.
 
-### 8.3 Metrics
+### 8.3 No metrics, no benchmark (D30)
 
-Two axes, always read together: **quality** (does the harness get it right?) and **cost** (what did it spend?). Scaffolds differ far more in tokens than in success rate, so a quality gain that costs several times more is not a win.
-
-| Metric | Definition | Tells us |
-|---|---|---|
-| **Harness faults per feature** (headline, quality) | harness-fault interventions ÷ feature PRs | How often the harness made Quan fix its mistakes; 0 is perfect |
-| **Interventions per feature** | all interventions ÷ feature PRs | How much Quan stepped in, changes of mind included |
-| **Bottleneck** | harness-fault interventions per gear and per type | Which gear to fix first |
-| **First-pass merge** | Feature PRs merged with no comment after Gate A ÷ all feature PRs | Execution quality (elsewhere: first-pass acceptance) |
-| **Rework** | G5 rounds per feature PR | Cost of mistakes (elsewhere: iteration cycles) |
-| **Fit score** | Quan's 1–5 per feature | Overall satisfaction |
-| **Cost per feature** (headline, cost) | Estimated USD of every session on the feature's branch, grill to merge | What a feature costs; a guard metric, never a goal on its own |
-| **Cost by gear** | Cost per feature split by the gear skill running | Which gear is expensive; read beside Bottleneck |
-| **Startup tokens** | Context tokens of a session's first request, before any work | Fixed cost the plugin adds to every session |
-| Active time | Estimated from session transcripts | Secondary; not tracked by hand |
-
-**Where cost comes from.** Claude Code writes every session to `~/.claude/projects/<project>/<session>.jsonl`; each request records its model, git branch and token usage (input, output, cache write, cache read). `collect-logs` reads these files (read-only), maps a branch `feature/<NNN-slug>` to its feature and a `harness:<gear>` skill call to its gear, and prices tokens by type with a table kept in the script. Report USD, with tokens by type beside it: cache reads cost about a tenth of fresh input, so a raw token total misleads.
-
-**Reading a report.** No market standard fits this workflow, so the thresholds below are Quan's own expectations, set 2026-12-08; revisit them after three real runs. Each report puts every metric on one row with its value, a 🟢/🟡/🔴 mark from this table, one plain Vietnamese sentence saying what the value means, and the change since the previous run. Cost by gear shows each gear's share of the feature cost beside its harness faults; a gear that is both 🔴 and faulty is the one to fix first.
-
-| Metric | 🟢 Good | 🟡 OK | 🔴 Bad |
-|---|---|---|---|
-| Harness faults per feature | ≤ 0.5 | 0.5–1.5 | > 1.5 |
-| Interventions per feature | ≤ 1 | 1–3 | > 3 |
-| First-pass merge | ≥ 70% | 40–70% | < 40% |
-| Rework | ≤ 1 | 1–2 | > 2 |
-| Fit score (mean) | ≥ 4.5 | 3.5–4.5 | < 3.5 |
-| Cost per feature | ≤ $5 | $5–15 | > $15 |
-| One gear's share of cost | ≤ 30% | 30–45% | > 45% |
-| Startup tokens, change since last run | ≤ +1k | +1k–3k | > +3k |
-| Replay pass^3 | every task passes 3/3 | a task passes 2/3 | a task does worse than the previous version |
-
-Cost depends on the model and its price, so a report names the model, and cost is compared only between runs on the same model.
-
-### 8.4 Benchmarks
-
-| | Greenfield run | Replay set |
-|---|---|---|
-| Measures | Speed, fit and cost, from empty repo to running app | Whether a gear change keeps tasks passing at lower or equal cost |
-| Starts from | The same frozen, approved spec | A few tagged commits, each with an approved spec and the project's verify command |
-| Runs | Once per milestone | Each task 3 times (k = 3), headless with `/next auto` from Gate A to Gate B |
-| Reports | §8.3 metrics | **pass^3** (passes verify all 3 times) and cost per task |
-| When | At major harness milestones | After every gear change |
-
-Each run records the harness version (git tag). Greenfield runs are not reproducible exactly; compare trends over several runs, never a single run.
-
-- **Comparing two versions:** the new one wins only if it is no worse on quality and on cost; better on one and worse on the other is a trade-off for Quan to decide.
-- **Read transcripts:** every run, read two or three session transcripts and note in the report's **Notes** any path that wasted tokens or reached the right result the wrong way. The numbers miss both.
-- **Public benchmarks** (SWE-bench, Terminal-Bench and the like) are not run: they score one agent solving one task alone, with no grill, spec, gates or Quan, and cost hundreds of dollars per run. They measure the model, not this workflow.
+The harness is judged on real projects by the intervention log and the fit score. Cost of a session: Claude Code's `/cost`.
 
 ## 9. Milestones
 
@@ -444,11 +395,11 @@ Each run records the harness version (git tag). Greenfield runs are not reproduc
 - Every change to `~/.claude` is listed first and approved by Quan item by item. Nothing is changed before that review.
 - **Exit criteria:** a fresh Claude Code session in any repo loads only the harness for workflow jobs (one of each).
 
-**v0.5: UI workflow** — exit criteria met in the sandbox (2026-12-05, `benchmarks/2026-12-05-v0.5-ui-features.md`); release pending.
+**v0.5: UI workflow** — exit criteria met in the sandbox (2026-12-05, [run notes](https://github.com/Quannguyen830/harness/blob/036209b/benchmarks/2026-12-05-v0.5-ui-features.md)); release pending.
 - Gear G2.5 Wireframe: screens Quan approves at Gate A before code (§4.10); G3 and G4 look at the built screens.
 - **Exit criteria:** in `harness-sandbox`, a live agent takes one feature with a new screen and one changing an existing screen through wireframes → approval → build → PR with screenshots.
 
-**Then: dogfood.** Greenfield baseline run on the habit tracker, with Quan driving.
+**Then: dogfood.** The habit tracker, with Quan driving.
 
 **After validation:** the harness becomes the base for all of Quan's other repos.
 
@@ -465,7 +416,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | `superpowers`, `feature-dev`, `github` plugins (disabled) | **Kept, disabled** (Quan's call; disabled plugins load nothing) | Unused |
 | `code-review` plugin | **Done:** uninstalled | Duplicates built-in `/code-review`; the harness uses Matt's spec-aware one in G4 |
 | `code-simplifier` plugin | **Done:** uninstalled | Duplicates built-in `/simplify` |
-| `context7` plugin + `~/.claude/rules/context7.md` + `~/.claude/skills/find-docs` | **Done:** uninstalled; both files moved to the backup | Three docs-lookup tools; the harness carries `find-docs` |
+| `context7` plugin + `~/.claude/rules/context7.md` + `~/.claude/skills/find-docs` | **Done:** uninstalled; both files moved to the backup | Three docs-lookup tools; the harness carried `find-docs` until D30 |
 | `frontend-design`, `playwright` plugins | **Done:** uninstalled | Now provided by the harness |
 | `figma` plugin | **Done:** uninstalled | Not used |
 | 3 safety hook plugins | **Done:** uninstalled (the harness runs the same code) | Now provided by the harness |
@@ -508,8 +459,8 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D8 | The agent drafts intervention-log lines from chat and PR comments; Quan confirms. | 2026-11-14 |
 | D9 | Questions: a few in chat, a long list in the doc. | 2026-11-14 |
 | D10 | Decision-first review view: not now; revisit Plannotator if Gate B reviews get heavy. | 2026-11-14 |
-| D11 | Intervention log lives in each project; the harness collects it. Types are split by whose fault it was. ~~Headline metric is error rate~~ — superseded by D29. | 2026-11-14 |
-| D12 | Three layers: upstream → harness → projects. Upstream changes come in only through `upstream-diff` and Quan's choice. | 2026-11-14 |
+| D11 | Intervention log lives in each project; ~~the harness collects it~~ (D30). Types are split by whose fault it was. ~~Headline metric is error rate~~ — superseded by D29, then D30. | 2026-11-14 |
+| D12 | Three layers: upstream → harness → projects. Upstream changes come in only by Quan's choice. | 2026-11-14 |
 | D13 | One component per job machine-wide. | 2026-11-14 |
 | D14 | **Gear** = workflow step with a contract; **component** = skill, command, hook, agent, template, script or MCP server. Repo is organised by component kind; `gears/` holds only contracts. | 2026-11-14 |
 | D15 | **One branch and one PR per feature** (`feature/<NNN-slug>`): grill, spec, every task commit and fixes travel together; nothing is committed straight to `master`. | 2026-11-18 |
@@ -518,7 +469,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D18 | Fit score (5/3/1 scale, §8.1) is given as a comment at Gate B and recorded in the spec inside the feature PR. Reviewed after a few features; deleted if it adds nothing. | 2026-11-18 |
 | D19 | G4 = self-review with Matt's `code-review` (standards + spec), then mark the PR ready. | 2026-11-18 |
 | D20 | **The harness is the whole package** (principle 11): every workflow component and MCP server comes from it; `~/.claude` keeps only machine and personal settings (§3.2). | 2026-11-18 |
-| D21 | Bring in `prototype`, `writing-for-agents`, `code-review` (Matt), `frontend-design`, `find-docs`, Playwright MCP and three safety hooks. Figma is not kept. | 2026-11-18 |
+| D21 | (Partly superseded by D30.) Bring in `prototype`, `writing-for-agents`, `code-review` (Matt), `frontend-design`, `find-docs`, Playwright MCP and three safety hooks. Figma is not kept. | 2026-11-18 |
 | D22 | Matt's issue-tracker flow is wanted, but only after the basic workflow is validated on the dogfood. | 2026-11-18 |
 | D23 | Gate A approval is "approved" in chat or as a PR comment (GitHub's Approve is impossible on one's own PR). A PR comment is handled once a `[harness]` reply follows it. `/next` does all work it can before stopping for anything that needs Quan. | 2026-11-18 |
 | D24 | Principle 12: Quan understands every piece. Smaller steps, explained first; each version ships with an updated `docs/walkthrough.md`. | 2026-11-18 |
@@ -526,10 +477,10 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D26 | **UI features get wireframes before code** (§4.10): gear G2.5 draws a low-fidelity HTML wireframe, rendered to mobile and desktop PNGs, for every new or layout screen; Gate A approves spec and wireframes together. Screens have project-wide names in `docs/design.md`. Screenshots in the PR; no video yet. | 2026-11-29 |
 | D27 | **The visual direction is picked at Gate A, like a stack or schema; the system proposes, Quan picks by sight** (he is not a designer): the first UI feature's grill asks about the feel in plain words, G2.5 draws 3 full-colour style tiles with `frontend-design` and recommends one, Quan comments a letter (approving alone takes the recommendation). The chosen tokens go into `docs/design.md`; G3 only follows them. Wireframes and tiles are approved in the feature's own draft PR, not a separate design PR. (Before: the first UI task chose the look and Quan saw it at Gate B, after the code.) | 2026-12-06 |
 | D28 | **Wireframe PNGs and screenshots stay in the project repo** for now (4–8 files of 20–60 KB per UI feature). Revisit when `docs/features` passes ~50 MB or cloning gets noticeably slow; then move images to an image host and keep only links. | 2026-12-06 |
-| D29 | **Measure cost beside quality** (§8.3): cost per feature, cost by gear and startup tokens come from session transcripts. **Harness faults per feature** replaces error rate as the quality headline (error rate shrinks its own denominator as the harness improves, so it misreads). Every metric gets Quan's 🟢/🟡/🔴 thresholds, a plain sentence and the change since the last run. The replay set runs each task 3 times and reports pass^3 and cost. Our own metrics stay; the method is borrowed from HAL (cost beside accuracy) and Anthropic's agent-eval guide (pass^k, reading transcripts). Public benchmarks are not run. | 2026-12-08 |
+| D29 | ~~Measure cost beside quality, with thresholds and a replay set~~ — superseded by D30 before any of it was merged as code. | 2026-12-08 |
+| D30 | **Cut what Quan's work doesn't use.** Removed skills `codebase-design`, `domain-modeling`, `find-docs`, `diagnosing-bugs`, `prototype`; scripts `upstream-diff`, `collect-logs`; `benchmarks/`, the metrics and the replay set. None of the skills was ever called in a logged session, and one user's few features can't give a benchmark that means anything. Everything is in git at `036209b` if the log shows it is missed. | 2026-12-19 |
 | D32 | **Safety hooks: fewer, narrower Bash rules.** 10 of the 11 blocks found in the session transcripts were wrong: rules matched across separate commands, or never checked for `.env` at all. Each rule now stays inside one command, `process.env` is not a `.env` file, and the guessing rules (`xargs`, `find -exec`) are gone, so `find … -exec cat` on a `.env` is no longer caught. Dangerous text inside a commit message or heredoc can still be blocked: ignoring quoted text would let `bash -c "…"` through. | 2026-12-19 |
 
 Still open:
 
 - Stop conditions beyond §4.7 — add as the intervention log shows them.
-- Replay set: which tagged tasks, and how many (start with 3?).
