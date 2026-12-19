@@ -18,6 +18,5 @@ The source of truth is `docs/spec.md`. Read it before doing anything.
 ## Map
 - `gears/` — contracts, one file per workflow step
 - `skills/`, `commands/`, `hooks/`, `agents/`, `templates/` — components
-- `scripts/` — init-project, selftest, upstream-diff, collect-logs
+- `scripts/` — `/next` state, init-project, spec checks, screenshots, selftest
 - `vendor-licenses/` — upstream license texts for borrowed components
-- `benchmarks/` — one file per run
