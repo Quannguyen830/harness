@@ -272,8 +272,6 @@ describe('Unit: checkBashCommand()', () => {
 
   describe('HIGH: Indirect access', () => {
     it('blocks /proc/*/environ', () => bashBlocked('cat /proc/1/environ', 'proc-environ'));
-    it('blocks xargs cat .env', () => bashBlocked('echo .env | xargs cat', 'xargs-cat-env'));
-    it('blocks find -exec cat .env', () => bashBlocked('find . -name ".env" -exec cat {} \\;', 'find-exec-cat-env'));
   });
 
   describe('STRICT: Potentially sensitive (requires strict level)', () => {

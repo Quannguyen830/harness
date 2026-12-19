@@ -330,7 +330,7 @@ harness/
 
 **Stop hook (verify):** ships in the plugin. It runs the project's `verify` command from `harness.json` when code changed; in a repo without `harness.json` it does nothing. After three failures in a row it lets the agent stop and tells Quan.
 
-**Safety hooks:** ship in the plugin and apply in every repo: block dangerous shell commands, block reading or leaking secrets.
+**Safety hooks:** ship in the plugin and apply in every repo: block dangerous shell commands, block reading or leaking secrets. They match text in Bash commands, so they catch careless mistakes; they are not a security boundary, and they do not see the PowerShell tool (D32).
 
 Machine prerequisites (not vendored): Claude Code, git, gh, Node.
 
@@ -480,6 +480,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D29 | ~~Measure cost beside quality, with thresholds and a replay set~~ — superseded by D30 before any of it was merged as code. | 2026-12-08 |
 | D30 | **Cut what Quan's work doesn't use.** Removed skills `codebase-design`, `domain-modeling`, `find-docs`, `diagnosing-bugs`, `prototype`; scripts `upstream-diff`, `collect-logs`; `benchmarks/`, the metrics and the replay set. None of the skills was ever called in a logged session, and one user's few features can't give a benchmark that means anything. Everything is in git at `036209b` if the log shows it is missed. | 2026-12-19 |
 | D31 | **Drop the `case-insensitive-guard` hook.** It never blocked anything in the hook log (2026-09 to 2026-12), is the longest safety hook (520 lines), and 34 of its 79 upstream tests fail on Windows. Committed files can be restored from git. Last version at `036209b`. | 2026-12-19 |
+| D32 | **Safety hooks: fewer, narrower Bash rules.** 10 of the 11 blocks found in the session transcripts were wrong: rules matched across separate commands, or never checked for `.env` at all. Each rule now stays inside one command, `process.env` is not a `.env` file, and the guessing rules (`xargs`, `find -exec`) are gone, so `find … -exec cat` on a `.env` is no longer caught. Dangerous text inside a commit message or heredoc can still be blocked: ignoring quoted text would let `bash -c "…"` through. | 2026-12-19 |
 
 Still open:
 

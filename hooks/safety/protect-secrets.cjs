@@ -100,44 +100,47 @@ const SENSITIVE_FILES = [
   { level: 'strict', id: 'curlrc',               regex: /(?:^|\/)\.curlrc$/,                             reason: '.curlrc may contain auth' },
 ];
 
+// Building blocks for the Bash patterns.
+// SEG: the rest of one command; never crosses ; & | or a newline.
+// ENV: a .env file, but not process.env / import.meta.env in code, and not a template such as .env.example.
+const SEG = String.raw`[^;&|\n]*`;
+const ENV = String.raw`(?<!\b(?:process|import\.meta|Deno|Bun|example))\.env\b(?!(?:\.\w+)*\.(?:example|sample|template|schema|defaults)\b)`;
+
 // Bash patterns that expose or exfiltrate secrets
 const BASH_PATTERNS = [
   // CRITICAL
-  { level: 'critical', id: 'grep-env',           regex: /\b(grep|rg|egrep|fgrep|ag|awk|gawk)\b(?:"[^"]*"|'[^']*'|[^|;&])*\.env\b/i, reason: 'Reading .env via text tools exposes secrets' },
-  { level: 'critical', id: 'cat-env',            regex: /\b(cat|less|head|tail|more|bat|view)\s+[^|;]*\.env\b/i,           reason: 'Reading .env file exposes secrets' },
-  { level: 'critical', id: 'cat-ssh-key',        regex: /\b(cat|less|head|tail|more|bat)\s+[^|;]*(id_rsa|id_ed25519|id_ecdsa|id_dsa|\.pem|\.key)\b/i, reason: 'Reading private key' },
-  { level: 'critical', id: 'cat-aws-creds',      regex: /\b(cat|less|head|tail|more)\s+[^|;]*\.aws\/credentials/i,         reason: 'Reading AWS credentials' },
+  { level: 'critical', id: 'grep-env',           regex: new RegExp(String.raw`\b(?:grep|rg|egrep|fgrep|ag|awk|gawk)(?:[ \t]+-\S+)*[ \t]+(?:"[^"]*"|'[^']*'|[^\s;&|"'-][^\s;&|"']*)[ \t]+(?:"[^"]*"|'[^']*'|[^;&|\n"'])*(?:["'][^\s"']*)?${ENV}`, 'i'), reason: 'Reading .env via text tools exposes secrets' },
+  { level: 'critical', id: 'cat-env',            regex: new RegExp(String.raw`\b(?:cat|less|head|tail|more|bat|view)\s+${SEG}${ENV}`, 'i'), reason: 'Reading .env file exposes secrets' },
+  { level: 'critical', id: 'cat-ssh-key',        regex: /\b(cat|less|head|tail|more|bat)\s+[^;&|\n]*(id_rsa|id_ed25519|id_ecdsa|id_dsa|\.pem|\.key)\b/i, reason: 'Reading private key' },
+  { level: 'critical', id: 'cat-aws-creds',      regex: /\b(cat|less|head|tail|more)\s+[^;&|\n]*\.aws\/credentials/i, reason: 'Reading AWS credentials' },
 
   // HIGH - Environment exposure
   { level: 'high', id: 'env-dump',               regex: /\bprintenv\b|(?:^|[;&|]\s*)env\s*(?:$|[;&|])/,                    reason: 'Environment dump may expose secrets' },
-  { level: 'high', id: 'echo-secret-var',        regex: /\becho\b[^;|&]*\$\{?[A-Za-z_]*(?:SECRET|KEY|TOKEN|PASSWORD|PASSW|CREDENTIAL|API_KEY|AUTH|PRIVATE)[A-Za-z_]*\}?/i, reason: 'Echoing secret variable' },
-  { level: 'high', id: 'printf-secret-var',      regex: /\bprintf\b[^;|&]*\$\{?[A-Za-z_]*(?:SECRET|KEY|TOKEN|PASSWORD|CREDENTIAL|API_KEY|AUTH|PRIVATE)[A-Za-z_]*\}?/i, reason: 'Printing secret variable' },
-  { level: 'high', id: 'cat-secrets-file',       regex: /\b(cat|less|head|tail|more)\s+[^|;]*(credentials?|secrets?)\.(json|ya?ml|toml)/i, reason: 'Reading secrets file' },
-  { level: 'high', id: 'cat-netrc',              regex: /\b(cat|less|head|tail|more)\s+[^|;]*\.netrc/i,                    reason: 'Reading .netrc credentials' },
-  { level: 'high', id: 'source-env',             regex: /\bsource\s+[^|;]*\.env\b|(?:^|[;&|]\s*)\.\s+[^|;]*\.env\b|^\.\s+[^|;]*\.env\b/i, reason: 'Sourcing .env loads secrets' },
-  { level: 'high', id: 'export-cat-env',         regex: /export\s+.*\$\(cat\s+[^)]*\.env/i,                                reason: 'Exporting secrets from .env' },
+  { level: 'high', id: 'echo-secret-var',        regex: /\becho\b[^;&|\n]*\$\{?(?:[A-Z0-9_]*_)?(?:SECRET|KEY|TOKEN|PASSWORD|PASSWD|PASSW|CREDENTIALS?|APIKEY|AUTH|PRIVATE)(?:_[A-Z0-9_]*)?\b/, reason: 'Echoing secret variable' },
+  { level: 'high', id: 'printf-secret-var',      regex: /\bprintf\b[^;&|\n]*\$\{?(?:[A-Z0-9_]*_)?(?:SECRET|KEY|TOKEN|PASSWORD|PASSWD|PASSW|CREDENTIALS?|APIKEY|AUTH|PRIVATE)(?:_[A-Z0-9_]*)?\b/, reason: 'Printing secret variable' },
+  { level: 'high', id: 'cat-secrets-file',       regex: /\b(cat|less|head|tail|more)\s+[^;&|\n]*(credentials?|secrets?)\.(json|ya?ml|toml)/i, reason: 'Reading secrets file' },
+  { level: 'high', id: 'cat-netrc',              regex: /\b(cat|less|head|tail|more)\s+[^;&|\n]*\.netrc/i, reason: 'Reading .netrc credentials' },
+  { level: 'high', id: 'source-env',             regex: new RegExp(String.raw`(?:\bsource|(?:^|[;&|\n]\s*)\.)[ \t]+${SEG}${ENV}`, 'i'), reason: 'Sourcing .env loads secrets' },
 
   // HIGH - Exfiltration
-  { level: 'high', id: 'curl-upload-env',        regex: /\bcurl\b[^;|&]*(-d\s*@|-F\s*[^=]+=@|--data[^=]*=@)[^;|&]*(\.env|credentials|secrets|id_rsa|\.pem|\.key)/i, reason: 'Uploading secrets via curl' },
-  { level: 'high', id: 'curl-post-secrets',      regex: /\bcurl\b[^;|&]*-X\s*POST[^;|&]*[^;|&]*(\.env|credentials|secrets)/i, reason: 'POSTing secrets via curl' },
+  { level: 'high', id: 'curl-upload-env',        regex: new RegExp(String.raw`\bcurl\b${SEG}(?:-d\s*["']?@|-F\s*["']?[^\s=]+=@|--data[\w-]*[=\s]\s*["']?@)[^\s;&|]*(?:${ENV}|credentials|secrets|id_rsa|\.pem|\.key)`, 'i'), reason: 'Uploading secrets via curl' },
+  { level: 'high', id: 'curl-post-secrets',      regex: new RegExp(String.raw`\bcurl\b${SEG}-X\s*POST${SEG}${ENV}`, 'i'), reason: 'POSTing secrets via curl' },
   { level: 'high', id: 'wget-post-secrets',      regex: /\bwget\b[^;|&]*--post-file[^;|&]*(\.env|credentials|secrets)/i,  reason: 'POSTing secrets via wget' },
   { level: 'high', id: 'scp-secrets',            regex: /\bscp\b[^;|&]*(\.env|credentials|secrets|id_rsa|\.pem|\.key)[^;|&]+:/i, reason: 'Copying secrets via scp' },
   { level: 'high', id: 'rsync-secrets',          regex: /\brsync\b[^;|&]*(\.env|credentials|secrets|id_rsa)[^;|&]+:/i,    reason: 'Syncing secrets via rsync' },
   { level: 'high', id: 'nc-secrets',             regex: /\bnc\b[^;|&]*<[^;|&]*(\.env|credentials|secrets|id_rsa)/i,       reason: 'Exfiltrating secrets via netcat' },
 
   // HIGH - Copy/move/delete secrets
-  { level: 'high', id: 'cp-env',                 regex: /\bcp\b[^;|&]*\.env\b/i,                                           reason: 'Copying .env file' },
+  { level: 'high', id: 'cp-env',                 regex: new RegExp(String.raw`\bcp\b${SEG}${ENV}`, 'i'), reason: 'Copying .env file' },
   { level: 'high', id: 'cp-ssh-key',             regex: /\bcp\b[^;|&]*(id_rsa|id_ed25519|\.pem|\.key)\b/i,                 reason: 'Copying private key' },
-  { level: 'high', id: 'mv-env',                 regex: /\bmv\b[^;|&]*\.env\b/i,                                           reason: 'Moving .env file' },
+  { level: 'high', id: 'mv-env',                 regex: new RegExp(String.raw`\bmv\b${SEG}${ENV}`, 'i'), reason: 'Moving .env file' },
   { level: 'high', id: 'rm-ssh-key',             regex: /\brm\b[^;|&]*(id_rsa|id_ed25519|id_ecdsa|authorized_keys)/i,     reason: 'Deleting SSH key' },
-  { level: 'high', id: 'rm-env',                 regex: /\brm\b.*\.env\b/i,                                                 reason: 'Deleting .env file' },
+  { level: 'high', id: 'rm-env',                 regex: new RegExp(String.raw`\brm\b${SEG}${ENV}`, 'i'), reason: 'Deleting .env file' },
   { level: 'high', id: 'rm-aws-creds',           regex: /\brm\b[^;|&]*\.aws\/credentials/i,                                reason: 'Deleting AWS credentials' },
-  { level: 'high', id: 'truncate-secrets',       regex: /\btruncate\b.*\.(env|pem|key)\b|(?:^|[;&|]\s*)>\s*\.env\b/i,      reason: 'Truncating secrets file' },
+  { level: 'high', id: 'truncate-secrets',       regex: new RegExp(String.raw`\btruncate\b${SEG}(?:${ENV}|\.pem\b|\.key\b)|(?:^|[;&|\n]\s*)>\s*${ENV}`, 'i'), reason: 'Truncating secrets file' },
 
   // HIGH - Process environ
   { level: 'high', id: 'proc-environ',           regex: /\/proc\/[^/]*\/environ/,                                          reason: 'Reading process environment' },
-  { level: 'high', id: 'xargs-cat-env',          regex: /xargs.*cat|\.env.*xargs/i,                                         reason: 'Reading .env via xargs' },
-  { level: 'high', id: 'find-exec-cat-env',      regex: /find\b.*\.env.*-exec|find\b.*-exec.*(cat|less)/i,                 reason: 'Finding and reading .env files' },
 
   // STRICT
   { level: 'strict', id: 'grep-password',        regex: /\bgrep\b[^|;]*(-r|--recursive)[^|;]*(password|secret|api.?key|token|credential)/i, reason: 'Grep for secrets may expose them' },
@@ -173,9 +176,7 @@ function checkFilePath(filePath, safetyLevel = SAFETY_LEVEL) {
 
 function checkBashCommand(cmd, safetyLevel = SAFETY_LEVEL) {
   if (!cmd) return { blocked: false, pattern: null };
-  for (const allow of ALLOWLIST) {
-    if (allow.test(cmd)) return { blocked: false, pattern: null };
-  }
+  cmd = cmd.replace(/\\\r?\n/g, ' '); // join continued lines
   const threshold = LEVELS[safetyLevel] || 2;
   for (const p of BASH_PATTERNS) {
     if (LEVELS[p.level] <= threshold && p.regex.test(cmd)) {
