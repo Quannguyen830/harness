@@ -11,6 +11,7 @@ Nên đọc theo thứ tự sau, mỗi phần khoảng 10–20 phút:
 4. **Mục 4:** đi qua repo harness, từng thư mục.
 5. **Mục 5:** trên máy bây giờ có gì (sau v0.4).
 6. **Mục 6:** feature có giao diện: wireframe trước khi code (v0.5, đang làm).
+7. **Mục 7:** những gì đã cắt bớt ở v0.5 và vì sao.
 
 ---
 
@@ -196,10 +197,10 @@ Output là JSON: `step` (bước sẽ chạy), `kind` (`work` = agent tự làm,
 | 5 | `skills/{grill,spec,execute,pr,feedback}/` | Mỗi gear một skill: agent làm bước đó thế nào | Đọc lướt, mỗi file 1–2 trang |
 | 6 | `templates/` | Mẫu grill, spec, PR; `rules.md` (luật workflow nạp vào mọi project); `project/` (file mà `init-project` tạo cho project) | Đọc `rules.md`, phần còn lại lướt |
 | 7 | `hooks/` | `session-rules.mjs`: nạp luật lúc mở session. `verify.mjs`: không cho dừng khi test đỏ. `safety/`: 3 hook an toàn mượn từ ngoài | Biết chúng làm gì là đủ |
-| 8 | `scripts/` khác | `init-project`, `new-feature`, `check-spec`, `pr-feedback`, `collect-logs`, `upstream-diff`, `selftest` | Từng file: mục 4b |
-| 9 | Skill mượn: `tdd`, `diagnosing-bugs`, `domain-modeling`, `codebase-design`, `code-review`, `prototype`, `writing-for-agents`, `frontend-design`, `find-docs` | Dùng theo nhu cầu, nguồn ghi trong `SOURCES.md` | Biết tên và lúc nào dùng |
+| 8 | `scripts/` khác | `init-project`, `new-feature`, `check-spec`, `pr-feedback`, `screenshot`, `selftest` | Từng file: mục 4b |
+| 9 | Skill mượn: `tdd`, `code-review`, `frontend-design`, `writing-for-agents` | 3 skill đầu do các gear gọi; `writing-for-agents` dùng khi sửa chính harness. Nguồn ghi trong `SOURCES.md` | Biết tên và lúc nào dùng |
 | 10 | `SOURCES.md`, `vendor-licenses/` | Mỗi thứ mượn: lấy từ đâu, bản nào, license gì, đã sửa gì | Lướt |
-| 11 | `test/`, `benchmarks/`, `docs/reports/` | Test tự động (từng file: mục 4b); số đo mỗi lần chạy; báo cáo mỗi version | Khi cần |
+| 11 | `test/`, `docs/reports/` | Test tự động (từng file: mục 4b); báo cáo mỗi version | Khi cần |
 
 **Gear và component khác nhau thế nào.** *Gear* là một **bước** của quy trình, mô tả bằng hợp đồng trong `gears/`. *Component* là **công cụ** mà bước đó dùng: skill, command, hook, script, template. Ví dụ: gear `pr` dùng các component `skills/pr`, `skills/code-review`, `templates/pr.md`. `selftest` kiểm tra rằng mọi component đều được ít nhất một gear dùng, và không có hai component làm cùng một việc.
 
@@ -224,8 +225,6 @@ Output là JSON: `step` (bước sẽ chạy), `kind` (`work` = agent tự làm,
 | Script | Dòng | Khi nào chạy | Làm gì |
 |---|---|---|---|
 | `scripts/selftest.mjs` | 150 | Trước mỗi PR vào harness (luật trong `CLAUDE.md`) | Kiểm tra cấu trúc: gear nào cũng có contract, component nào cũng được dùng và không trùng tên, mỗi thứ mượn đều có dòng trong SOURCES kèm license, MCP được ghim version, version của spec bằng version của plugin |
-| `scripts/collect-logs.mjs` | 111 | Sau mỗi lần chạy, để ghi benchmark | Đọc `docs/interventions.md`, fit score và các PR của một project, rồi xuất `benchmarks/<ngày>.md`: tỉ lệ lỗi, gear nào hay tắc, tỉ lệ merge ngay lần đầu, số vòng sửa |
-| `scripts/upstream-diff.mjs` | 72 | Khi muốn lấy bản mới của skill mượn | So bản copy trong harness với bản gốc hiện tại (Matt, Context7, …). Chỉ đọc, không sửa gì |
 
 Hai hook cũng là code: `hooks/verify.mjs` (105 dòng, không cho agent dừng khi test đỏ) và `hooks/session-rules.mjs` (32 dòng, nạp luật lúc mở session).
 
@@ -242,7 +241,6 @@ Hai hook cũng là code: `hooks/verify.mjs` (105 dòng, không cho agent dừng 
 | `test/verify-hook.test.mjs` | Không có `harness.json` thì bỏ qua; chỉ sửa docs thì không chạy test; test fail thì chặn, và chặn tới 3 lần rồi thôi |
 | `test/session-rules.test.mjs` | Trong harness project thì in luật, kể cả khi đứng ở thư mục con; ngoài harness project thì không in gì |
 | `test/selftest.test.mjs` | Repo thật thì qua; mỗi loại lỗi cấu trúc (thiếu component, skill không ai dùng, trùng tên, thiếu license, MCP không ghim version) đều bị bắt |
-| `test/measure.test.mjs` | `collect-logs`: đếm can thiệp, fit score, thống kê PR; `upstream-diff`: mỗi dòng SOURCES đều trỏ tới một đường dẫn GitHub |
 
 Ngoài ra, `hooks/safety/tests/` chứa bộ test gốc của 3 hook an toàn mượn từ ngoài (ghi chú trong `SOURCES.md`).
 
@@ -274,7 +272,7 @@ node scripts/selftest.mjs
 claude plugin update harness@harness
 ```
 
-Tiếp theo: chạy habit tracker, **bạn tự điều khiển**. Đó là lần đo thật đầu tiên.
+Tiếp theo: làm habit tracker, **bạn tự điều khiển**.
 
 ---
 
@@ -317,4 +315,28 @@ G2 Spec ─► G2.5 Wireframe ─► ⛔ Gate A ─► G3 Execute ─► G4 PR �
 
 **Chưa làm (cố ý):** quay video hoặc GIF, vì GitHub chỉ phát video được kéo thả bằng tay, còn GIF cần thêm ffmpeg; test so ảnh tự động (visual regression).
 
-**Chạy thử trên sandbox (2026-12-05).** Hai feature trên `harness-sandbox`: 004 thêm màn hình mới `counter-page` (PR #6, đã merge), 005 đổi layout của nó (PR #7). Mọi bước chạy đúng, tốn khoảng $14. Lần chạy tìm ra 5 lỗ hổng, đã sửa hết trên PR #24. Ví dụ: ở Gate A, PR chưa hiện ảnh wireframe; sau khi G5 sửa UI, PR vẫn hiện ảnh cũ. Chi tiết trong `benchmarks/2026-12-05-v0.5-ui-features.md`. Loại `style` chưa được chạy thử.
+**Chạy thử trên sandbox (2026-12-05).** Hai feature trên `harness-sandbox`: 004 thêm màn hình mới `counter-page` (PR #6, đã merge), 005 đổi layout của nó (PR #7). Mọi bước chạy đúng, tốn khoảng $14. Lần chạy tìm ra 5 lỗ hổng, đã sửa hết trên PR #24. Ví dụ: ở Gate A, PR chưa hiện ảnh wireframe; sau khi G5 sửa UI, PR vẫn hiện ảnh cũ. Chi tiết trong [ghi chú lần chạy](https://github.com/Quannguyen830/harness/blob/036209b/benchmarks/2026-12-05-v0.5-ui-features.md). Loại `style` chưa được chạy thử.
+
+---
+
+## 7. Cắt bớt (v0.5)
+
+**Vì sao.** Harness đã có nhiều thứ hơn mức bạn dùng. Trước khi sang dự án thật, những phần không dùng tới được xoá (D30). Cách làm việc với `/next` không đổi: vẫn 7 gear và 2 gate.
+
+| Đã xoá | Trước đây làm gì | Bây giờ thay bằng |
+|---|---|---|
+| Skill `codebase-design` | Từ vựng để thiết kế module | Một câu trong `tdd`: interface nhỏ, giấu nhiều xử lý bên trong |
+| Skill `domain-modeling` | Bảng thuật ngữ và mẫu ghi quyết định | Mẫu ghi ngay đầu `docs/decisions.md` của project |
+| Skill `find-docs` | Tra tài liệu thư viện | Claude tự tìm trên web |
+| Skill `diagnosing-bugs` | Quy trình tìm nguyên nhân bug khó | Nhờ Claude debug trực tiếp |
+| Skill `prototype` | Làm bản nháp để trả lời câu hỏi thiết kế | Grill vẫn được làm bản nháp, không cần skill riêng |
+| Script `upstream-diff` | So skill mượn với bản gốc | So bằng tay khi muốn cập nhật |
+| Script `collect-logs`, `benchmarks/` | Đếm lỗi, xuất báo cáo | Đọc thẳng `docs/interventions.md` và điểm Fit; chi phí xem bằng `/cost` |
+
+**Lấy lại thì làm sao?** Mọi thứ còn trong git ở commit `036209b`. Ví dụ lấy lại một skill:
+
+```powershell
+git checkout 036209b -- skills/diagnosing-bugs
+```
+
+Sau đó thêm lại dòng của nó trong `SOURCES.md` và `gears/README.md`, nếu không `selftest` sẽ báo lỗi.

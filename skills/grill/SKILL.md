@@ -35,7 +35,7 @@ Word each question so "yes" accepts your recommended answer. Quan may answer ter
 
 Each round reshapes the tree: settled decisions push the frontier outward. A question whose answer depends on another question still open in this round belongs to a later round.
 
-When a question is about how something should look or behave and words won't settle it, call the Skill tool with `harness:prototype` and show a throwaway prototype instead of asking in the abstract. Prototypes are never committed to the feature branch.
+When a question is about how something should look or behave and words won't settle it, build a small throwaway prototype outside the repo and show it instead of asking in the abstract.
 
 Finding _facts_ is your job, never Quan's. When a question needs a fact from the environment (files, tools, docs), look it up (or dispatch a sub-agent) instead of asking. The _decisions_ are Quan's.
 
