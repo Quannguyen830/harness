@@ -13,6 +13,8 @@ Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/pr-feedback.mjs" <number>`. It lists ev
 
 ## 2. Classify each item
 
+An Auto PR (`auto/` branch) has no spec: where the table says spec, change `docs/product.md` and the PR body instead. After a code change, have it checked again as step 3 of `harness:auto` says. In the log, use the branch name as the feature and `auto` as the gear. A fit score there needs no record.
+
 | Item | What you do |
 |---|---|
 | **"approved"** (Gate A) | Set `> Status: approved` in the spec. If it has `### Style tiles`, keep only the chosen tile (below) |

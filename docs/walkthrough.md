@@ -12,6 +12,7 @@ Nên đọc theo thứ tự sau, mỗi phần khoảng 10–20 phút:
 5. **Mục 5:** trên máy bây giờ có gì (sau v0.4).
 6. **Mục 6:** feature có giao diện: wireframe trước khi code (v0.5, đang làm).
 7. **Mục 7:** những gì đã cắt bớt ở v0.5 và vì sao.
+8. **Mục 8:** làn Auto: việc nhỏ hoặc đã rõ goal thì đi thẳng tới PR (v0.5).
 
 ---
 
@@ -24,7 +25,9 @@ Nên đọc theo thứ tự sau, mỗi phần khoảng 10–20 phút:
 
 Harness sửa cả ba bằng **một quy trình cố định** và **một bộ cài duy nhất**.
 
-**Quy trình: 5 bước, gọi là gear, và 2 cổng duyệt, gọi là gate.**
+**Có hai làn.** Làn **Auto** (mặc định, mục 8) dành cho việc đã rõ goal hoặc nhỏ và dễ quay lại. Làn **Full**, mô tả ngay dưới đây, dành cho việc lớn mà goal chưa rõ.
+
+**Làn Full: 5 bước, gọi là gear, và 2 cổng duyệt, gọi là gate.**
 
 ```
 G1 Grill → G2 Spec → (G2.5 Wireframe, chỉ khi có màn hình) → ⛔ Gate A → G3 Execute → G4 PR → ⛔ Gate B → (G5 Feedback bất cứ lúc nào có comment)
@@ -42,9 +45,9 @@ G1 Grill → G2 Spec → (G2.5 Wireframe, chỉ khi có màn hình) → ⛔ Gate
 | G5 Feedback | Agent | Xử lý mọi comment của bạn, luôn trả lời bằng `[harness] ...` | reply `[harness]` |
 
 **Bạn điều khiển bằng một lệnh:** `/harness:next`.
-- Nó nhìn trạng thái (các branch `feature/*`, PR, comment, file docs) rồi chạy **đúng một bước tiếp theo**.
+- Nó nhìn trạng thái (các branch `feature/*` và `auto/*`, PR, comment, file docs) rồi chạy **đúng một bước tiếp theo**.
 - `/harness:next auto` chạy liên tục cho tới khi gặp việc cần bạn (một gate hoặc một câu hỏi).
-- `/harness:next <ý tưởng>` bắt đầu một feature mới.
+- `/harness:next <yêu cầu>` bắt đầu việc mới: agent chọn làn, nói lý do trong một dòng rồi làm luôn. Thêm chữ "full" nếu bạn muốn làn Full.
 
 **Một feature = một branch `feature/NNN-slug` = một PR.** Grill, spec, code và fit score của feature đó đi chung trên một PR. Có thể mở nhiều feature cùng lúc; `/next` làm hết những gì agent tự làm được, rồi mới dừng ở những chỗ cần bạn.
 
@@ -321,7 +324,7 @@ G2 Spec ─► G2.5 Wireframe ─► ⛔ Gate A ─► G3 Execute ─► G4 PR �
 
 ## 7. Cắt bớt (v0.5)
 
-**Vì sao.** Harness đã có nhiều thứ hơn mức bạn dùng. Trước khi sang dự án thật, những phần không dùng tới được xoá (D30). Cách làm việc với `/next` không đổi: vẫn 7 gear và 2 gate.
+**Vì sao.** Harness đã có nhiều thứ hơn mức bạn dùng. Trước khi sang dự án thật, những phần không dùng tới được xoá (D30). Cách làm việc với `/next` không đổi: vẫn 7 gear và 2 gate (làn Auto ở mục 8 được thêm sau đó, là gear thứ 8).
 
 | Đã xoá | Trước đây làm gì | Bây giờ thay bằng |
 |---|---|---|
@@ -340,3 +343,31 @@ git checkout 036209b -- skills/diagnosing-bugs
 ```
 
 Sau đó thêm lại dòng của nó trong `SOURCES.md` và `gears/README.md`, nếu không `selftest` sẽ báo lỗi.
+
+---
+
+## 8. Làn Auto (v0.5)
+
+**Vấn đề.** Trước đây `/next` luôn bắt đầu bằng Grill. Bạn thử thêm cờ `--chars` (một việc nhỏ): harness mất gần 8 phút, Claude Code thuần mất khoảng 1 phút rưỡi, mà code chạy như nhau.
+
+**Chọn làn thế nào?**
+
+| | Auto (mặc định) | Full |
+|---|---|---|
+| Khi nào | Goal đã rõ, **hoặc** thay đổi nhỏ và revert là xong | Việc lớn **và** goal chưa rõ, hoặc bạn nói "full" |
+| Branch | `auto/<slug>` | `feature/<NNN-slug>` |
+| Bạn làm gì | Đọc kết quả, merge | Duyệt spec (Gate A), duyệt PR (Gate B) |
+
+**Các bước của làn Auto:**
+1. Agent nói goal nó hiểu và playbook nó chọn, trong hai dòng, rồi làm luôn.
+2. Nó làm theo playbook. Có 5 cái, phỏng theo pstack: `feature`, `bug-fix`, `refactoring`, `investigation` (trả lời câu hỏi), `prototype` (thử ý tưởng). Hai cái cuối kết thúc trong chat, không có branch hay PR.
+3. Một **agent khác**, không viết code đó, chạy thử như người dùng thật rồi kết luận `PASS`, `PASS+NOTES` hoặc `FAIL`. Nó chỉ được đưa yêu cầu của bạn, không được đưa kết luận của agent đã làm, để không bị dẫn dắt. Kết quả khác với lời bạn yêu cầu là `FAIL`, dù agent kia cố ý. Lệnh trình duyệt tự dừng sau 2 phút (`.mcp.json`), vì từng có lượt thử bị treo 30 phút. `FAIL` thì sửa và kiểm tra lại, tối đa 3 vòng.
+4. Agent mở PR kèm bằng chứng và cách quay lại. **Bạn merge.**
+
+**Khi nào nó dừng lại hỏi?** Chỉ hai trường hợp: việc mà revert không cứu được (xóa dữ liệu, gửi ra ngoài, deploy, quyền, tiền…), hoặc một lựa chọn chỉ bạn mới quyết được.
+
+**Đừng nhầm:** `/next auto` là lệnh "chạy liên tục tới khi cần bạn", có từ trước. *Làn Auto* là cách làm một việc mà không cần spec.
+
+**File mới:** `gears/auto.md`, `skills/auto/` (`SKILL.md`, `verifier.md` và thư mục `playbooks/`). **File sửa:** `commands/next.md` (chọn làn), `scripts/lib/state.mjs` (hiểu branch `auto/*`), `templates/rules.md`, `skills/feedback` (comment trên PR của làn Auto).
+
+**Chưa làm (cần bạn đồng ý riêng):** agent tự merge việc của làn Auto; `interrogate` cho thay đổi rủi ro.

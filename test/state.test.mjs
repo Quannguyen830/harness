@@ -57,7 +57,7 @@ test('decide: init, idea, idle', () => {
   assert.equal(decide(base({ harnessProject: false })).step, 'init');
   assert.equal(decide(base()).step, 'idle');
   const r = decide(base({ idea: 'export', features: [feature({ grill: null })] }));
-  assert.deepEqual([r.step, r.idea], ['grill', 'export'], 'a new idea is always allowed');
+  assert.deepEqual([r.step, r.idea], ['route', 'export'], 'a new request is always allowed');
 });
 
 test('decide: work before needs-Quan, oldest feature first, waiting list', () => {
@@ -106,5 +106,17 @@ test('decide: blocked when GitHub could not be read, instead of guessing', () =>
   const r = decide(base({ features: [working], ghError: 'gh: connection refused' }));
   assert.deepEqual([r.step, r.kind], ['blocked', 'blocked']);
   assert.match(r.reason, /connection refused/);
-  assert.equal(decide(base({ idea: 'x', ghError: 'down' })).step, 'grill', 'a new idea still starts locally');
+  assert.equal(decide(base({ idea: 'x', ghError: 'down' })).step, 'route', 'a new request still starts locally');
+});
+
+test('an auto branch goes from no PR to ready to merge, without a grill or spec', () => {
+  const auto = (p) => feature({ dir: 'fix-label', branch: 'auto/fix-label', grill: null, spec: null, pr: p });
+  assert.equal(featureStep(auto(null)).step, 'auto');
+  assert.equal(featureStep(auto(pr({ isDraft: false, conflicting: true }))).step, 'auto');
+  assert.equal(featureStep(auto(pr({ isDraft: false, unansweredAt: '2026-12-19' }))).step, 'feedback');
+  const ready = featureStep(auto(pr({ isDraft: false })));
+  assert.equal(ready.step, 'gate-b');
+  assert.doesNotMatch(ready.reason, /fit score/);
+  const r = decide(base({ features: [auto(null), feature({ spec: spec('approved', ['- [ ] T1: a']), pr: pr() })] }));
+  assert.deepEqual([r.step, r.branch, r.kind], ['auto', 'auto/fix-label', 'work']);
 });

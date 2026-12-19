@@ -4,15 +4,19 @@ This repo runs on Quan's harness. These rules come from the harness plugin and a
 
 ## Where things are
 - `docs/product.md` — what the system is today (the current truth)
-- `docs/features/<NNN-slug>/` — `grill.md` and `spec.md` per feature, on that feature's branch until its PR is merged
+- `docs/features/<NNN-slug>/` (Full lane) — `grill.md` and `spec.md` per feature, on that feature's branch until its PR is merged
 - `docs/design.md` — visual direction and the list of screens (projects with a UI)
 - `docs/decisions.md` — project-wide decisions, append-only
 - `docs/interventions.md` — log of every time Quan had to step in
 - `harness.json` — `verify` is the command that must pass before work counts as done
 
+## Two lanes
+- **Auto** (default): a clear goal, or a small change a revert undoes. Branch `auto/<slug>`, no spec; `harness:auto` takes it to a checked PR.
+- **Full:** big work whose goal is unclear. Branch `feature/<NNN-slug>`, with grill, spec and Quan's approval before code.
+
 ## Rules
 - Code follows docs: change the spec or product doc first, then the code.
-- UI waits for wireframes: a screen that is new or changes layout gets a wireframe Quan approves at Gate A before any code builds it.
-- One feature = one branch `feature/<NNN-slug>` = one PR against `master`; one commit per task. Never commit to `master`, never merge; Quan merges.
-- Stop and ask when something is ambiguous, out of the task's scope, contradicts a decision, or needs an acceptance criterion changed. A few questions in chat; a long list as `> QUESTION` blocks in the doc.
+- In the Full lane, UI waits for wireframes: a screen that is new or changes layout gets a wireframe Quan approves at Gate A before any code builds it.
+- One piece of work = one branch = one PR against `master`; in the Full lane, one commit per task. Never commit to `master`, never merge; Quan merges.
+- Stop and ask in the Full lane when something is ambiguous, out of the task's scope, contradicts a decision, or needs an acceptance criterion changed. A few questions in chat; a long list as `> QUESTION` blocks in the doc. In the Auto lane, ask only before something a revert can't undo, or for a choice only Quan can make.
 - Write code, docs and commits in English.

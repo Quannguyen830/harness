@@ -27,12 +27,12 @@ In the project repo (empty or existing):
 node <harness>/scripts/init-project.mjs --verify "npm test"
 ```
 
-It creates `harness.json`, `CLAUDE.md` and `docs/` (never overwriting). Commit them, open Claude Code there and type `/next <idea>`.
+It creates `harness.json`, `CLAUDE.md` and `docs/` (never overwriting). Commit them, open Claude Code there and type `/next <request>`.
 Inside a Claude session `/next` will offer to run it for you (`${CLAUDE_PLUGIN_ROOT}` is the plugin path).
 
 | Command | What happens |
 |---|---|
-| `/next <idea>` | Start a feature on its own branch `feature/<NNN-slug>`: grill (G1). Allowed while other features are open |
+| `/next <request>` | Start new work. Auto lane (default): a clear or small change goes straight to a checked PR on `auto/<slug>`. Full lane (say "full", or big work with an unclear goal): a feature on `feature/<NNN-slug>`, starting with a grill (G1) |
 | `/next` | Run the one step that is due (across all open features), then stop |
 | `/next auto` | Do every step that needs no one, then stop with the list of what waits for Quan (spec approval, PR review, questions) |
 

@@ -1,18 +1,18 @@
 ---
-description: Run the next harness step. "/next auto" keeps going until something needs Quan; "/next <idea>" starts a new feature.
-argument-hint: "[auto | <idea>]"
-allowed-tools: Bash(node:*), Bash(git:*), Bash(gh:*), Read, Edit, Write, Glob, Grep, Skill
+description: Run the next harness step. "/next auto" keeps going until something needs Quan; "/next <request>" starts new work: a small or clear change runs to a checked PR, a big unclear one starts with a grill.
+argument-hint: "[auto | <request>]"
+allowed-tools: Bash(node:*), Bash(git:*), Bash(gh:*), Read, Edit, Write, Glob, Grep, Skill, Agent
 ---
 
 You are driving Quan's harness (spec: https://github.com/Quannguyen830/harness/blob/master/docs/spec.md §4).
-Workflow: one branch `feature/<NNN-slug>` and one PR per feature; several features may be open at once.
+Workflow: one branch and one PR per piece of work; several may be open at once. **Full lane:** `feature/<NNN-slug>`, with grill, spec and two gates. **Auto lane:** `auto/<slug>`, straight to a checked PR.
 
 Arguments: `$ARGUMENTS`
 
 ## 1. Read the state
 
 - If the arguments are empty or exactly `auto`, run: `node "${CLAUDE_PLUGIN_ROOT}/scripts/next-state.mjs"`
-- Otherwise the arguments are a new idea; run: `node "${CLAUDE_PLUGIN_ROOT}/scripts/next-state.mjs" --idea "<the arguments>"`
+- Otherwise the arguments are a new request; run: `node "${CLAUDE_PLUGIN_ROOT}/scripts/next-state.mjs" --idea "<the arguments>"`
 
 The script prints JSON `{ step, kind, reason, feature, branch, task, pr, waiting, cleanup }`. Trust it; do not re-derive the state. If there is a `cleanup`, do it first.
 
@@ -26,6 +26,8 @@ For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the p
 | `blocked` | Tell Quan the `reason` (GitHub could not be read). Do not guess a step or rerun in a loop. Stop. |
 | `idle` | Say no feature is open and ask for the next idea. Stop. |
 | `question` | Show the open question(s) with options and your default. Stop. |
+| `route` | Pick the lane as below, then start it. |
+| `auto` | Call the Skill tool with `harness:auto` to finish that branch. |
 | `grill` | Call the Skill tool with `harness:grill` (pass the idea if there is one). |
 | `spec` | Call the Skill tool with `harness:spec` for the feature. |
 | `wireframe` | Call the Skill tool with `harness:wireframe` for the feature. |
@@ -33,7 +35,15 @@ For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the p
 | `execute` | Call the Skill tool with `harness:execute` for the task. |
 | `pr` | Call the Skill tool with `harness:pr` for the feature (also when the reason says the PR conflicts with master: it rebases first). |
 | `feedback` | Call the Skill tool with `harness:feedback` for the PR. |
-| `gate-b` | ⛔ Gate B. Give the PR link; ask Quan to review, comment `Fit: N — <one sentence>`, and merge. Stop. |
+| `gate-b` | ⛔ Gate B. Give the PR link; ask Quan to review, comment `Fit: N — <one sentence>`, and merge. For an `auto/` PR, ask only to merge. Stop. |
+
+### Picking the lane for a new request
+
+**Auto is the default:** the goal is clear, or the change is small and a revert undoes it. A bug, a question and a loose idea are Auto too. Call the Skill tool with `harness:auto` and the request.
+
+**Full** when the work is big *and* its goal is unclear, so that Quan has real choices to make first, or when Quan says "full". Call the Skill tool with `harness:grill` and the idea.
+
+Name the lane and the reason in one line and start; don't wait for an answer. Quan can switch it with one word.
 
 ## 3. Auto mode
 
@@ -43,9 +53,9 @@ Without `auto`, run one step and stop.
 
 ## Always
 
-- **Stop-and-ask** (spec §4.7): stop when a requirement is ambiguous, a change would leave the task's scope, contradict a recorded decision, or need an acceptance criterion changed, or when verification failed 3 times. Up to ~3 questions → ask in chat with options and a default. More → write `> QUESTION` blocks under the relevant doc section and tell Quan where; he may answer in chat, then you fold the answers into the doc.
-- **Intervention log** (spec §8): when Quan corrects, redirects or unblocks you, append a draft line to `docs/interventions.md` on the feature branch and show it to him to confirm:
+- **Stop-and-ask** (spec §4.7; in the Auto lane, only what `harness:auto` lists): stop when a requirement is ambiguous, a change would leave the task's scope, contradict a recorded decision, or need an acceptance criterion changed, or when verification failed 3 times. Up to ~3 questions → ask in chat with options and a default. More → write `> QUESTION` blocks under the relevant doc section and tell Quan where; he may answer in chat, then you fold the answers into the doc.
+- **Intervention log** (spec §8): when Quan corrects, redirects or unblocks you, append a draft line to `docs/interventions.md` on the work's branch and show it to him to confirm:
   `date | feature | task | gear | type | what happened | what I wished the system had done`
   Types: `agent-mistake`, `missing-context`, `spec-gap`, `manual-trigger`, `changed-mind`.
-- Never commit to `master` directly; everything reaches `master` through the feature PR, merged by Quan.
+- Never commit to `master` directly; everything reaches `master` through a PR, merged by Quan.
 - End with one line naming the step you ran and what `/next` will do next (including anything waiting for Quan).
