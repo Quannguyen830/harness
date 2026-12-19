@@ -96,7 +96,7 @@ upstream (Matt Pocock, Spec Kit, ...) → harness (repo này, bạn kiểm soát
 - **#13:** spec v0.4 ghi lại toàn bộ quyết định mới (D15–D23).
 - **#14:** viết lại `/next` để chọn việc giữa nhiều feature; G2 mở draft PR; G4 tự review bằng `code-review`.
 - **#15:** skill dùng theo nhu cầu: `writing-for-agents`, `frontend-design`, `find-docs`, Playwright.
-- **#16:** 3 hook an toàn nằm trong harness: chặn lệnh nguy hiểm, bảo vệ file bí mật, chặn trùng tên khác hoa/thường.
+- **#16:** 3 hook an toàn nằm trong harness: chặn lệnh nguy hiểm, bảo vệ file bí mật, chặn trùng tên khác hoa/thường. (Hook thứ ba đã bỏ ở D31: chưa từng chặn lần nào, và test gốc fail 34/79 trên Windows.)
 - **#17:** sửa hai lỗi tìm thấy khi chạy thật. Khi không đọc được GitHub, `/next` giờ dừng lại (`blocked`) thay vì đoán. PR bị conflict với `master` thì quay về G4 để rebase.
 - **#18:** báo cáo, benchmark, tag `v0.3.0`.
 
@@ -196,7 +196,7 @@ Output là JSON: `step` (bước sẽ chạy), `kind` (`work` = agent tự làm,
 | 4 | `scripts/lib/state.mjs` | Máy trạng thái: `featureStep` (một feature đang ở bước nào), `decide` (chọn giữa các feature) | Hàm `featureStep` và `decide`, ~60 dòng |
 | 5 | `skills/{grill,spec,execute,pr,feedback}/` | Mỗi gear một skill: agent làm bước đó thế nào | Đọc lướt, mỗi file 1–2 trang |
 | 6 | `templates/` | Mẫu grill, spec, PR; `rules.md` (luật workflow nạp vào mọi project); `project/` (file mà `init-project` tạo cho project) | Đọc `rules.md`, phần còn lại lướt |
-| 7 | `hooks/` | `session-rules.mjs`: nạp luật lúc mở session. `verify.mjs`: không cho dừng khi test đỏ. `safety/`: 3 hook an toàn mượn từ ngoài | Biết chúng làm gì là đủ |
+| 7 | `hooks/` | `session-rules.mjs`: nạp luật lúc mở session. `verify.mjs`: không cho dừng khi test đỏ. `safety/`: 2 hook an toàn mượn từ ngoài | Biết chúng làm gì là đủ |
 | 8 | `scripts/` khác | `init-project`, `new-feature`, `check-spec`, `pr-feedback`, `screenshot`, `selftest` | Từng file: mục 4b |
 | 9 | Skill mượn: `tdd`, `code-review`, `frontend-design`, `writing-for-agents` | 3 skill đầu do các gear gọi; `writing-for-agents` dùng khi sửa chính harness. Nguồn ghi trong `SOURCES.md` | Biết tên và lúc nào dùng |
 | 10 | `SOURCES.md`, `vendor-licenses/` | Mỗi thứ mượn: lấy từ đâu, bản nào, license gì, đã sửa gì | Lướt |
@@ -242,7 +242,7 @@ Hai hook cũng là code: `hooks/verify.mjs` (105 dòng, không cho agent dừng 
 | `test/session-rules.test.mjs` | Trong harness project thì in luật, kể cả khi đứng ở thư mục con; ngoài harness project thì không in gì |
 | `test/selftest.test.mjs` | Repo thật thì qua; mỗi loại lỗi cấu trúc (thiếu component, skill không ai dùng, trùng tên, thiếu license, MCP không ghim version) đều bị bắt |
 
-Ngoài ra, `hooks/safety/tests/` chứa bộ test gốc của 3 hook an toàn mượn từ ngoài (ghi chú trong `SOURCES.md`).
+Ngoài ra, `hooks/safety/tests/` chứa bộ test gốc của 2 hook an toàn mượn từ ngoài (ghi chú trong `SOURCES.md`).
 
 Để tự chạy, trong `D:\Driver_D\harness`:
 

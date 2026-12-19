@@ -287,7 +287,7 @@ No gear exists without a contract. Where each borrowed component came from is re
 | Superpowers 7.0.2 (MIT) | Only the "evidence before claims" rule from `verification-before-completion` (G3). Not its TDD | In v0.2 |
 | Anthropic official plugins (Apache-2.0) | `frontend-design` skill | **v0.3** |
 | Microsoft Playwright MCP (Apache-2.0) | Playwright MCP server (declared in `.mcp.json`, not copied) | **v0.3** |
-| karanb192/claude-code-hooks (MIT) | Safety hooks `block-dangerous-commands`, `protect-secrets`, `case-insensitive-guard` | **v0.3** |
+| karanb192/claude-code-hooks (MIT) | Safety hooks `block-dangerous-commands`, `protect-secrets` (`case-insensitive-guard` dropped, D31) | **v0.3** |
 | mattpocock-skills issue-tracker flow (`to-tickets`, `triage`, `wayfinder`) | Tasks as issues instead of spec checkboxes | **Later** — Quan likes it; adopt after the basic workflow is validated on the dogfood |
 | BMAD-METHOD (MIT) | Story-file idea for task context | Later, if the log shows missing-context pain |
 | Plannotator (Apache-2.0) | Review aid for Gate A and Gate B | Later, if Gate B reviews get heavy |
@@ -330,7 +330,7 @@ harness/
 
 **Stop hook (verify):** ships in the plugin. It runs the project's `verify` command from `harness.json` when code changed; in a repo without `harness.json` it does nothing. After three failures in a row it lets the agent stop and tells Quan.
 
-**Safety hooks:** ship in the plugin and apply in every repo: block dangerous shell commands, block reading or leaking secrets, block file names that differ only by case.
+**Safety hooks:** ship in the plugin and apply in every repo: block dangerous shell commands, block reading or leaking secrets.
 
 Machine prerequisites (not vendored): Claude Code, git, gh, Node.
 
@@ -479,6 +479,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D28 | **Wireframe PNGs and screenshots stay in the project repo** for now (4–8 files of 20–60 KB per UI feature). Revisit when `docs/features` passes ~50 MB or cloning gets noticeably slow; then move images to an image host and keep only links. | 2026-12-06 |
 | D29 | ~~Measure cost beside quality, with thresholds and a replay set~~ — superseded by D30 before any of it was merged as code. | 2026-12-08 |
 | D30 | **Cut what Quan's work doesn't use.** Removed skills `codebase-design`, `domain-modeling`, `find-docs`, `diagnosing-bugs`, `prototype`; scripts `upstream-diff`, `collect-logs`; `benchmarks/`, the metrics and the replay set. None of the skills was ever called in a logged session, and one user's few features can't give a benchmark that means anything. Everything is in git at `036209b` if the log shows it is missed. | 2026-12-19 |
+| D31 | **Drop the `case-insensitive-guard` hook.** It never blocked anything in the hook log (2026-09 to 2026-12), is the longest safety hook (520 lines), and 34 of its 79 upstream tests fail on Windows. Committed files can be restored from git. Last version at `036209b`. | 2026-12-19 |
 
 Still open:
 
