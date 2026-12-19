@@ -5,5 +5,5 @@
 - Output: Branch feature/<NNN-slug> with docs/features/<NNN-slug>/grill.md (rounds, decisions, open questions, Status: done), pushed.
 - Gate: none
 - Stop conditions: Quan says the idea is clear enough, or the frontier is empty.
-- Components: skills/grill, skills/prototype, templates/grill.md, scripts/new-feature.mjs
+- Components: skills/grill, templates/grill.md, scripts/new-feature.mjs
 - Delete when: Claude Code ships an interview mode that writes an equivalent log on its own.
