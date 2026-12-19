@@ -332,7 +332,7 @@ harness/
 
 **Stop hook (verify):** ships in the plugin. It runs the project's `verify` command from `harness.json` when code changed; in a repo without `harness.json` it does nothing. After three failures in a row it lets the agent stop and tells Quan.
 
-**Safety hooks:** ship in the plugin and apply in every repo: block dangerous shell commands, block reading or leaking secrets, block file names that differ only by case.
+**Safety hooks:** ship in the plugin and apply in every repo: block dangerous shell commands, block reading or leaking secrets, block file names that differ only by case. They match text in Bash commands, so they catch careless mistakes; they are not a security boundary, and they do not see the PowerShell tool (D32).
 
 Machine prerequisites (not vendored): Claude Code, git, gh, Node.
 
@@ -527,6 +527,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D27 | **The visual direction is picked at Gate A, like a stack or schema; the system proposes, Quan picks by sight** (he is not a designer): the first UI feature's grill asks about the feel in plain words, G2.5 draws 3 full-colour style tiles with `frontend-design` and recommends one, Quan comments a letter (approving alone takes the recommendation). The chosen tokens go into `docs/design.md`; G3 only follows them. Wireframes and tiles are approved in the feature's own draft PR, not a separate design PR. (Before: the first UI task chose the look and Quan saw it at Gate B, after the code.) | 2026-12-06 |
 | D28 | **Wireframe PNGs and screenshots stay in the project repo** for now (4–8 files of 20–60 KB per UI feature). Revisit when `docs/features` passes ~50 MB or cloning gets noticeably slow; then move images to an image host and keep only links. | 2026-12-06 |
 | D29 | **Measure cost beside quality** (§8.3): cost per feature, cost by gear and startup tokens come from session transcripts. **Harness faults per feature** replaces error rate as the quality headline (error rate shrinks its own denominator as the harness improves, so it misreads). Every metric gets Quan's 🟢/🟡/🔴 thresholds, a plain sentence and the change since the last run. The replay set runs each task 3 times and reports pass^3 and cost. Our own metrics stay; the method is borrowed from HAL (cost beside accuracy) and Anthropic's agent-eval guide (pass^k, reading transcripts). Public benchmarks are not run. | 2026-12-08 |
+| D32 | **Safety hooks: fewer, narrower Bash rules.** 10 of the 11 blocks found in the session transcripts were wrong: rules matched across separate commands, or never checked for `.env` at all. Each rule now stays inside one command, `process.env` is not a `.env` file, and the guessing rules (`xargs`, `find -exec`) are gone, so `find … -exec cat` on a `.env` is no longer caught. Dangerous text inside a commit message or heredoc can still be blocked: ignoring quoted text would let `bash -c "…"` through. | 2026-12-19 |
 
 Still open:
 

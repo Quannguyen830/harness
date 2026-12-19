@@ -244,7 +244,7 @@ Hai hook cũng là code: `hooks/verify.mjs` (105 dòng, không cho agent dừng 
 | `test/selftest.test.mjs` | Repo thật thì qua; mỗi loại lỗi cấu trúc (thiếu component, skill không ai dùng, trùng tên, thiếu license, MCP không ghim version) đều bị bắt |
 | `test/measure.test.mjs` | `collect-logs`: đếm can thiệp, fit score, thống kê PR; `upstream-diff`: mỗi dòng SOURCES đều trỏ tới một đường dẫn GitHub |
 
-Ngoài ra, `hooks/safety/tests/` chứa bộ test gốc của 3 hook an toàn mượn từ ngoài (ghi chú trong `SOURCES.md`).
+Ngoài ra, `hooks/safety/tests/` chứa bộ test gốc của 3 hook an toàn mượn từ ngoài (ghi chú trong `SOURCES.md`). File `false-blocks.test.cjs` là của harness: liệt kê các lệnh bình thường từng bị chặn nhầm và các lệnh nguy hiểm vẫn phải chặn (D32). Gặp lệnh bị chặn nhầm thì thêm nó vào đây trước, rồi mới sửa regex.
 
 Để tự chạy, trong `D:\Driver_D\harness`:
 
