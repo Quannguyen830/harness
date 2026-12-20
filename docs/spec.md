@@ -7,7 +7,7 @@
 
 A lightweight, personal agentic harness for building software — and **Quan's foundation for every repo he builds**.
 
-- **Quan is the manager / tech lead.** He decides *what*, defines inputs and outputs, and approves at gates.
+- **Quan is the manager / tech lead.** He decides *what*, defines inputs and outputs, and approves at gates (Full lane) or by the result (Auto lane, §4.11).
 - **Agents (Claude Code) decide *how* and execute.**
 - **Positioning:** less documentation, more control during execution. Reliability over speed.
 
@@ -22,7 +22,7 @@ The harness does **not** invent new agent machinery. It **curates** existing ski
 3. **Gears with contracts.** Each gear (workflow step) does one job and declares its trigger, input, output, gate, stop conditions and the components it uses.
 4. **Design for deletion.** When models or Claude Code cover a gear, delete the gear. Delete gears; never add toggles.
 5. **Docs are required, but minimal.** The spec is the source of truth. As long as the spec exists, the system can be rebuilt.
-6. **Humans at gates, not everywhere.** The agent stops and asks when uncertain. A few questions go straight to chat; a long list goes into the doc (§4.7).
+6. **Humans at gates, not everywhere.** Work with a clear goal, or small enough to undo with a revert, has no gate before the code (§4.11). The agent stops and asks when uncertain. A few questions go straight to chat; a long list goes into the doc (§4.7).
 7. **Reliability over speed.** Judged by how often the harness gets things wrong and where it gets stuck (§8).
 8. **Separation.** The harness lives in its own repo. Projects use it, never change it.
 9. **One of each.** Exactly one component per job across the whole machine. If the harness has a grill skill, no other grill skill is installed.
@@ -82,6 +82,7 @@ Which gear uses which components:
 | Gear | Components |
 |---|---|
 | `/next` | command `next`, scripts `next-state`, `init-project` |
+| Auto | skill `auto` (five playbooks and a verifier brief, from pstack); skill `tdd` |
 | G1 Grill | skill `grill` (from `grilling`) + template `grill.md` |
 | G2 Spec | skill `spec` + template `spec.md` (Spec Kit + EARS) + script `check-spec` |
 | G2.5 Wireframe | skill `wireframe` + script `screenshot` + template `design.md`; skill `frontend-design` for the style tiles |
@@ -101,7 +102,9 @@ Rules that follow:
 
 ### 4.1 The big picture
 
-The unit of work is a **feature**: one branch, one PR, docs and code together.
+Work takes one of two lanes. **Auto** (§4.11) is the default and goes straight to a checked PR. **Full**, described in §4.1 to §4.10, is for big work whose goal is still unclear.
+
+In the Full lane the unit of work is a **feature**: one branch, one PR, docs and code together.
 
 ```
 master ─────────────────────────────────────────────────────────●  merge = feature done
@@ -131,7 +134,7 @@ Quan never has to remember which gear comes next. `/next` is the dispatcher gear
 
 | Command | What happens | Use it when |
 |---|---|---|
-| **`/next <idea>`** | Starts a new feature (new branch, G1 Grill). Always allowed, even while other features are open | You have a new idea |
+| **`/next <request>`** | Picks the lane, says which and why, and starts: Auto, or a new feature with G1 Grill. Saying "full" forces the Full lane. Always allowed, even while other work is open | You want something new |
 | **`/next`** | Runs **one** step, then stops and says what comes next | You want to watch each step |
 | **`/next auto`** | Keeps running steps until something needs Quan: a gate, a question, or a stop condition. Never merges, never skips a gate | You want to hand over and come back later |
 
@@ -142,6 +145,7 @@ Example: after Gate A on a spec with tasks T1–T3, `/next` builds T1 and stops;
 | State of one feature | Its step | Kind |
 |---|---|---|
 | A comment on its PR has no `[harness]` reply after it | **G5 Feedback** | work |
+| An `auto/` branch has no PR yet, or its PR conflicts with `master` | **Auto** — finish it | work |
 | Spec approved, an unchecked task is ready | **G3 Execute** that task | work |
 | All tasks checked, PR still draft — or ready but in conflict with `master` | **G4 PR** (rebase first) | work |
 | Spec has `> Wireframes: pending` and its draft PR exists | **G2.5 Wireframe** | work |
@@ -149,7 +153,7 @@ Example: after Gate A on a spec with tasks T1–T3, `/next` builds T1 and stops;
 | A `> QUESTION` block is open in its docs | **question** — remind Quan | needs Quan |
 | Grill missing or not `Status: done` | **G1 Grill** — continue the interview | needs Quan |
 | Spec drafted, not approved | **⛔ Gate A** — point Quan to the draft PR | needs Quan |
-| PR ready for review | **⛔ Gate B** — point Quan to the PR, ask for the fit score | needs Quan |
+| PR ready for review | **⛔ Gate B** — point Quan to the PR, ask for the fit score (not for an Auto PR) | needs Quan |
 
 Then it picks: **work before anything that needs Quan**, and within each kind the order of the table, oldest feature first. So `/next auto` finishes every piece of work it can do alone, and only then stops with the list of everything waiting for Quan. With no open feature it asks for the next idea; outside a harness project (no `harness.json`) it offers to run `init-project`. If GitHub can't be read, it stops with `blocked` instead of guessing from half the state.
 
@@ -159,7 +163,8 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 
 | Gear | Triggered when | Input | Output | Stops when |
 |---|---|---|---|---|
-| G1 Grill | `/next <idea>`, or an open feature's grill is unfinished | Idea (free text), `docs/product.md`, `docs/decisions.md` | Branch `feature/<NNN-slug>` with `grill.md`: rounds, decisions, open questions | Quan says the idea is clear enough → `Status: done` |
+| Auto | `/next <request>` in the Auto lane, or an unfinished `auto/` branch | The request, `docs/product.md`, the code | One PR from `auto/<slug>` with a verifier's `PASS`; or an answer or prototype in chat | PR open → Quan merges, or a stop in §4.11 |
+| G1 Grill | `/next <request>` in the Full lane, or an open feature's grill is unfinished | Idea (free text), `docs/product.md`, `docs/decisions.md` | Branch `feature/<NNN-slug>` with `grill.md`: rounds, decisions, open questions | Quan says the idea is clear enough → `Status: done` |
 | G2 Spec | Grill done, no spec | `grill.md`, `docs/product.md`, the codebase | `spec.md` (problem, scope, non-goals, EARS acceptance criteria, test seams, decisions, task list) committed on the branch; a **draft PR** to `master` | Spec passes `check-spec`, draft PR opened → Gate A |
 | G2.5 Wireframe | Spec has `> Wireframes: pending`, draft PR open | The spec's UI section, `docs/design.md`, the running app (for screens that exist) | Per new/layout screen: `wireframes/<screen>.html` + mobile and desktop PNGs, shown in the spec with numbered notes; three style tiles while no visual direction is chosen; `docs/design.md` lists the screens; `> Wireframes: done` | Every such screen drawn, check-spec passes → Gate A |
 | G3 Execute | Spec approved, a task is ready | One task + spec | One commit `feat(Tn): ...` on the feature branch with code, tests, synced docs and the task's checkbox ticked; verify passes | Task done and verified, or a stop condition hits |
@@ -203,7 +208,7 @@ docs/
 
 ### 4.7 Stop-and-ask rule
 
-The agent must stop and ask when:
+In the Full lane, the agent must stop and ask when (the Auto lane has its own, shorter list, §4.11):
 
 - a requirement is ambiguous or missing from the spec;
 - a change would touch files outside the task's scope;
@@ -251,6 +256,26 @@ Quan sees and approves every screen before code builds it. The unit is the **scr
 - **A wireframe** is a low-fidelity HTML file (grey boxes, real content, every state, numbered badges) rendered to a 390px and a 1280px PNG by `scripts/screenshot.mjs`. The spec shows both images and one note line per badge, so Quan comments on a single line of the PR; G5 edits the HTML and renders again. Look and feel are not in the wireframe: the first feature with screens also gets three full-colour **style tiles** from G2.5 (palette, type scale, basic parts, drawn with `frontend-design` from the grill's answers on feel), one recommended; Quan picks one at that Gate A by commenting its letter, its tokens go into `docs/design.md`, and later features follow it (D27). Images are committed to the project repo (D28).
 - **G3** builds each screen to its wireframe and looks at it (screenshots at both widths, no console errors) before the task counts as done. **G4** commits the final screenshots and puts them beside the wireframes in the PR body. Video and GIFs are not used yet.
 
+### 4.11 The Auto lane
+
+For work that doesn't need Quan's choices first. A measured example: the `--chars` flag took the Full lane 7 min 56 s and plain Claude Code about 1 min, for the same behaviour.
+
+| | Auto (default) | Full |
+|---|---|---|
+| When | The goal is clear, **or** the change is small and a revert undoes it | The work is big **and** its goal is unclear, or Quan says "full" |
+| Branch | `auto/<slug>` | `feature/<NNN-slug>` |
+| Written down | Code, tests, `product.md`, PR body | Also grill log, spec, wireframes |
+| Quan's stops | Merge | Gate A, Gate B |
+
+1. **Say it.** The agent states the goal and the playbook in two lines and starts.
+2. **Follow the playbook:** `feature`, `bug-fix`, `refactoring`, `investigation` or `prototype`. The last two end in chat, with no branch or PR.
+3. **Have it checked.** One fresh subagent that didn't write the code runs the change as a user would and answers `PASS`, `PASS+NOTES` or `FAIL`. It gets the request, not the builder's conclusions. A result that differs from the request's words is a `FAIL`, even a deliberate one. Playwright calls stop after 2 minutes (`.mcp.json`), because one trial hung for 30. The verdict covers one commit; code changed later needs a new one.
+4. **Open the PR** with the goal, what changed, the verifier's evidence and how to undo it. Quan merges.
+
+The agent asks only before **an action a revert can't undo** (data, sending, deploying, permissions, secrets, paid services, formats others use) or for **a choice only Quan can make**. Anything else it decides and reports.
+
+The steps come from pstack's playbooks (`SOURCES.md`), with the parts that call other pstack skills or need Cursor taken out.
+
 ## 5. Gear contract
 
 Each gear is one file, `gears/<name>.md`:
@@ -287,6 +312,7 @@ No gear exists without a contract. Where each borrowed component came from is re
 | Superpowers 7.0.2 (MIT) | Only the "evidence before claims" rule from `verification-before-completion` (G3). Not its TDD | In v0.2 |
 | Anthropic official plugins (Apache-2.0) | `frontend-design` skill | **v0.3** |
 | Microsoft Playwright MCP (Apache-2.0) | Playwright MCP server (declared in `.mcp.json`, not copied) | **v0.3** |
+| pstack by Lauren Tan (MIT) | Five playbooks and the rule that only a non-author's run counts (Auto lane) | v0.5 |
 | karanb192/claude-code-hooks (MIT) | Safety hooks `block-dangerous-commands`, `protect-secrets` (`case-insensitive-guard` dropped, D31) | **v0.3** |
 | mattpocock-skills issue-tracker flow (`to-tickets`, `triage`, `wayfinder`) | Tasks as issues instead of spec checkboxes | **Later** — Quan likes it; adopt after the basic workflow is validated on the dogfood |
 | BMAD-METHOD (MIT) | Story-file idea for task context | Later, if the log shows missing-context pain |
@@ -305,9 +331,9 @@ harness/
     spec.md              # this document
     walkthrough.md       # guided tour for Quan (Vietnamese), updated every version
     reports/             # build and review reports
-  gears/                 # contracts only: next.md, grill.md, spec.md, wireframe.md, execute.md, pr.md, feedback.md
+  gears/                 # contracts only: next.md, auto.md, grill.md, spec.md, wireframe.md, execute.md, pr.md, feedback.md
   # components, organised by kind (the standard Claude Code plugin layout):
-  skills/                # grill/, spec/, execute/, pr/, feedback/, tdd/, code-review/, ...
+  skills/                # auto/, grill/, spec/, execute/, pr/, feedback/, tdd/, code-review/, ...
   commands/              # next.md
   hooks/                 # hooks.json, verify.mjs, safety hooks
   agents/                # empty until a gear needs a subagent
@@ -399,6 +425,8 @@ The harness is judged on real projects by the intervention log and the fit score
 - Gear G2.5 Wireframe: screens Quan approves at Gate A before code (§4.10); G3 and G4 look at the built screens.
 - **Exit criteria:** in `harness-sandbox`, a live agent takes one feature with a new screen and one changing an existing screen through wireframes → approval → build → PR with screenshots.
 
+- **Auto lane** (§4.11): `/next <request>` takes clear or small work straight to a checked PR. **Exit criteria:** `--chars` takes under 4 minutes in the sandbox, verifier included, and passes the same tests as the Full lane's version.
+
 **Then: dogfood.** The habit tracker, with Quan driving.
 
 **After validation:** the harness becomes the base for all of Quan's other repos.
@@ -427,7 +455,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 ## 10. Non-goals (v0.x)
 
 - No UI for the harness itself (projects' UIs are covered by §4.10).
-- No unattended loop that merges or skips a gate. `/next auto` stops at every gate.
+- No unattended loop that merges or skips a gate. `/next auto` stops at every gate. (The Auto lane has no Gate A, and Quan still merges.)
 - No multi-user or corporate features.
 - No support for other people's workflows.
 - No custom agent runtime.
@@ -481,6 +509,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D30 | **Cut what Quan's work doesn't use.** Removed skills `codebase-design`, `domain-modeling`, `find-docs`, `diagnosing-bugs`, `prototype`; scripts `upstream-diff`, `collect-logs`; `benchmarks/`, the metrics and the replay set. None of the skills was ever called in a logged session, and one user's few features can't give a benchmark that means anything. Everything is in git at `036209b` if the log shows it is missed. | 2026-12-19 |
 | D31 | **Drop the `case-insensitive-guard` hook.** It never blocked anything in the hook log (2026-09 to 2026-12), is the longest safety hook (520 lines), and 34 of its 79 upstream tests fail on Windows. Committed files can be restored from git. Last version at `036209b`. | 2026-12-19 |
 | D32 | **Safety hooks: fewer, narrower Bash rules.** 10 of the 11 blocks found in the session transcripts were wrong: rules matched across separate commands, or never checked for `.env` at all. Each rule now stays inside one command, `process.env` is not a `.env` file, and the guessing rules (`xargs`, `find -exec`) are gone, so `find … -exec cat` on a `.env` is no longer caught. Dangerous text inside a commit message or heredoc can still be blocked: ignoring quoted text would let `bash -c "…"` through. | 2026-12-19 |
+| D33 | **Two lanes.** Auto is the default for work with a clear goal, or small enough to undo with a revert: no grill, spec or Gate A; a pstack playbook, then a check by an agent that didn't write the code; Quan merges. Full keeps G1 to G5 for big work with an unclear goal. Why: small work paid for the whole workflow with no better result (§4.11). Playbooks are adapted from pstack instead of written here. `bug-fix` and `prototype` return as playbooks, not as the skills D30 removed. Later, each with Quan's yes: the agent merges Auto work itself; `interrogate` for risky changes. | 2026-12-19 |
 
 Still open:
 

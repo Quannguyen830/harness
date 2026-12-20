@@ -1,6 +1,7 @@
 {
   "playwright": {
     "command": "npx",
-    "args": ["@playwright/mcp@0.0.84"]
+    "args": ["@playwright/mcp@0.0.84"],
+    "timeout": 120000
   }
 }

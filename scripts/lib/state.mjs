@@ -1,4 +1,5 @@
-// Project state for /next (spec §4.2, workflow v2: one branch + one PR per feature, several open features).
+// Project state for /next (spec §4.2): one branch + one PR per piece of work, several open at once.
+// Full lane: `feature/<NNN-slug>` with grill and spec. Auto lane: `auto/<slug>` without them (spec §4.11).
 // `decide` and `featureStep` are pure; `collectFacts` reads git and GitHub.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,6 +10,8 @@ export const FIT_RE = /^Fit score:\s*[1-5]/m;
 export const WIREFRAMES_RE = /^>\s*Wireframes:\s*(\w+)/im;
 export const TASK_RE = /^- \[( |x|X)\] (T\d+):\s*(.*)$/;
 export const FEATURE_BRANCH = 'feature/';
+export const AUTO_BRANCH = 'auto/';
+export const isWorkBranch = (name) => [FEATURE_BRANCH, AUTO_BRANCH].some((p) => (name ?? '').startsWith(p));
 
 export function parseStatus(text) {
   return text?.match(/^>?\s*Status:\s*(\w+)/im)?.[1]?.toLowerCase() ?? null;
@@ -37,17 +40,26 @@ export function isHarnessComment(body) {
 
 // ---------- per-feature and global decisions (pure) ----------
 
-const WORK = ['feedback', 'execute', 'pr', 'wireframe', 'spec'];
-const NEEDS_QUAN = ['question', 'grill', 'gate-a', 'gate-b'];
+const WORK = ['feedback', 'auto', 'execute', 'pr', 'wireframe', 'spec'];
+const NEEDS_QUAN = ['question', 'grill', 'gate-a', 'gate-b']; // gate-b also covers a checked Auto PR
 const RANK = [...WORK, ...NEEDS_QUAN];
+
+/** An `auto/` branch has no docs to read: its PR is its whole state. */
+function autoStep({ branch, pr }) {
+  if (!pr) return { step: 'auto', reason: `${branch} has no PR yet: finish the work, have it checked and open the PR.` };
+  if (pr.conflicting) return { step: 'auto', reason: `PR #${pr.number} conflicts with master: rebase, check again and push before Quan merges.` };
+  return { step: 'gate-b', reason: `PR #${pr.number} (Auto) is ready for Quan to merge.` };
+}
 
 /**
  * feature = { dir, branch, grill, spec, pr: { number, url, isDraft, conflicting, unansweredAt } | null }
+ * An Auto change has the same shape with a branch under `auto/` and no grill or spec.
  * returns { step, reason, task? }
  */
 export function featureStep(f) {
   const pr = f.pr;
   if (pr?.unansweredAt) return { step: 'feedback', reason: `PR #${pr.number} has a comment without a [harness] reply.` };
+  if (f.branch.startsWith(AUTO_BRANCH)) return autoStep(f);
   const docs = [f.grill, f.spec].filter(Boolean);
   if (docs.some((d) => QUESTION_RE.test(d))) return { step: 'question', reason: 'A > QUESTION block is waiting for Quan.' };
   if (!f.grill || parseStatus(f.grill) !== 'done') return { step: 'grill', reason: 'Grill log missing or not Status: done.' };
@@ -80,7 +92,7 @@ export function decide(facts) {
   }
   const cleanup = facts.staleBranch ? `You are on ${facts.staleBranch}, which is already merged or closed: run "git checkout master" and "git pull" first.` : undefined;
   const withCleanup = (r) => (cleanup ? { ...r, cleanup } : r);
-  if (facts.idea) return withCleanup({ step: 'grill', reason: 'New idea: start a feature on a new branch.', idea: facts.idea });
+  if (facts.idea) return withCleanup({ step: 'route', reason: 'New request: pick the Auto or the Full lane.', idea: facts.idea });
 
   if (facts.ghError) {
     return withCleanup({ step: 'blocked', kind: 'blocked', reason: `GitHub could not be read (${facts.ghError}). PR state is unknown, so no step is safe: check "gh auth status" and the network, then rerun /next.` });
@@ -89,7 +101,7 @@ export function decide(facts) {
     return withCleanup({ step: 'question', reason: 'A > QUESTION block in docs/product.md or docs/decisions.md is waiting for Quan.' });
   }
   const steps = (facts.features ?? []).map((f, i) => ({ ...featureStep(f), feature: f.dir, branch: f.branch, pr: f.pr ?? undefined, order: i }));
-  if (!steps.length) return withCleanup({ step: 'idle', reason: 'No open feature. Start one with /next <idea>.' });
+  if (!steps.length) return withCleanup({ step: 'idle', reason: 'Nothing is open. Start with /next <request>.' });
 
   steps.sort((a, b) => RANK.indexOf(a.step) - RANK.indexOf(b.step) || a.order - b.order);
   const [chosen] = steps;
@@ -140,10 +152,10 @@ function inlineComments(root, number) {
   return JSON.parse(gh(root, ['api', `repos/${nameWithOwner}/pulls/${number}/comments`]));
 }
 
-/** All PRs from feature branches, normalised: { number, url, headRefName, state, isDraft, conflicting, unansweredAt }. */
+/** All PRs from feature and auto branches, normalised: { number, url, headRefName, state, isDraft, conflicting, unansweredAt }. */
 export function collectGitHub(root) {
   const prs = JSON.parse(gh(root, ['pr', 'list', '--state', 'all', '--limit', '200', '--json', PR_FIELDS]))
-    .filter((p) => p.headRefName?.startsWith(FEATURE_BRANCH));
+    .filter((p) => isWorkBranch(p.headRefName));
   return prs.map((p) => {
     const inline = p.state === 'OPEN' ? inlineComments(root, p.number) : [];
     const open = p.state === 'OPEN' ? unanswered(p, inline) : [];
@@ -158,8 +170,9 @@ export function fetchUnaddressed(root, number) {
   return { number: p.number, title: p.title, url: p.url, branch: p.headRefName, isDraft: p.isDraft, items: unanswered(p, inline) };
 }
 
-function featureBranches(root) {
-  const out = tryGit(root, ['for-each-ref', '--format=%(refname:short)', `refs/heads/${FEATURE_BRANCH}`, `refs/remotes/origin/${FEATURE_BRANCH}`]) ?? '';
+function workBranches(root) {
+  const refs = [FEATURE_BRANCH, AUTO_BRANCH].flatMap((p) => [`refs/heads/${p}`, `refs/remotes/origin/${p}`]);
+  const out = tryGit(root, ['for-each-ref', '--format=%(refname:short)', ...refs]) ?? '';
   const names = new Set(out.split('\n').filter(Boolean).map((r) => r.replace(/^origin\//, '')));
   return [...names].sort();
 }
@@ -184,11 +197,15 @@ export function collectFacts(root, { idea = null, github = collectGitHub, fetch 
 
   const closed = new Set(prs.filter((p) => p.state !== 'OPEN').map((p) => p.headRefName));
   const openPr = new Map(prs.filter((p) => p.state === 'OPEN').map((p) => [p.headRefName, p]));
-  if (facts.branch.startsWith(FEATURE_BRANCH) && closed.has(facts.branch) && !openPr.has(facts.branch)) facts.staleBranch = facts.branch;
+  if (isWorkBranch(facts.branch) && closed.has(facts.branch) && !openPr.has(facts.branch)) facts.staleBranch = facts.branch;
 
-  const branches = new Set([...featureBranches(root), ...openPr.keys()]);
+  const branches = new Set([...workBranches(root), ...openPr.keys()]);
   for (const branch of [...branches].sort()) {
     if (closed.has(branch) && !openPr.has(branch)) continue;
+    if (branch.startsWith(AUTO_BRANCH)) {
+      facts.features.push({ dir: branch.slice(AUTO_BRANCH.length), branch, grill: null, spec: null, pr: openPr.get(branch) ?? null });
+      continue;
+    }
     const dir = branch.slice(FEATURE_BRANCH.length);
     const rel = `docs/features/${dir}`;
     facts.features.push({
