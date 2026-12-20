@@ -33,6 +33,7 @@ Inside a Claude session `/next` will offer to run it for you (`${CLAUDE_PLUGIN_R
 | Command | What happens |
 |---|---|
 | `/next <request>` | Start new work. Auto lane (default): a clear or small change goes straight to a checked PR on `auto/<slug>`. Full lane (say "full", or big work with an unclear goal): a feature on `feature/<NNN-slug>`, starting with a grill (G1) |
+| "Add to the backlog: …" | Write a GitHub issue with an agent brief; nothing is built yet. `/next` takes the oldest ready one when no open work is left |
 | `/next` | Run the one step that is due (across all open features), then stop |
 | `/next auto` | Do every step that needs no one, then stop with the list of what waits for Quan (spec approval, PR review, questions) |
 

@@ -11,6 +11,8 @@ export const WIREFRAMES_RE = /^>\s*Wireframes:\s*(\w+)/im;
 export const TASK_RE = /^- \[( |x|X)\] (T\d+):\s*(.*)$/;
 export const FEATURE_BRANCH = 'feature/';
 export const AUTO_BRANCH = 'auto/';
+export const TICKET_TYPES = ['feature', 'bug-fix', 'refactoring', 'full'];
+export const MAX_WAITING_PRS = 3;
 export const isWorkBranch = (name) => [FEATURE_BRANCH, AUTO_BRANCH].some((p) => (name ?? '').startsWith(p));
 
 export function parseStatus(text) {
@@ -43,6 +45,8 @@ export function isHarnessComment(body) {
 const WORK = ['feedback', 'auto', 'execute', 'pr', 'wireframe', 'spec'];
 const NEEDS_QUAN = ['question', 'grill', 'gate-a', 'gate-b']; // gate-b also covers a checked Auto PR
 const RANK = [...WORK, ...NEEDS_QUAN];
+
+const toWaiting = ({ step, feature, reason, pr }) => ({ step, feature, reason, pr: pr?.url });
 
 /** An `auto/` branch has no docs to read: its PR is its whole state. */
 function autoStep({ branch, pr }) {
@@ -78,10 +82,39 @@ export function featureStep(f) {
   return { step: 'gate-b', reason: `PR #${pr.number} is ready for Quan's review and merge.${fit}` };
 }
 
+/** The ticket an `auto/<playbook>/issue-<n>-<slug>` branch works on, or null. */
+export function ticketOf(branch) {
+  const n = branch?.match(/^auto\/(?:[^/]+\/)?issue-(\d+)(?:-|$)/)?.[1];
+  return n ? Number(n) : null;
+}
+
+/**
+ * Split Quan's open tickets into what an agent can start and what waits for him, oldest first.
+ * ticket = { number, title, url, labels: [name] }; startedBranches = every work branch, its PR open or closed.
+ */
+export function sortTickets(tickets, startedBranches, openBranches) {
+  const started = new Set(startedBranches.map(ticketOf));
+  const open = new Set(openBranches.map(ticketOf));
+  const ready = [];
+  const waiting = [];
+  for (const t of [...tickets].sort((a, b) => a.number - b.number)) {
+    const needsQuan = t.labels.includes('needs-quan');
+    if (open.has(t.number) || !(needsQuan || t.labels.includes('ready-for-agent'))) continue;
+    const types = t.labels.filter((l) => TICKET_TYPES.includes(l));
+    const wait = (reason) => waiting.push({ step: 'ticket', issue: t.number, title: t.title, url: t.url, reason });
+    if (needsQuan) wait(types.includes('full') ? 'Full lane: needs a grill with Quan first.' : 'Labelled needs-quan: the issue says what is missing.');
+    else if (types.length !== 1 || types[0] === 'full') wait('Labels are wrong: ready-for-agent needs exactly one of feature, bug-fix, refactoring.');
+    else if (started.has(t.number)) wait('Its PR was closed or merged, but the ticket is still open.');
+    else ready.push({ ...t, playbook: types[0] });
+  }
+  return { ready, waiting };
+}
+
 /**
  * facts = {
  *   harnessProject, idea, branch, otherDocs: [text],
  *   features: [feature] (open features only, oldest first),
+ *   tickets: { ready: [ticket], waiting: [item] } (Quan's open issues, see sortTickets),
  *   staleBranch: string|null (current branch is a merged/closed feature branch),
  *   ghError: string|null (GitHub could not be read, so PR state is unknown)
  * }
@@ -101,15 +134,28 @@ export function decide(facts) {
     return withCleanup({ step: 'question', reason: 'A > QUESTION block in docs/product.md or docs/decisions.md is waiting for Quan.' });
   }
   const steps = (facts.features ?? []).map((f, i) => ({ ...featureStep(f), feature: f.dir, branch: f.branch, pr: f.pr ?? undefined, order: i }));
-  if (!steps.length) return withCleanup({ step: 'idle', reason: 'Nothing is open. Start with /next <request>.' });
+  const tickets = facts.tickets ?? { ready: [], waiting: [] };
+  const [ticket] = tickets.ready;
+  const prsWaiting = steps.filter((s) => s.pr && NEEDS_QUAN.includes(s.step)).length;
+  if (ticket && !steps.some((s) => WORK.includes(s.step)) && prsWaiting < MAX_WAITING_PRS) {
+    const waiting = [...steps.map(toWaiting), ...tickets.waiting];
+    return withCleanup({
+      step: 'ticket', kind: 'work', issue: ticket.number, title: ticket.title, playbook: ticket.playbook, url: ticket.url,
+      reason: `No open work is left to do alone; #${ticket.number} is the oldest ready ticket.`,
+      ...(waiting.length ? { waiting } : {}),
+    });
+  }
+  if (!steps.length) {
+    return withCleanup({ step: 'idle', reason: 'Nothing is open. Start with /next <request>.', ...(tickets.waiting.length ? { waiting: tickets.waiting } : {}) });
+  }
 
   steps.sort((a, b) => RANK.indexOf(a.step) - RANK.indexOf(b.step) || a.order - b.order);
   const [chosen] = steps;
-  const waiting = steps.filter((s) => s !== chosen && NEEDS_QUAN.includes(s.step))
-    .map(({ step, feature, reason, pr }) => ({ step, feature, reason, pr: pr?.url }));
+  const waiting = [...steps.filter((s) => s !== chosen && NEEDS_QUAN.includes(s.step)).map(toWaiting), ...tickets.waiting];
   const { order, ...result } = chosen;
   if (waiting.length) result.waiting = waiting;
   result.kind = WORK.includes(chosen.step) ? 'work' : 'needs-quan';
+  if (ticket && result.kind === 'needs-quan') result.reason += ` The backlog is paused (${tickets.ready.length} ready): ${prsWaiting} PRs wait for Quan, the limit is ${MAX_WAITING_PRS}.`;
   return withCleanup(result);
 }
 
@@ -163,6 +209,17 @@ export function collectGitHub(root) {
   });
 }
 
+/** Open issues written by Quan (the signed-in gh user). On a public repo anyone can open one, and its text would reach an agent. */
+export function collectTickets(root) {
+  try {
+    return JSON.parse(gh(root, ['issue', 'list', '--state', 'open', '--author', '@me', '--limit', '200', '--json', 'number,title,url,labels']))
+      .map((t) => ({ ...t, labels: t.labels.map((l) => l.name) }));
+  } catch (e) {
+    if (/disabled issues/.test(String(e.stderr ?? e.message))) return [];
+    throw e;
+  }
+}
+
 /** Unanswered feedback on one PR, for G5. */
 export function fetchUnaddressed(root, number) {
   const p = JSON.parse(gh(root, ['pr', 'view', String(number), '--json', PR_FIELDS]));
@@ -186,14 +243,15 @@ function readFromBranch(root, branch, rel, current) {
   return null;
 }
 
-export function collectFacts(root, { idea = null, github = collectGitHub, fetch = true } = {}) {
+export function collectFacts(root, { idea = null, github = collectGitHub, issues = () => [], fetch = true } = {}) {
   const facts = { harnessProject: fs.existsSync(path.join(root, 'harness.json')), idea, features: [], otherDocs: [], ghError: null, staleBranch: null };
   if (fetch && tryGit(root, ['remote'])) {
     try { execFileSync('git', ['fetch', '-q', '--prune', 'origin'], { cwd: root, stdio: 'ignore', timeout: 20000 }); } catch { /* offline */ }
   }
   facts.branch = tryGit(root, ['branch', '--show-current']) ?? '';
   let prs = [];
-  try { prs = github(root); } catch (e) { facts.ghError = String(e.message ?? e).split('\n')[0]; }
+  let tickets = [];
+  try { prs = github(root); tickets = issues(root); } catch (e) { facts.ghError = String(e.message ?? e).split('\n')[0]; }
 
   const closed = new Set(prs.filter((p) => p.state !== 'OPEN').map((p) => p.headRefName));
   const openPr = new Map(prs.filter((p) => p.state === 'OPEN').map((p) => [p.headRefName, p]));
@@ -215,6 +273,7 @@ export function collectFacts(root, { idea = null, github = collectGitHub, fetch 
       pr: openPr.get(branch) ?? null,
     });
   }
+  facts.tickets = sortTickets(tickets, [...branches, ...prs.map((p) => p.headRefName)], facts.features.map((f) => f.branch));
   for (const f of ['product.md', 'decisions.md']) {
     const t = readIf(path.join(root, 'docs', f));
     if (t) facts.otherDocs.push(t);

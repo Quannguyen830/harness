@@ -28,6 +28,7 @@ For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the p
 | `question` | Show the open question(s) with options and your default. Stop. |
 | `route` | Pick the lane as below, then start it. |
 | `auto` | Call the Skill tool with `harness:auto` to finish that branch. |
+| `ticket` | Work on ticket `#<issue>`: call the Skill tool with `harness:auto`; pass the `issue` and its `playbook`. The label already made the choice, so don't choose again. |
 | `grill` | Call the Skill tool with `harness:grill` (pass the idea if there is one). |
 | `spec` | Call the Skill tool with `harness:spec` for the feature. |
 | `wireframe` | Call the Skill tool with `harness:wireframe` for the feature. |
@@ -44,6 +45,11 @@ For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the p
 **Full** when the work is big *and* its goal is unclear, so that Quan has real choices to make first, or when Quan says "full". Call the Skill tool with `harness:grill` and the idea.
 
 Name the lane and the reason in one line and start; don't wait for an answer. Quan can switch it with one word.
+
+### Requests about the backlog
+
+- **"Add to the backlog: …"**, or anything else that only writes or reads tickets: call the Skill tool with `harness:triage`. Nothing is built now.
+- **"Do #12":** read the ticket's labels. `ready-for-agent`: handle it as the `ticket` step. `full`: remove `needs-quan` and call `harness:grill` with the idea `#12 <title>`. Any other `needs-quan`: settle what it waits for with `harness:triage` first.
 
 ## 3. Auto mode
 

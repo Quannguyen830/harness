@@ -37,6 +37,8 @@ If the work turns out big *and* its goal unclear, stop and offer the Full lane (
 
 For any other choice, take the simplest option and report it. A choice fills a gap in the request; it never replaces something the request says. If you think the request itself is wrong there, do it as asked and say so.
 
+**From a ticket:** the request is the issue. Read it with `gh issue view <n> --json title,body,comments --jq '.comments |= map(select(.viewerDidAuthor))'`, which leaves out comments from strangers. The brief's acceptance criteria are what you build, and what the verifier gets as "asked for". Name the branch `auto/<playbook>/issue-<n>-<short-slug>`, which is how `/next` knows the ticket is taken, and start the PR body with `Closes #<n>`. If Quan puts a ticket off when you ask him something, move it to `needs-quan` with `harness:triage`.
+
 ## 3. Have it checked
 
 You can't check your own work: you would check what you meant to build. Commit, then start one fresh subagent with the brief in [verifier.md](verifier.md). A change to docs only needs no verifier.

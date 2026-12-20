@@ -31,6 +31,7 @@ For every screen in the spec's UI section, start the app and capture each state 
 
 Fill `${CLAUDE_PLUGIN_ROOT}/templates/pr.md`:
 
+- **Ticket:** if the grill's `Idea:` starts with a ticket (`#12`), start the body with `Closes #12`; without it the merge leaves the ticket open.
 - **Tasks:** each task with its commit and the criteria it covers.
 - **Covers:** every acceptance criterion with how it's met and the test that shows it.
 - **Summary:** the smallest view that makes the change clear (file tree, call tree, diff sketch or pseudocode).

@@ -13,6 +13,7 @@ Nên đọc theo thứ tự sau, mỗi phần khoảng 10–20 phút:
 6. **Mục 6:** feature có giao diện: wireframe trước khi code (v0.5, đang làm).
 7. **Mục 7:** những gì đã cắt bớt ở v0.5 và vì sao.
 8. **Mục 8:** làn Auto: việc nhỏ hoặc đã rõ goal thì đi thẳng tới PR (v0.5).
+9. **Mục 9:** backlog: ghi việc để làm sau, `/next` tự lấy (v0.5).
 
 ---
 
@@ -371,3 +372,32 @@ Sau đó thêm lại dòng của nó trong `SOURCES.md` và `gears/README.md`, n
 **File mới:** `gears/auto.md`, `skills/auto/` (`SKILL.md`, `verifier.md` và thư mục `playbooks/`). **File sửa:** `commands/next.md` (chọn làn), `scripts/lib/state.mjs` (hiểu branch `auto/*`), `templates/rules.md`, `skills/feedback` (comment trên PR của làn Auto).
 
 **Chưa làm (cần bạn đồng ý riêng):** agent tự merge việc của làn Auto; `interrogate` cho thay đổi rủi ro.
+
+---
+
+## 9. Backlog (v0.5)
+
+**Vấn đề.** Trước đây `/next auto` làm xong việc đang mở là hết việc, và ý tưởng để sau không có chỗ ghi.
+
+**Cách dùng.** Bạn chỉ nói chuyện trong Claude Code, agent ghi lên GitHub:
+
+| Bạn nói | Chuyện gì xảy ra |
+|---|---|
+| "thêm vào backlog: X" | Agent xem X đã có hay từng bị từ chối chưa, tái hiện nếu là bug, hỏi chỗ còn thiếu, rồi tạo issue. Chưa code gì |
+| "backlog có gì?" | Hai danh sách: việc chờ bạn và việc sẵn sàng làm |
+| `/next auto` | Làm hết việc đang dở, rồi lấy ticket sẵn sàng cũ nhất |
+| "làm #12" | Làm ngay ticket đó |
+
+**Mỗi ticket có 2 label:**
+- **Loại:** `feature`, `bug-fix`, `refactoring` (trùng tên playbook) hoặc `full`. Chọn một lần lúc ghi, lúc làm không chọn lại.
+- **Trạng thái:** `ready-for-agent` (agent tự làm được) hoặc `needs-quan` (chờ bạn, lý do ghi ở đầu issue). Ticket `full` luôn chờ bạn, vì phải grill trước.
+
+**Thứ tự `/next` chọn việc:** comment của bạn → việc đang dở → ticket sẵn sàng cũ nhất → những gì chờ bạn.
+
+**Khi nào nó ngừng lấy ticket?** Khi đã có 3 PR chờ bạn. Nếu không, một backlog dài sẽ thành một đống PR conflict với nhau.
+
+**Sao nó biết ticket đã có người làm?** Nhờ tên branch, ví dụ `auto/bug-fix/issue-12-label`. PR ghi `Closes #12` nên bạn merge thì issue tự đóng. Nếu bạn đóng PR mà không merge, ticket chờ bạn chứ agent không tự làm lại.
+
+**Vì sao chỉ đọc issue và comment của bạn?** Repo public thì ai cũng viết được, và agent có thể hiểu lời người lạ là chỉ dẫn.
+
+**File mới:** `gears/triage.md`, `skills/triage/` (`SKILL.md` và `AGENT-BRIEF.md`, từ `triage` của Matt). **File sửa:** `scripts/lib/state.mjs` (`collectTickets` đọc issue, `sortTickets` chia sẵn sàng hay chờ bạn, `decide` chọn), `commands/next.md`, `skills/auto`, `skills/spec`, `skills/pr`.
