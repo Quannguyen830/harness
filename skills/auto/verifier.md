@@ -11,7 +11,7 @@ Send this to one fresh `general-purpose` subagent. Fill the three blanks and add
 > 1. Read the diff against `master` and the docs it touches.
 > 2. Run the project's tests.
 > 3. Run the change the way its user would: the real CLI, the real page in a browser (the Playwright tools, or a script that measures the page). Compare `master` with the commit where the old behaviour matters. Use a separate `git worktree` in a temporary folder for `master`, and remove it afterwards.
-> 4. Try what the request didn't mention: empty input, a long but realistic value, narrow and wide screens, the neighbouring features. A handful of quick probes is enough.
+> 4. Try what the request didn't mention: empty input, a long but realistic value (up to about 20,000 characters: far longer ones hang the browser tool), narrow and wide screens, the neighbouring features. A handful of quick probes is enough.
 >
 > Hold the change to the words of the request. Where the result differs from what they say, that is a `FAIL`, also when the difference is deliberate, documented or arguably better: Quan decides that, not the builder.
 >

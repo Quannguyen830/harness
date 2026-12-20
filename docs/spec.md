@@ -135,7 +135,7 @@ Quan never has to remember which gear comes next. `/next` is the dispatcher gear
 
 | Command | What happens | Use it when |
 |---|---|---|
-| **`/next <request>`** | Picks the lane, says which and why, and starts: Auto, or a new feature with G1 Grill. Saying "full" forces the Full lane. Always allowed, even while other work is open | You want something new |
+| **`/next <request>`** | Makes one choice (§4.11), says which and why, and starts: one of five Auto playbooks, or a new feature with G1 Grill. Saying "full" forces the Full lane. Always allowed, even while other work is open | You want something new |
 | **`/next`** | Runs **one** step, then stops and says what comes next | You want to watch each step |
 | **`/next auto`** | Keeps running steps until something needs Quan: a gate, a question, or a stop condition. Never merges, never skips a gate | You want to hand over and come back later |
 
@@ -165,7 +165,7 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 
 | Gear | Triggered when | Input | Output | Stops when |
 |---|---|---|---|---|
-| Auto | `/next <request>` in the Auto lane, or an unfinished `auto/` branch | The request, `docs/product.md`, the code | One PR from `auto/<slug>` with a verifier's `PASS`; or an answer or prototype in chat | PR open → Quan merges, or a stop in §4.11 |
+| Auto | `/next <request>` in the Auto lane, or an unfinished `auto/` branch | The request, `docs/product.md`, the code | One PR from `auto/<playbook>/<slug>` with a verifier's `PASS`; or an answer or prototype in chat | PR open → Quan merges, or a stop in §4.11 |
 | Triage | Quan asks to add, see, answer, change or drop a ticket | The request, the code, existing issues | One GitHub issue per change: agent brief, one type and one state label | Issue created, or a question for Quan |
 | G1 Grill | `/next <request>` in the Full lane, or an open feature's grill is unfinished | Idea (free text), `docs/product.md`, `docs/decisions.md` | Branch `feature/<NNN-slug>` with `grill.md`: rounds, decisions, open questions | Quan says the idea is clear enough → `Status: done` |
 | G2 Spec | Grill done, no spec | `grill.md`, `docs/product.md`, the codebase | `spec.md` (problem, scope, non-goals, EARS acceptance criteria, test seams, decisions, task list) committed on the branch; a **draft PR** to `master` | Spec passes `check-spec`, draft PR opened → Gate A |
@@ -265,17 +265,18 @@ For work that doesn't need Quan's choices first. A measured example: the `--char
 
 | | Auto (default) | Full |
 |---|---|---|
-| When | The goal is clear, **or** the change is small and a revert undoes it | The work is big **and** its goal is unclear, or Quan says "full" |
-| Branch | `auto/<slug>` | `feature/<NNN-slug>` |
+| When | The goal is clear, **or** the change is small and a revert undoes it | It asks for a new screen; adds sign-in, payments or a new place for people's data; is big **and** its goal is unclear; or Quan says "full" |
+| Branch | `auto/<playbook>/<slug>` | `feature/<NNN-slug>` |
 | Written down | Code, tests, `product.md`, PR body | Also grill log, spec, wireframes |
 | Quan's stops | Merge | Gate A, Gate B |
 
-1. **Say it.** The agent states the goal and the playbook in two lines and starts.
-2. **Follow the playbook:** `feature`, `bug-fix`, `refactoring`, `investigation` or `prototype`. The last two end in chat, with no branch or PR.
-3. **Have it checked.** One fresh subagent that didn't write the code runs the change as a user would and answers `PASS`, `PASS+NOTES` or `FAIL`. It gets the request, not the builder's conclusions. A result that differs from the request's words is a `FAIL`, even a deliberate one. Playwright calls stop after 2 minutes (`.mcp.json`), because one trial hung for 30. The verdict covers one commit; code changed later needs a new one.
-4. **Open the PR** with the goal, what changed, the verifier's evidence and how to undo it. Quan merges.
+1. **Choose once.** `/next` has one table: five rows lead to a playbook (`feature`, `bug-fix`, `refactoring`, `investigation`, `prototype`), one to the Full lane. The agent names the row in one line and starts.
+2. **Check it against what is decided.** A request that breaks a decision, or a rule in `product.md`, without showing that Quan knows gets one question before any code. With Quan's yes it stays in Auto and the doc changes in the same PR.
+3. **Follow the playbook.** The branch name holds the playbook and its empty first commit holds Quan's request, so `/next` can resume it in any session without choosing again. `investigation` and `prototype` end in chat, with no branch or PR.
+4. **Have it checked.** One fresh subagent that didn't write the code runs the change as a user would and answers `PASS`, `PASS+NOTES` or `FAIL`. It gets the request, not the builder's conclusions. A result that differs from the request's words is a `FAIL`, even a deliberate one. Playwright calls stop after 2 minutes (`.mcp.json`), because one trial hung for 30. The verdict covers one commit; code changed later needs a new one.
+5. **Open the PR** with the goal, what changed, the verifier's evidence and how to undo it. Quan merges.
 
-The agent asks only before **an action a revert can't undo** (data, sending, deploying, permissions, secrets, paid services, formats others use) or for **a choice only Quan can make**. Anything else it decides and reports.
+After step 2 the agent asks only before **an action a revert can't undo** (data, sending, deploying, permissions, secrets, paid services, formats others use) or for **a choice only Quan can make**. Anything else it decides and reports.
 
 The steps come from pstack's playbooks (`SOURCES.md`), with the parts that call other pstack skills or need Cursor taken out.
 
@@ -527,6 +528,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D31 | **Drop the `case-insensitive-guard` hook.** It never blocked anything in the hook log (2026-09 to 2026-12), is the longest safety hook (520 lines), and 34 of its 79 upstream tests fail on Windows. Committed files can be restored from git. Last version at `036209b`. | 2026-12-19 |
 | D32 | **Safety hooks: fewer, narrower Bash rules.** 10 of the 11 blocks found in the session transcripts were wrong: rules matched across separate commands, or never checked for `.env` at all. Each rule now stays inside one command, `process.env` is not a `.env` file, and the guessing rules (`xargs`, `find -exec`) are gone, so `find … -exec cat` on a `.env` is no longer caught. Dangerous text inside a commit message or heredoc can still be blocked: ignoring quoted text would let `bash -c "…"` through. | 2026-12-19 |
 | D33 | **Two lanes.** Auto is the default for work with a clear goal, or small enough to undo with a revert: no grill, spec or Gate A; a pstack playbook, then a check by an agent that didn't write the code; Quan merges. Full keeps G1 to G5 for big work with an unclear goal. Why: small work paid for the whole workflow with no better result (§4.11). Playbooks are adapted from pstack instead of written here. `bug-fix` and `prototype` return as playbooks, not as the skills D30 removed. Later, each with Quan's yes: the agent merges Auto work itself; `interrogate` for risky changes. | 2026-12-19 |
+| D34 | **One choice per request, kept on the branch.** `/next` picks the playbook and the lane from one table instead of a lane first and a playbook later. An `auto/<playbook>/<slug>` branch carries the request in its first commit, because a resumed branch had to guess both. Two limits on Auto, after a routing trial sent a React rewrite (against "zero dependencies") and a page storing text (against "text is never stored") straight to code: a request that breaks a recorded rule gets one question first, and a new screen takes the Full lane for its wireframe. So do sign-in, payments and new places for people's data: a later trial sent Google sign-in to Auto. | 2026-12-20 |
 | D35 | **A backlog on GitHub Issues, from Matt's `triage`** (§4.12); replaces D22's wait for the dogfood. Four type labels that name the playbook or the Full lane, two states. `/next` takes the oldest ready ticket when no open work is left, and pauses at 3 PRs waiting for Quan. Only issues and comments written by Quan are read. | 2026-12-20 |
 
 Still open:

@@ -7,28 +7,31 @@ description: Harness gear Auto. Take one change with a clear goal, or a small on
 
 You own this change from request to PR. Reversible work goes ahead without asking; Quan corrects the result, not the plan.
 
-## 1. Say what you will do
+## 1. Check the request, then say what you will do
 
-In two lines: the goal as you understand it, and the playbook you picked with the reason. Then start.
+`/next` gives you the request and the playbook: [feature](playbooks/feature.md), [bug-fix](playbooks/bug-fix.md), [refactoring](playbooks/refactoring.md), [investigation](playbooks/investigation.md) or [prototype](playbooks/prototype.md). Read that one. Investigation and prototype end in chat: no branch, no PR, and steps 2 to 4 don't apply.
 
-| The request is | Playbook |
-|---|---|
-| New behaviour | [feature](playbooks/feature.md) |
-| Something broken or wrong | [bug-fix](playbooks/bug-fix.md) |
-| Same behaviour, better structure | [refactoring](playbooks/refactoring.md) |
-| A question, "how does this work", "is X worth it" | [investigation](playbooks/investigation.md) |
-| A loose idea, or a choice between looks or behaviours | [prototype](playbooks/prototype.md) |
+For the other three, read `docs/decisions.md` and `docs/product.md` before any code. If the request breaks a decision, or a rule in `product.md` (a "never", "only" or "always", such as "text is never stored"), ask Quan one question: name the rule, what breaking it means, and your recommendation. Stop until he answers; with his yes, carry on here and update that doc in the same PR. Skip the question only when the request shows he knows the rule ("even though it adds a dependency"); asking for the behaviour is not enough. A description of how things work today is not a rule.
 
-Read the one you picked. Investigation and prototype end in chat: no branch, no PR, and steps 2 to 4 don't apply.
+**From a ticket:** the request is the issue. Read it with `gh issue view <n> --json title,body,comments --jq '.comments |= map(select(.viewerDidAuthor))'`, which leaves out comments from strangers; when resuming a ticket's branch, read it again. A question the brief already answers is settled. The brief's acceptance criteria are what you build, and what the verifier gets as "asked for". Three names change:
+
+- Branch: `auto/<playbook>/issue-<n>-<short-slug>`, which is how `/next` knows the ticket is taken.
+- First commit: `Request: #<n> <title>`.
+- PR body: the first line is `Closes #<n>`.
+
+If Quan puts the ticket off when you ask him something, move it to `needs-quan` with `harness:triage`.
+
+Then say the goal as you understand it in one line, and start.
 
 ## 2. Build
 
-- Branch `auto/<short-slug>` from the latest `master`. To resume one, read its commits and diff first; ask if the goal isn't clear from them.
+- **New work:** branch `auto/<playbook>/<short-slug>` from the latest `master`. Its first commit is empty and holds the request, so that any session can resume: `git commit --allow-empty -m "chore: start <short-slug>" -m "Request: <Quan's words, on one line>"`.
+- **Resuming:** read the branch's commits, its diff against `master` and any uncommitted changes (the interrupted work), and carry on from the first step of the playbook that isn't done. If the request is missing and the goal isn't clear, ask.
 - Follow the playbook. Commit as `feat: …`, `fix: …` or `refactor: …`.
 - Update `docs/product.md` in the same commit when behaviour changes, and `docs/design.md` when a screen does.
 - Run the `verify` command from `harness.json` and read the result.
 
-**Stop and ask for two things only:**
+**From here on, stop and ask for two things only:**
 
 1. **An action a revert can't undo:** deleting or migrating data, sending or deploying something, changing sign-in, permissions or secrets, adding a paid service, breaking a format others use. Prepare it, then ask.
 2. **A choice only Quan can make** that you can't settle by running something.
@@ -36,8 +39,6 @@ Read the one you picked. Investigation and prototype end in chat: no branch, no 
 If the work turns out big *and* its goal unclear, stop and offer the Full lane (grill and spec).
 
 For any other choice, take the simplest option and report it. A choice fills a gap in the request; it never replaces something the request says. If you think the request itself is wrong there, do it as asked and say so.
-
-**From a ticket:** the request is the issue. Read it with `gh issue view <n> --json title,body,comments --jq '.comments |= map(select(.viewerDidAuthor))'`, which leaves out comments from strangers. The brief's acceptance criteria are what you build, and what the verifier gets as "asked for". Name the branch `auto/<playbook>/issue-<n>-<short-slug>`, which is how `/next` knows the ticket is taken, and start the PR body with `Closes #<n>`. If Quan puts a ticket off when you ask him something, move it to `needs-quan` with `harness:triage`.
 
 ## 3. Have it checked
 

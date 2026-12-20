@@ -110,7 +110,7 @@ test('decide: blocked when GitHub could not be read, instead of guessing', () =>
 });
 
 test('an auto branch goes from no PR to ready to merge, without a grill or spec', () => {
-  const auto = (p) => feature({ dir: 'fix-label', branch: 'auto/fix-label', grill: null, spec: null, pr: p });
+  const auto = (p) => feature({ dir: 'bug-fix/label', branch: 'auto/bug-fix/label', grill: null, spec: null, pr: p });
   assert.equal(featureStep(auto(null)).step, 'auto');
   assert.equal(featureStep(auto(pr({ isDraft: false, conflicting: true }))).step, 'auto');
   assert.equal(featureStep(auto(pr({ isDraft: false, unansweredAt: '2026-12-19' }))).step, 'feedback');
@@ -118,7 +118,7 @@ test('an auto branch goes from no PR to ready to merge, without a grill or spec'
   assert.equal(ready.step, 'gate-b');
   assert.doesNotMatch(ready.reason, /fit score/);
   const r = decide(base({ features: [auto(null), feature({ spec: spec('approved', ['- [ ] T1: a']), pr: pr() })] }));
-  assert.deepEqual([r.step, r.branch, r.kind], ['auto', 'auto/fix-label', 'work']);
+  assert.deepEqual([r.step, r.branch, r.kind], ['auto', 'auto/bug-fix/label', 'work']);
 });
 
 const ticket = (number, ...labels) => ({ number, title: `t${number}`, url: `https://x/issues/${number}`, labels });

@@ -154,7 +154,7 @@ test('workflow v2 on a real repo: feature branch, draft PR, two features, merge'
   assert.ok(read(root, 'docs/product.md').includes('counts words'));
 });
 
-test('auto lane on a real repo: an auto/ branch is found, then left alone once its PR is merged', () => {
+test('auto lane on a real repo: an auto/ branch is found with its playbook and request, then left alone once its PR is merged', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-e2e-auto-'));
   git(root, 'init', '-q', '-b', 'master');
   git(root, 'config', 'user.email', 'e2e@test');
@@ -164,13 +164,18 @@ test('auto lane on a real repo: an auto/ branch is found, then left alone once i
   const prs = [];
   const state = () => decide(collectFacts(root, { github: () => prs, fetch: false }));
 
-  git(root, 'checkout', '-q', '-b', 'auto/fix-label');
-  assert.deepEqual([state().step, state().branch], ['auto', 'auto/fix-label']);
-  prs.push({ number: 1, url: 'https://x/pull/1', headRefName: 'auto/fix-label', state: 'OPEN', isDraft: false, conflicting: false, unansweredAt: null });
+  git(root, 'checkout', '-q', '-b', 'auto/bug-fix/label');
+  git(root, 'commit', '-q', '--allow-empty', '-m', 'chore: start label', '-m', 'Request: the label is cut off, fix it');
+  git(root, 'commit', '-q', '--allow-empty', '-m', 'fix: label');
+  git(root, 'checkout', '-q', 'master');
+  const { step, branch, playbook, request } = state();
+  assert.deepEqual([step, branch, playbook, request], ['auto', 'auto/bug-fix/label', 'bug-fix', 'the label is cut off, fix it']);
+  git(root, 'checkout', '-q', 'auto/bug-fix/label');
+  prs.push({ number: 1, url: 'https://x/pull/1', headRefName: 'auto/bug-fix/label', state: 'OPEN', isDraft: false, conflicting: false, unansweredAt: null });
   assert.deepEqual([state().step, state().kind], ['gate-b', 'needs-quan']);
   prs[0].state = 'MERGED';
   assert.equal(state().step, 'idle');
-  assert.match(state().cleanup, /auto\/fix-label/);
+  assert.match(state().cleanup, /auto\/bug-fix\/label/);
 });
 
 test('a ticket on a real repo: picked, taken by its branch, not picked again when its PR is closed unmerged', () => {
@@ -186,7 +191,9 @@ test('a ticket on a real repo: picked, taken by its branch, not picked again whe
 
   assert.deepEqual([state().step, state().issue], ['ticket', 12]);
   git(root, 'checkout', '-q', '-b', 'auto/bug-fix/issue-12-label');
-  assert.deepEqual([state().step, state().branch], ['auto', 'auto/bug-fix/issue-12-label']);
+  git(root, 'commit', '-q', '--allow-empty', '-m', 'chore: start issue-12-label', '-m', 'Request: #12 label is cut');
+  const resumed = state();
+  assert.deepEqual([resumed.step, resumed.branch, resumed.playbook, resumed.request], ['auto', 'auto/bug-fix/issue-12-label', 'bug-fix', '#12 label is cut']);
   prs.push({ number: 13, url: 'https://x/pull/13', headRefName: 'auto/bug-fix/issue-12-label', state: 'OPEN', isDraft: false, conflicting: false, unansweredAt: null });
   assert.equal(state().step, 'gate-b');
   prs[0].state = 'CLOSED';

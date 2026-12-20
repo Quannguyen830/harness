@@ -1,6 +1,6 @@
 # Gear: next
 - Purpose: Pick and run the one workflow step that is due, so Quan only ever types /next.
-- Triggered when: Quan types /next, /next auto, or /next <request>. For a new request it picks the lane, Auto or Full.
+- Triggered when: Quan types /next, /next auto, or /next <request>. For a new request it makes one choice: one of five Auto playbooks, or the Full lane.
 - Input: Project state: docs/features/*, docs/*.md, git branches feature/* and auto/*, open PRs on GitHub, Quan's open issues with a ticket label.
 - Output: The chosen step's output (from the gear it calls), plus one line on what comes next.
 - Gate: none (it stops at Gate A and Gate B; it never passes them)

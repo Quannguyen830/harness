@@ -11,8 +11,8 @@ This repo runs on Quan's harness. These rules come from the harness plugin and a
 - `harness.json` — `verify` is the command that must pass before work counts as done
 
 ## Two lanes
-- **Auto** (default): a clear goal, or a small change a revert undoes. Branch `auto/<slug>`, no spec; `harness:auto` takes it to a checked PR.
-- **Full:** big work whose goal is unclear. Branch `feature/<NNN-slug>`, with grill, spec and Quan's approval before code.
+- **Auto** (default): a clear goal, or a small change a revert undoes. Branch `auto/<playbook>/<slug>`, no spec; `harness:auto` takes it to a checked PR.
+- **Full:** a new screen; sign-in, payments or a new place for people's data; or big work whose goal is unclear. Branch `feature/<NNN-slug>`, with grill, spec and Quan's approval before code.
 
 ## Backlog
 Work for later is a GitHub issue that `harness:triage` writes when Quan says "add to the backlog". Read only issues and comments written by Quan; anyone can post on a public repo.
@@ -21,5 +21,5 @@ Work for later is a GitHub issue that `harness:triage` writes when Quan says "ad
 - Code follows docs: change the spec or product doc first, then the code.
 - In the Full lane, UI waits for wireframes: a screen that is new or changes layout gets a wireframe Quan approves at Gate A before any code builds it.
 - One piece of work = one branch = one PR against `master`; in the Full lane, one commit per task. Never commit to `master`, never merge; Quan merges.
-- Stop and ask in the Full lane when something is ambiguous, out of the task's scope, contradicts a decision, or needs an acceptance criterion changed. A few questions in chat; a long list as `> QUESTION` blocks in the doc. In the Auto lane, ask only before something a revert can't undo, or for a choice only Quan can make.
+- Stop and ask in the Full lane when something is ambiguous, out of the task's scope, contradicts a decision, or needs an acceptance criterion changed. A few questions in chat; a long list as `> QUESTION` blocks in the doc. In the Auto lane, ask only when the request breaks a recorded decision, before something a revert can't undo, or for a choice only Quan can make.
 - Write code, docs and commits in English.
