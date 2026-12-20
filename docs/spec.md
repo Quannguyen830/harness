@@ -89,6 +89,7 @@ Which gear uses which components:
 | G3 Execute | skill `execute` + skill `tdd` + hook `verify`; for UI tasks script `screenshot`, MCP server `playwright` |
 | G4 PR | skill `pr` + skill `code-review` (self-review against the spec) + template `pr.md`; script `screenshot` for UI |
 | G5 Feedback | skill `feedback` + script `pr-feedback`; script `screenshot` to re-render a wireframe |
+| Triage | skill `triage` (Matt's, with his agent brief) |
 | *(on demand)* | skill `writing-for-agents`; safety hooks |
 
 Rules that follow:
@@ -150,6 +151,7 @@ Example: after Gate A on a spec with tasks T1–T3, `/next` builds T1 and stops;
 | All tasks checked, PR still draft — or ready but in conflict with `master` | **G4 PR** (rebase first) | work |
 | Spec has `> Wireframes: pending` and its draft PR exists | **G2.5 Wireframe** | work |
 | Grill done, no spec (or no draft PR yet) | **G2 Spec** | work |
+| *(no open work left, fewer than 3 PRs waiting)* a ticket is `ready-for-agent` | **Ticket** — take the oldest (§4.12) | work |
 | A `> QUESTION` block is open in its docs | **question** — remind Quan | needs Quan |
 | Grill missing or not `Status: done` | **G1 Grill** — continue the interview | needs Quan |
 | Spec drafted, not approved | **⛔ Gate A** — point Quan to the draft PR | needs Quan |
@@ -164,6 +166,7 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 | Gear | Triggered when | Input | Output | Stops when |
 |---|---|---|---|---|
 | Auto | `/next <request>` in the Auto lane, or an unfinished `auto/` branch | The request, `docs/product.md`, the code | One PR from `auto/<playbook>/<slug>` with a verifier's `PASS`; or an answer or prototype in chat | PR open → Quan merges, or a stop in §4.11 |
+| Triage | Quan asks to add, see, answer, change or drop a ticket | The request, the code, existing issues | One GitHub issue per change: agent brief, one type and one state label | Issue created, or a question for Quan |
 | G1 Grill | `/next <request>` in the Full lane, or an open feature's grill is unfinished | Idea (free text), `docs/product.md`, `docs/decisions.md` | Branch `feature/<NNN-slug>` with `grill.md`: rounds, decisions, open questions | Quan says the idea is clear enough → `Status: done` |
 | G2 Spec | Grill done, no spec | `grill.md`, `docs/product.md`, the codebase | `spec.md` (problem, scope, non-goals, EARS acceptance criteria, test seams, decisions, task list) committed on the branch; a **draft PR** to `master` | Spec passes `check-spec`, draft PR opened → Gate A |
 | G2.5 Wireframe | Spec has `> Wireframes: pending`, draft PR open | The spec's UI section, `docs/design.md`, the running app (for screens that exist) | Per new/layout screen: `wireframes/<screen>.html` + mobile and desktop PNGs, shown in the spec with numbered notes; three style tiles while no visual direction is chosen; `docs/design.md` lists the screens; `> Wireframes: done` | Every such screen drawn, check-spec passes → Gate A |
@@ -277,6 +280,19 @@ After step 2 the agent asks only before **an action a revert can't undo** (data,
 
 The steps come from pstack's playbooks (`SOURCES.md`), with the parts that call other pstack skills or need Cursor taken out.
 
+### 4.12 The backlog
+
+Work for later lives in GitHub Issues. Quan only talks in Claude Code; the agent writes the issues. He says "add to the backlog: X", and the agent checks whether X exists or was rejected, reproduces a bug, asks what is missing, and creates the issue.
+
+- **One type:** `feature`, `bug-fix`, `refactoring` (the playbook) or `full`. It is chosen once, when the ticket is written.
+- **One state:** `ready-for-agent`, or `needs-quan` with the reason at the top of the issue. A `full` ticket is always `needs-quan`: its grill needs him.
+- **Picking:** once no open work is left to do alone, `/next` takes the oldest `ready-for-agent` ticket. With **3 PRs waiting for Quan** it stops instead, so that a long backlog doesn't become a pile of conflicting PRs.
+- **Taken** is read from the branch, `auto/<playbook>/issue-<n>-<slug>`, so there is no "in progress" label to forget.
+- **Done:** the PR says `Closes #<n>`, and the merge closes the issue. If the PR is closed without a merge, the ticket waits for Quan instead of being tried again.
+- **Only Quan's issues, and only his comments on them, reach an agent.** A repo may be public, and a stranger's text would be read as instructions.
+
+The skill comes from Matt's `triage`. His five states serve a project where strangers report issues; here Quan answers in chat, so two are enough. `to-tickets` isn't taken: a spec's task list already splits big work.
+
 ## 5. Gear contract
 
 Each gear is one file, `gears/<name>.md`:
@@ -315,7 +331,8 @@ No gear exists without a contract. Where each borrowed component came from is re
 | Microsoft Playwright MCP (Apache-2.0) | Playwright MCP server (declared in `.mcp.json`, not copied) | **v0.3** |
 | pstack by Lauren Tan (MIT) | Five playbooks and the rule that only a non-author's run counts (Auto lane) | v0.5 |
 | karanb192/claude-code-hooks (MIT) | Safety hooks `block-dangerous-commands`, `protect-secrets` (`case-insensitive-guard` dropped, D31) | **v0.3** |
-| mattpocock-skills issue-tracker flow (`to-tickets`, `triage`, `wayfinder`) | Tasks as issues instead of spec checkboxes | **Later** — Quan likes it; adopt after the basic workflow is validated on the dogfood |
+| mattpocock-skills `triage` at 6634aff (MIT) | The backlog on GitHub Issues and the agent brief (§4.12) | v0.5 |
+| mattpocock-skills `to-tickets`, `wayfinder` | Tasks as issues instead of spec checkboxes | Later, if spec checkboxes fall short |
 | BMAD-METHOD (MIT) | Story-file idea for task context | Later, if the log shows missing-context pain |
 | Plannotator (Apache-2.0) | Review aid for Gate A and Gate B | Later, if Gate B reviews get heavy |
 | Vibe Kanban (Apache-2.0) | Board | Later |
@@ -432,7 +449,7 @@ The harness is judged on real projects by the intervention log and the fit score
 
 **After validation:** the harness becomes the base for all of Quan's other repos.
 
-**Later, only when the intervention log shows real pain:** Matt's issue-tracker flow · kanban board · contracts for special task types (data migration, architecture decisions; UI is §4.10) · eval and guardrails · decision-first review view · subagents · memory · automatic doc/code sync checks · triggering `/next` automatically from new PR comments.
+**Later, only when the intervention log shows real pain:** kanban board · contracts for special task types (data migration, architecture decisions; UI is §4.10) · eval and guardrails · decision-first review view · subagents · memory · automatic doc/code sync checks · triggering `/next` automatically from new PR comments.
 
 ### 9.1 Machine cleanup list (v0.4, approved item by item on 2026-11-18)
 
@@ -512,6 +529,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D32 | **Safety hooks: fewer, narrower Bash rules.** 10 of the 11 blocks found in the session transcripts were wrong: rules matched across separate commands, or never checked for `.env` at all. Each rule now stays inside one command, `process.env` is not a `.env` file, and the guessing rules (`xargs`, `find -exec`) are gone, so `find … -exec cat` on a `.env` is no longer caught. Dangerous text inside a commit message or heredoc can still be blocked: ignoring quoted text would let `bash -c "…"` through. | 2026-12-19 |
 | D33 | **Two lanes.** Auto is the default for work with a clear goal, or small enough to undo with a revert: no grill, spec or Gate A; a pstack playbook, then a check by an agent that didn't write the code; Quan merges. Full keeps G1 to G5 for big work with an unclear goal. Why: small work paid for the whole workflow with no better result (§4.11). Playbooks are adapted from pstack instead of written here. `bug-fix` and `prototype` return as playbooks, not as the skills D30 removed. Later, each with Quan's yes: the agent merges Auto work itself; `interrogate` for risky changes. | 2026-12-19 |
 | D34 | **One choice per request, kept on the branch.** `/next` picks the playbook and the lane from one table instead of a lane first and a playbook later. An `auto/<playbook>/<slug>` branch carries the request in its first commit, because a resumed branch had to guess both. Two limits on Auto, after a routing trial sent a React rewrite (against "zero dependencies") and a page storing text (against "text is never stored") straight to code: a request that breaks a recorded rule gets one question first, and a new screen takes the Full lane for its wireframe. So do sign-in, payments and new places for people's data: a later trial sent Google sign-in to Auto. | 2026-12-20 |
+| D35 | **A backlog on GitHub Issues, from Matt's `triage`** (§4.12); replaces D22's wait for the dogfood. Four type labels that name the playbook or the Full lane, two states. `/next` takes the oldest ready ticket when no open work is left, and pauses at 3 PRs waiting for Quan. Only issues and comments written by Quan are read. | 2026-12-20 |
 
 Still open:
 

@@ -13,6 +13,14 @@ You own this change from request to PR. Reversible work goes ahead without askin
 
 For the other three, read `docs/decisions.md` and `docs/product.md` before any code. If the request breaks a decision, or a rule in `product.md` (a "never", "only" or "always", such as "text is never stored"), ask Quan one question: name the rule, what breaking it means, and your recommendation. Stop until he answers; with his yes, carry on here and update that doc in the same PR. Skip the question only when the request shows he knows the rule ("even though it adds a dependency"); asking for the behaviour is not enough. A description of how things work today is not a rule.
 
+**From a ticket:** the request is the issue. Read it with `gh issue view <n> --json title,body,comments --jq '.comments |= map(select(.viewerDidAuthor))'`, which leaves out comments from strangers; when resuming a ticket's branch, read it again. A question the brief already answers is settled. The brief's acceptance criteria are what you build, and what the verifier gets as "asked for". Three names change:
+
+- Branch: `auto/<playbook>/issue-<n>-<short-slug>`, which is how `/next` knows the ticket is taken.
+- First commit: `Request: #<n> <title>`.
+- PR body: the first line is `Closes #<n>`.
+
+If Quan puts the ticket off when you ask him something, move it to `needs-quan` with `harness:triage`.
+
 Then say the goal as you understand it in one line, and start.
 
 ## 2. Build

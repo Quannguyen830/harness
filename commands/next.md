@@ -14,7 +14,7 @@ Arguments: `$ARGUMENTS`
 - If the arguments are empty or exactly `auto`, run: `node "${CLAUDE_PLUGIN_ROOT}/scripts/next-state.mjs"`
 - Otherwise the arguments are a new request; run: `node "${CLAUDE_PLUGIN_ROOT}/scripts/next-state.mjs" --idea "<the arguments>"`
 
-The script prints JSON `{ step, kind, reason, feature, branch, task, playbook, request, pr, waiting, cleanup }`. Trust it; do not re-derive the state. If there is a `cleanup`, do it first.
+The script prints JSON `{ step, kind, reason, feature, branch, task, playbook, request, issue, pr, waiting, cleanup }`. Trust it; do not re-derive the state. If there is a `cleanup`, do it first.
 
 ## 2. Go to the feature's branch, then run exactly that step
 
@@ -28,6 +28,7 @@ For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the p
 | `question` | Show the open question(s) with options and your default. Stop. |
 | `route` | A new request: pick its row below, then start it. |
 | `auto` | Call the Skill tool with `harness:auto` to finish that branch; pass the `playbook` and `request` from the JSON. |
+| `ticket` | Work on ticket `#<issue>`: call the Skill tool with `harness:auto`; pass the `issue` and its `playbook`. The label already made the choice, so don't choose again. |
 | `grill` | Call the Skill tool with `harness:grill` (pass the idea if there is one). |
 | `spec` | Call the Skill tool with `harness:spec` for the feature. |
 | `wireframe` | Call the Skill tool with `harness:wireframe` for the feature. |
@@ -51,6 +52,11 @@ Check the last row first; otherwise take the first row that fits.
 | **Full lane:** Quan says "full"; or it asks for a new screen or page (he approves a wireframe first); or it adds sign-in, payments or a new place where people's data is kept; or it is big *and* its goal is unclear | `harness:grill` |
 
 Pass the request in Quan's words. Name the row and the reason in one line and start; don't wait for an answer. Quan can switch it with one word.
+
+### Requests about the backlog
+
+- **"Add to the backlog: …"**, or anything else that only writes or reads tickets: call the Skill tool with `harness:triage`. Nothing is built now.
+- **"Do #12":** read the ticket's labels. `ready-for-agent`: handle it as the `ticket` step. `full`: remove `needs-quan` and call `harness:grill` with the idea `#12 <title>`. Any other `needs-quan`: settle what it waits for with `harness:triage` first.
 
 ## 3. Auto mode
 

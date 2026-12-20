@@ -177,3 +177,28 @@ test('auto lane on a real repo: an auto/ branch is found with its playbook and r
   assert.equal(state().step, 'idle');
   assert.match(state().cleanup, /auto\/bug-fix\/label/);
 });
+
+test('a ticket on a real repo: picked, taken by its branch, not picked again when its PR is closed unmerged', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-e2e-ticket-'));
+  git(root, 'init', '-q', '-b', 'master');
+  git(root, 'config', 'user.email', 'e2e@test');
+  git(root, 'config', 'user.name', 'e2e');
+  write(root, 'harness.json', '{}');
+  commitAll(root, 'init');
+  const prs = [];
+  const issues = [{ number: 12, title: 'label is cut', url: 'https://x/issues/12', labels: ['bug-fix', 'ready-for-agent'] }];
+  const state = () => decide(collectFacts(root, { github: () => prs, issues: () => issues, fetch: false }));
+
+  assert.deepEqual([state().step, state().issue], ['ticket', 12]);
+  git(root, 'checkout', '-q', '-b', 'auto/bug-fix/issue-12-label');
+  git(root, 'commit', '-q', '--allow-empty', '-m', 'chore: start issue-12-label', '-m', 'Request: #12 label is cut');
+  const resumed = state();
+  assert.deepEqual([resumed.step, resumed.branch, resumed.playbook, resumed.request], ['auto', 'auto/bug-fix/issue-12-label', 'bug-fix', '#12 label is cut']);
+  prs.push({ number: 13, url: 'https://x/pull/13', headRefName: 'auto/bug-fix/issue-12-label', state: 'OPEN', isDraft: false, conflicting: false, unansweredAt: null });
+  assert.equal(state().step, 'gate-b');
+  prs[0].state = 'CLOSED';
+  assert.deepEqual([state().step, state().waiting[0].issue], ['idle', 12]);
+  prs[0].state = 'MERGED';
+  issues.pop();
+  assert.deepEqual([state().step, state().waiting], ['idle', undefined]);
+});

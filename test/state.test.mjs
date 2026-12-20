@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decide, featureStep, parseTasks, parseStatus, feedbackItems, unanswered, lastHarnessReplyAt } from '../scripts/lib/state.mjs';
+import { decide, featureStep, sortTickets, ticketOf, parseTasks, parseStatus, feedbackItems, unanswered, lastHarnessReplyAt } from '../scripts/lib/state.mjs';
 
 const GRILL_DONE = '# Grill\nStatus: done\n';
 const spec = (status, tasks, extra = '') => `# Spec\n> Status: ${status}\n\n## Tasks\n${tasks.join('\n')}\n${extra}`;
@@ -119,4 +119,43 @@ test('an auto branch goes from no PR to ready to merge, without a grill or spec'
   assert.doesNotMatch(ready.reason, /fit score/);
   const r = decide(base({ features: [auto(null), feature({ spec: spec('approved', ['- [ ] T1: a']), pr: pr() })] }));
   assert.deepEqual([r.step, r.branch, r.kind], ['auto', 'auto/bug-fix/label', 'work']);
+});
+
+const ticket = (number, ...labels) => ({ number, title: `t${number}`, url: `https://x/issues/${number}`, labels });
+
+test('ticketOf reads the issue number only from an issue- slug', () => {
+  assert.equal(ticketOf('auto/bug-fix/issue-12-label'), 12);
+  assert.equal(ticketOf('auto/issue-12-label'), 12);
+  assert.equal(ticketOf('auto/feature/3-columns'), null, 'a slug that starts with a number is not a ticket');
+  assert.equal(ticketOf('feature/012-export'), null);
+});
+
+test('sortTickets: ready ones oldest first; the rest wait for Quan with a reason', () => {
+  const list = [
+    ticket(9, 'bug-fix', 'ready-for-agent'), ticket(2, 'feature', 'ready-for-agent'), ticket(3, 'full', 'needs-quan'),
+    ticket(4, 'ready-for-agent'), ticket(5, 'full', 'ready-for-agent'), ticket(6, 'bug-fix', 'ready-for-agent'),
+    ticket(7, 'bug-fix', 'ready-for-agent'), ticket(8, 'documentation'), ticket(10, 'feature', 'ready-for-agent', 'needs-quan'),
+  ];
+  const r = sortTickets(list, ['auto/bug-fix/issue-6-a', 'auto/bug-fix/issue-7-b'], ['auto/bug-fix/issue-7-b']);
+  assert.deepEqual(r.ready.map((t) => [t.number, t.playbook]), [[2, 'feature'], [9, 'bug-fix']]);
+  assert.deepEqual(r.waiting.map((t) => t.issue), [3, 4, 5, 6, 10], '7 is being worked on, 8 is not a ticket');
+  assert.match(r.waiting.find((t) => t.issue === 6).reason, /closed or merged/);
+});
+
+test('decide: a ticket comes after open work, before waiting for Quan, and pauses at 3 waiting PRs', () => {
+  const tickets = sortTickets([ticket(5, 'bug-fix', 'ready-for-agent'), ticket(6, 'full', 'needs-quan')], [], []);
+  const atGate = (n) => feature({ dir: `a${n}`, branch: `auto/feature/a${n}`, grill: null, pr: pr({ number: n, isDraft: false }) });
+  const unfinished = feature({ dir: 'b', branch: 'auto/feature/b', grill: null });
+  const r = decide(base({ tickets }));
+  assert.deepEqual([r.step, r.kind, r.issue, r.playbook], ['ticket', 'work', 5, 'bug-fix']);
+  assert.deepEqual(r.waiting.map((w) => w.issue), [6]);
+  assert.equal(decide(base({ tickets, features: [unfinished] })).step, 'auto');
+  const two = decide(base({ tickets, features: [atGate(1), atGate(2)] }));
+  assert.deepEqual([two.step, two.waiting.length], ['ticket', 3]);
+  const three = decide(base({ tickets, features: [atGate(1), atGate(2), atGate(3)] }));
+  assert.deepEqual([three.step, three.kind], ['gate-b', 'needs-quan']);
+  assert.match(three.reason, /backlog is paused/);
+  const idle = decide(base({ tickets: { ready: [], waiting: tickets.waiting } }));
+  assert.deepEqual([idle.step, idle.waiting.length], ['idle', 1]);
+  assert.equal(decide(base({ tickets, ghError: 'down' })).step, 'blocked');
 });
