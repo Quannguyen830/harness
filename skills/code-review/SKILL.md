@@ -10,7 +10,7 @@ Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
 
 Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings.
 
-In a harness project (G4), the fixed point is `master` and the spec is the feature's `docs/features/<NNN-slug>/spec.md` on the feature branch.
+In a harness project, the fixed point is `master`. G4 asks for the Standards axis only, because its verifier checks the spec by running the feature: skip step 2 and the Spec sub-agent. Otherwise the spec is the feature's `docs/features/<NNN-slug>/spec.md` on the feature branch.
 
 ## Process
 

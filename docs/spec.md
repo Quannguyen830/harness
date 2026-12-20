@@ -87,7 +87,7 @@ Which gear uses which components:
 | G2 Spec | skill `spec` + template `spec.md` (Spec Kit + EARS) + script `check-spec` |
 | G2.5 Wireframe | skill `wireframe` + script `screenshot` + template `design.md`; skill `frontend-design` for the style tiles |
 | G3 Execute | skill `execute` + skill `tdd` + hook `verify`; for UI tasks script `screenshot`, MCP server `playwright` |
-| G4 PR | skill `pr` + skill `code-review` (self-review against the spec) + template `pr.md`; script `screenshot` for UI |
+| G4 PR | skill `pr` (with a verifier brief, from pstack) + skill `code-review` (Standards axis) + template `pr.md`; script `screenshot` for UI |
 | G5 Feedback | skill `feedback` + script `pr-feedback`; script `screenshot` to re-render a wireframe |
 | Triage | skill `triage` (Matt's, with his agent brief) |
 | *(on demand)* | skill `writing-for-agents`; safety hooks |
@@ -124,7 +124,7 @@ Idea
                  agent draws a low-fidelity wireframe per screen           → wireframes/
  → ⛔ Gate A      Quan reviews the spec (and wireframes) on the draft PR and approves
  → [G3 Execute]  one task = one commit on the same branch, repeated per task
- → [G4 PR]       agent self-reviews the branch against the spec, marks the PR ready
+ → [G4 PR]       two fresh agents check the feature, the agent fixes, marks the PR ready
  → ⛔ Gate B      Quan reviews, comments the fit score, merges
  → [G5 Feedback] whenever Quan comments on the PR (at Gate A, Gate B, or in between)
 ```
@@ -171,7 +171,7 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 | G2 Spec | Grill done, no spec | `grill.md`, `docs/product.md`, the codebase | `spec.md` (problem, scope, non-goals, EARS acceptance criteria, test seams, decisions, task list) committed on the branch; a **draft PR** to `master` | Spec passes `check-spec`, draft PR opened → Gate A |
 | G2.5 Wireframe | Spec has `> Wireframes: pending`, draft PR open | The spec's UI section, `docs/design.md`, the running app (for screens that exist) | Per new/layout screen: `wireframes/<screen>.html` + mobile and desktop PNGs, shown in the spec with numbered notes; three style tiles while no visual direction is chosen; `docs/design.md` lists the screens; `> Wireframes: done` | Every such screen drawn, check-spec passes → Gate A |
 | G3 Execute | Spec approved, a task is ready | One task + spec | One commit `feat(Tn): ...` on the feature branch with code, tests, synced docs and the task's checkbox ticked; verify passes | Task done and verified, or a stop condition hits |
-| G4 PR | All tasks checked, PR still draft | The feature branch, the spec | Self-review with `code-review` (standards + spec) and fixes; PR body filled from `pr.md`; PR marked ready for review | PR ready → Gate B |
+| G4 PR | All tasks checked, PR still draft | The feature branch, the spec | A verifier that didn't write the code runs the feature against every criterion and wireframe; `code-review` checks standards; fixes; PR body filled from `pr.md`; PR marked ready for review | PR ready → Gate B |
 | G5 Feedback | A comment on the feature PR has no `[harness]` reply after it | The comments | Docs first, then code; verify; pushed to the same branch; one `docs/interventions.md` line per comment; one `[harness]` reply | Docs, tasks and code consistent again |
 
 ### 4.4 Gates
@@ -323,13 +323,13 @@ No gear exists without a contract. Where each borrowed component came from is re
 | Source | What the harness takes | Status |
 |---|---|---|
 | mattpocock-skills 1.3.1 (MIT) | `grilling` (G1); `tdd`; PR template structure | In v0.2 |
-| mattpocock-skills 1.3.1 (MIT) | `code-review` (G4 self-review), `writing-for-agents` (editing the harness itself) | **v0.3** |
+| mattpocock-skills 1.3.1 (MIT) | `code-review` (G4, Standards axis), `writing-for-agents` (editing the harness itself) | **v0.3** |
 | GitHub Spec Kit (MIT) | Spec template structure | In v0.2 |
 | EARS requirement syntax | Acceptance criteria format | In v0.2 |
 | Superpowers 7.0.2 (MIT) | Only the "evidence before claims" rule from `verification-before-completion` (G3). Not its TDD | In v0.2 |
 | Anthropic official plugins (Apache-2.0) | `frontend-design` skill | **v0.3** |
 | Microsoft Playwright MCP (Apache-2.0) | Playwright MCP server (declared in `.mcp.json`, not copied) | **v0.3** |
-| pstack by Lauren Tan (MIT) | Five playbooks and the rule that only a non-author's run counts (Auto lane) | v0.5 |
+| pstack by Lauren Tan (MIT) | Five playbooks (Auto lane) and the rule that only a non-author's run counts (Auto lane and G4) | v0.5 |
 | karanb192/claude-code-hooks (MIT) | Safety hooks `block-dangerous-commands`, `protect-secrets` (`case-insensitive-guard` dropped, D31) | **v0.3** |
 | mattpocock-skills `triage` at 6634aff (MIT) | The backlog on GitHub Issues and the agent brief (§4.12) | v0.5 |
 | mattpocock-skills `to-tickets`, `wayfinder` | Tasks as issues instead of spec checkboxes | Later, if spec checkboxes fall short |
@@ -530,6 +530,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D33 | **Two lanes.** Auto is the default for work with a clear goal, or small enough to undo with a revert: no grill, spec or Gate A; a pstack playbook, then a check by an agent that didn't write the code; Quan merges. Full keeps G1 to G5 for big work with an unclear goal. Why: small work paid for the whole workflow with no better result (§4.11). Playbooks are adapted from pstack instead of written here. `bug-fix` and `prototype` return as playbooks, not as the skills D30 removed. Later, each with Quan's yes: the agent merges Auto work itself; `interrogate` for risky changes. | 2026-12-19 |
 | D34 | **One choice per request, kept on the branch.** `/next` picks the playbook and the lane from one table instead of a lane first and a playbook later. An `auto/<playbook>/<slug>` branch carries the request in its first commit, because a resumed branch had to guess both. Two limits on Auto, after a routing trial sent a React rewrite (against "zero dependencies") and a page storing text (against "text is never stored") straight to code: a request that breaks a recorded rule gets one question first, and a new screen takes the Full lane for its wireframe. So do sign-in, payments and new places for people's data: a later trial sent Google sign-in to Auto. | 2026-12-20 |
 | D35 | **A backlog on GitHub Issues, from Matt's `triage`** (§4.12); replaces D22's wait for the dogfood. Four type labels that name the playbook or the Full lane, two states. `/next` takes the oldest ready ticket when no open work is left, and pauses at 3 PRs waiting for Quan. Only issues and comments written by Quan are read. | 2026-12-20 |
+| D36 | **In G4 a verifier replaces the Spec reviewer** (changes D19). It didn't write the code, runs the feature against every criterion and measures the app against the wireframe. `code-review` keeps its Standards axis, because running the app doesn't show a code problem. Why: both old reviewers only read the diff. On feature 005 before its review, with known bugs, the verifier found the number that wraps on desktop 3 times out of 3 and the wrong gap 3 out of 3; `code-review` found them 0 and 2 out of 3. One feature, so only a direction. `interrogate` stays out of G4: it skipped the wrap, because a criterion allowed it and only the wireframe showed it. | 2026-12-20 |
 
 Still open:
 

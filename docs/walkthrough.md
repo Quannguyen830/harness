@@ -14,6 +14,7 @@ Nên đọc theo thứ tự sau, mỗi phần khoảng 10–20 phút:
 7. **Mục 7:** những gì đã cắt bớt ở v0.5 và vì sao.
 8. **Mục 8:** làn Auto: việc nhỏ hoặc đã rõ goal thì đi thẳng tới PR (v0.5).
 9. **Mục 9:** backlog: ghi việc để làm sau, `/next` tự lấy (v0.5).
+10. **Mục 10:** làn Full: một agent độc lập chạy thử trước khi bạn review (v0.5).
 
 ---
 
@@ -41,7 +42,7 @@ G1 Grill → G2 Spec → (G2.5 Wireframe, chỉ khi có màn hình) → ⛔ Gate
 | G2.5 Wireframe | Agent | Chỉ khi spec có màn hình mới hoặc đổi bố cục: vẽ wireframe từng màn hình (mục 6) | `wireframes/` |
 | ⛔ Gate A | **Bạn** | Đọc spec (và wireframe), nói "approved" (trong chat hoặc comment trên PR), hoặc yêu cầu sửa | `> Status: approved` |
 | G3 Execute | Agent | Mỗi lần làm một task, test trước, mỗi task một commit | commit `feat(NNN/Tn)` |
-| G4 PR | Agent | Tự review theo spec, sửa lỗi, điền body PR, chuyển PR sang ready | commit `fix(NNN): self-review` |
+| G4 PR | Agent | Hai agent mới kiểm tra: verifier **chạy thử** theo spec và wireframe, một agent đọc code theo quy ước. Sửa lỗi, điền body PR, chuyển PR sang ready (mục 10) | commit `fix(NNN): self-review` |
 | ⛔ Gate B | **Bạn** | Review, comment `Fit: N — ...`, rồi merge | fit score |
 | G5 Feedback | Agent | Xử lý mọi comment của bạn, luôn trả lời bằng `[harness] ...` | reply `[harness]` |
 
@@ -149,7 +150,7 @@ Mở [PR #3 → tab Commits](https://github.com/Quannguyen830/harness-sandbox/pu
 
 ### Bước 3: đọc body PR và comment (5 phút)
 Mở [PR #3 → tab Conversation](https://github.com/Quannguyen830/harness-sandbox/pull/3).
-- **Body PR** theo template: Tasks, Covers (tiêu chí → test), Evidence (output của test), Self-review, Merge danger, Docs in sync. Bạn duyệt ở Gate B bằng cách đọc body này, không cần đọc hết code.
+- **Body PR** theo template: Tasks, Covers (tiêu chí → test), Evidence (output của test), Independent check, Merge danger, Docs in sync. Bạn duyệt ở Gate B bằng cách đọc body này, không cần đọc hết code.
 - **Comment:** mỗi comment của bạn ("approved", "Fit: 5 …") đều có ngay sau đó một reply bắt đầu bằng `[harness]`. Đó là cách `/next` biết comment đã được xử lý: comment nào chưa có reply `[harness]` phía sau thì `/next` chọn bước G5.
 
 ### Bước 4: nhánh "đổi ý ở Gate A" (5 phút)
@@ -402,3 +403,31 @@ Sau đó thêm lại dòng của nó trong `SOURCES.md` và `gears/README.md`, n
 **Vì sao chỉ đọc issue và comment của bạn?** Repo public thì ai cũng viết được, và agent có thể hiểu lời người lạ là chỉ dẫn.
 
 **File mới:** `gears/triage.md`, `skills/triage/` (`SKILL.md` và `AGENT-BRIEF.md`, từ `triage` của Matt). **File sửa:** `scripts/lib/state.mjs` (`collectTickets` đọc issue, `sortTickets` chia sẵn sàng hay chờ bạn, `decide` chọn), `commands/next.md`, `skills/auto`, `skills/spec`, `skills/pr`.
+
+---
+
+## 10. Verifier cho làn Full (v0.5)
+
+**Vấn đề.** Trước đây, ở G4 có hai agent review nhưng cả hai chỉ đọc diff. Không có agent độc lập nào mở app lên thử.
+
+**Bây giờ G4 có hai agent mới, chạy cùng lúc:**
+
+| Agent | Làm gì |
+|---|---|
+| **Verifier** | Không viết code đó. Chạy từng tiêu chí trên app thật, đo app so với wireframe, và tìm phần làm thừa hay thiếu |
+| **Standards** | Đọc code, tìm chỗ sai quy ước |
+
+Verifier trả `PASS`, `PASS+NOTES` hoặc `FAIL`. `FAIL` thì agent chính sửa rồi nhờ một verifier mới kiểm tra lại, tối đa 3 vòng. Body PR có mục **Independent check** để bạn đọc kết quả.
+
+**Vì sao phải so với wireframe?** Ở feature 005, số `1,234,567` bị xuống dòng trên desktop. Spec cho phép xuống dòng, chỉ wireframe vẽ trên một dòng. Nên agent chỉ đọc spec sẽ bỏ qua.
+
+**Bằng chứng.** Cùng commit cũ của feature 005, mỗi cách 3 lượt:
+
+| Lỗi | Verifier | `code-review` |
+|---|---|---|
+| Số dài bị xuống dòng trên desktop | 3/3 | 0/3 |
+| Khoảng cách 16px thay vì 12px | 3/3 | 2/3 |
+
+Mới thử trên một feature, nên đây chỉ là định hướng.
+
+**File mới:** `skills/pr/verifier.md`. **File sửa:** `skills/pr/SKILL.md`, `skills/code-review` (G4 chỉ dùng phần Standards), `templates/pr.md`.

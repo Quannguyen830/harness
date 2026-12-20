@@ -76,7 +76,7 @@ export function featureStep(f) {
   const ready = tasks.find((t) => !t.done && t.after.every((d) => done.has(d)));
   if (ready) return { step: 'execute', task: ready.id, reason: `Task ${ready.id} is ready: ${ready.title}` };
   if (tasks.some((t) => !t.done)) return { step: 'question', reason: 'Unchecked tasks remain but none is ready (dependency problem in the spec).' };
-  if (pr.isDraft) return { step: 'pr', reason: 'All tasks are checked; self-review and mark the PR ready.' };
+  if (pr.isDraft) return { step: 'pr', reason: 'All tasks are checked; have it checked and mark the PR ready.' };
   if (pr.conflicting) return { step: 'pr', reason: `PR #${pr.number} conflicts with master: rebase, re-verify and push before Quan merges.` };
   const fit = FIT_RE.test(f.spec) ? '' : ' Ask for the fit score ("Fit: N — ...").';
   return { step: 'gate-b', reason: `PR #${pr.number} is ready for Quan's review and merge.${fit}` };

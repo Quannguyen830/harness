@@ -7,8 +7,8 @@ Feature: `{{feature}}` · Spec: `docs/features/{{feature}}/spec.md`
 
 ## Covers
 
-<!-- One line per acceptance criterion, and how it is met (test name). -->
-- A1: <criterion, short> — <how it is met; test name>
+<!-- One line per acceptance criterion: what the verifier saw on the running app, and the test name if there is one. -->
+- A1: <criterion, short> — <evidence; test name>
 
 ## Summary
 
@@ -28,10 +28,11 @@ Feature: `{{feature}}` · Spec: `docs/features/{{feature}}/spec.md`
 | Actual: <state> | ![](.../screenshots/<screen>-<state>-mobile.png?raw=true) | ... |
 -->
 
-## Self-review
+## Independent check
 
+- Verifier: <PASS | PASS+NOTES> on `<sha>` — <what was found / fixed>
 - Standards: <what was found / fixed>
-- Spec: <what was found / fixed>
+- Not checked: <or "none">
 - Known judgement calls: <or "none">
 
 ## Merge danger
