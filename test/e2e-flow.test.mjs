@@ -154,7 +154,7 @@ test('workflow v2 on a real repo: feature branch, draft PR, two features, merge'
   assert.ok(read(root, 'docs/product.md').includes('counts words'));
 });
 
-test('auto lane on a real repo: an auto/ branch is found, then left alone once its PR is merged', () => {
+test('auto lane on a real repo: an auto/ branch is found with its playbook and request, then left alone once its PR is merged', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-e2e-auto-'));
   git(root, 'init', '-q', '-b', 'master');
   git(root, 'config', 'user.email', 'e2e@test');
@@ -164,11 +164,16 @@ test('auto lane on a real repo: an auto/ branch is found, then left alone once i
   const prs = [];
   const state = () => decide(collectFacts(root, { github: () => prs, fetch: false }));
 
-  git(root, 'checkout', '-q', '-b', 'auto/fix-label');
-  assert.deepEqual([state().step, state().branch], ['auto', 'auto/fix-label']);
-  prs.push({ number: 1, url: 'https://x/pull/1', headRefName: 'auto/fix-label', state: 'OPEN', isDraft: false, conflicting: false, unansweredAt: null });
+  git(root, 'checkout', '-q', '-b', 'auto/bug-fix/label');
+  git(root, 'commit', '-q', '--allow-empty', '-m', 'chore: start label', '-m', 'Request: the label is cut off, fix it');
+  git(root, 'commit', '-q', '--allow-empty', '-m', 'fix: label');
+  git(root, 'checkout', '-q', 'master');
+  const { step, branch, playbook, request } = state();
+  assert.deepEqual([step, branch, playbook, request], ['auto', 'auto/bug-fix/label', 'bug-fix', 'the label is cut off, fix it']);
+  git(root, 'checkout', '-q', 'auto/bug-fix/label');
+  prs.push({ number: 1, url: 'https://x/pull/1', headRefName: 'auto/bug-fix/label', state: 'OPEN', isDraft: false, conflicting: false, unansweredAt: null });
   assert.deepEqual([state().step, state().kind], ['gate-b', 'needs-quan']);
   prs[0].state = 'MERGED';
   assert.equal(state().step, 'idle');
-  assert.match(state().cleanup, /auto\/fix-label/);
+  assert.match(state().cleanup, /auto\/bug-fix\/label/);
 });
