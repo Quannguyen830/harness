@@ -5,7 +5,7 @@ allowed-tools: Bash(node:*), Bash(git:*), Bash(gh:*), Read, Edit, Write, Glob, G
 ---
 
 You are driving Quan's harness (spec: https://github.com/Quannguyen830/harness/blob/master/docs/spec.md §4).
-Workflow: one branch and one PR per piece of work; several may be open at once. **Full lane:** `feature/<NNN-slug>`, with grill, spec and two gates. **Auto lane:** `auto/<slug>`, straight to a checked PR.
+Workflow: one branch and one PR per piece of work; several may be open at once. **Full lane:** `feature/<NNN-slug>`, with grill, spec and two gates. **Auto lane:** `auto/<playbook>/<slug>`, straight to a checked PR.
 
 Arguments: `$ARGUMENTS`
 
@@ -14,7 +14,7 @@ Arguments: `$ARGUMENTS`
 - If the arguments are empty or exactly `auto`, run: `node "${CLAUDE_PLUGIN_ROOT}/scripts/next-state.mjs"`
 - Otherwise the arguments are a new request; run: `node "${CLAUDE_PLUGIN_ROOT}/scripts/next-state.mjs" --idea "<the arguments>"`
 
-The script prints JSON `{ step, kind, reason, feature, branch, task, pr, waiting, cleanup }`. Trust it; do not re-derive the state. If there is a `cleanup`, do it first.
+The script prints JSON `{ step, kind, reason, feature, branch, task, playbook, request, pr, waiting, cleanup }`. Trust it; do not re-derive the state. If there is a `cleanup`, do it first.
 
 ## 2. Go to the feature's branch, then run exactly that step
 
@@ -26,8 +26,8 @@ For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the p
 | `blocked` | Tell Quan the `reason` (GitHub could not be read). Do not guess a step or rerun in a loop. Stop. |
 | `idle` | Say no feature is open and ask for the next idea. Stop. |
 | `question` | Show the open question(s) with options and your default. Stop. |
-| `route` | Pick the lane as below, then start it. |
-| `auto` | Call the Skill tool with `harness:auto` to finish that branch. |
+| `route` | A new request: pick its row below, then start it. |
+| `auto` | Call the Skill tool with `harness:auto` to finish that branch; pass the `playbook` and `request` from the JSON. |
 | `grill` | Call the Skill tool with `harness:grill` (pass the idea if there is one). |
 | `spec` | Call the Skill tool with `harness:spec` for the feature. |
 | `wireframe` | Call the Skill tool with `harness:wireframe` for the feature. |
@@ -37,13 +37,20 @@ For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the p
 | `feedback` | Call the Skill tool with `harness:feedback` for the PR. |
 | `gate-b` | ⛔ Gate B. Give the PR link; ask Quan to review, comment `Fit: N — <one sentence>`, and merge. For an `auto/` PR, ask only to merge. Stop. |
 
-### Picking the lane for a new request
+### A new request: one table, one choice
 
-**Auto is the default:** the goal is clear, or the change is small and a revert undoes it. A bug, a question and a loose idea are Auto too. Call the Skill tool with `harness:auto` and the request.
+Check the last row first; otherwise take the first row that fits.
 
-**Full** when the work is big *and* its goal is unclear, so that Quan has real choices to make first, or when Quan says "full". Call the Skill tool with `harness:grill` and the idea.
+| The request | Call the Skill tool with |
+|---|---|
+| Something is broken, slow or wrong | `harness:auto`, playbook `bug-fix` |
+| Same behaviour, better structure | `harness:auto`, playbook `refactoring` |
+| A question: "how does this work", "is X worth it" | `harness:auto`, playbook `investigation` |
+| A loose idea, or a choice between looks or behaviours | `harness:auto`, playbook `prototype` |
+| New behaviour with a clear goal | `harness:auto`, playbook `feature` |
+| **Full lane:** Quan says "full"; or it asks for a new screen or page (he approves a wireframe first); or it adds sign-in, payments or a new place where people's data is kept; or it is big *and* its goal is unclear | `harness:grill` |
 
-Name the lane and the reason in one line and start; don't wait for an answer. Quan can switch it with one word.
+Pass the request in Quan's words. Name the row and the reason in one line and start; don't wait for an answer. Quan can switch it with one word.
 
 ## 3. Auto mode
 

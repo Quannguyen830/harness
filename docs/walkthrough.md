@@ -47,7 +47,7 @@ G1 Grill → G2 Spec → (G2.5 Wireframe, chỉ khi có màn hình) → ⛔ Gate
 **Bạn điều khiển bằng một lệnh:** `/harness:next`.
 - Nó nhìn trạng thái (các branch `feature/*` và `auto/*`, PR, comment, file docs) rồi chạy **đúng một bước tiếp theo**.
 - `/harness:next auto` chạy liên tục cho tới khi gặp việc cần bạn (một gate hoặc một câu hỏi).
-- `/harness:next <yêu cầu>` bắt đầu việc mới: agent chọn làn, nói lý do trong một dòng rồi làm luôn. Thêm chữ "full" nếu bạn muốn làn Full.
+- `/harness:next <yêu cầu>` bắt đầu việc mới: agent chọn cách làm một lần, nói lý do trong một dòng rồi làm luôn. Thêm chữ "full" nếu bạn muốn làn Full.
 
 **Một feature = một branch `feature/NNN-slug` = một PR.** Grill, spec, code và fit score của feature đó đi chung trên một PR. Có thể mở nhiều feature cùng lúc; `/next` làm hết những gì agent tự làm được, rồi mới dừng ở những chỗ cần bạn.
 
@@ -354,17 +354,18 @@ Sau đó thêm lại dòng của nó trong `SOURCES.md` và `gears/README.md`, n
 
 | | Auto (mặc định) | Full |
 |---|---|---|
-| Khi nào | Goal đã rõ, **hoặc** thay đổi nhỏ và revert là xong | Việc lớn **và** goal chưa rõ, hoặc bạn nói "full" |
-| Branch | `auto/<slug>` | `feature/<NNN-slug>` |
+| Khi nào | Goal đã rõ, **hoặc** thay đổi nhỏ và revert là xong | Có màn hình mới; thêm đăng nhập, thanh toán hay chỗ lưu dữ liệu người dùng; việc lớn **và** goal chưa rõ; hoặc bạn nói "full" |
+| Branch | `auto/<playbook>/<slug>` | `feature/<NNN-slug>` |
 | Bạn làm gì | Đọc kết quả, merge | Duyệt spec (Gate A), duyệt PR (Gate B) |
 
 **Các bước của làn Auto:**
-1. Agent nói goal nó hiểu và playbook nó chọn, trong hai dòng, rồi làm luôn.
-2. Nó làm theo playbook. Có 5 cái, phỏng theo pstack: `feature`, `bug-fix`, `refactoring`, `investigation` (trả lời câu hỏi), `prototype` (thử ý tưởng). Hai cái cuối kết thúc trong chat, không có branch hay PR.
-3. Một **agent khác**, không viết code đó, chạy thử như người dùng thật rồi kết luận `PASS`, `PASS+NOTES` hoặc `FAIL`. Nó chỉ được đưa yêu cầu của bạn, không được đưa kết luận của agent đã làm, để không bị dẫn dắt. Kết quả khác với lời bạn yêu cầu là `FAIL`, dù agent kia cố ý. Lệnh trình duyệt tự dừng sau 2 phút (`.mcp.json`), vì từng có lượt thử bị treo 30 phút. `FAIL` thì sửa và kiểm tra lại, tối đa 3 vòng.
-4. Agent mở PR kèm bằng chứng và cách quay lại. **Bạn merge.**
+1. `/next` chọn **một lần**, trong một bảng: 5 playbook phỏng theo pstack là `feature`, `bug-fix`, `refactoring`, `investigation` (trả lời câu hỏi), `prototype` (thử ý tưởng), và một dòng cho làn Full. Nó nói lý do trong một dòng rồi làm luôn. `investigation` và `prototype` kết thúc trong chat, không có branch hay PR.
+2. Trước khi code, nó so yêu cầu với `decisions.md` và `product.md`. Nếu trái với điều bạn đã quyết (ví dụ "không dùng thư viện ngoài") mà bạn không nói là muốn đổi, nó hỏi bạn một câu. Bạn đồng ý thì nó làm tiếp và sửa luôn tài liệu đó.
+3. Nó làm theo playbook trên branch như `auto/bug-fix/narrow-boxes`. Commit đầu là commit rỗng, ghi nguyên văn yêu cầu của bạn. Nhờ vậy, nếu bị ngắt giữa chừng, phiên mới gõ `/next` là biết đang làm gì, không phải đoán.
+4. Một **agent khác**, không viết code đó, chạy thử như người dùng thật rồi kết luận `PASS`, `PASS+NOTES` hoặc `FAIL`. Nó chỉ được đưa yêu cầu của bạn, không được đưa kết luận của agent đã làm, để không bị dẫn dắt. Kết quả khác với lời bạn yêu cầu là `FAIL`, dù agent kia cố ý. Lệnh trình duyệt tự dừng sau 2 phút (`.mcp.json`), vì từng có lượt thử bị treo 30 phút. `FAIL` thì sửa và kiểm tra lại, tối đa 3 vòng.
+5. Agent mở PR kèm bằng chứng và cách quay lại. **Bạn merge.**
 
-**Khi nào nó dừng lại hỏi?** Chỉ hai trường hợp: việc mà revert không cứu được (xóa dữ liệu, gửi ra ngoài, deploy, quyền, tiền…), hoặc một lựa chọn chỉ bạn mới quyết được.
+**Khi nào nó dừng lại hỏi?** Ngoài câu hỏi ở bước 2, chỉ hai trường hợp: việc mà revert không cứu được (xóa dữ liệu, gửi ra ngoài, deploy, quyền, tiền…), hoặc một lựa chọn chỉ bạn mới quyết được.
 
 **Đừng nhầm:** `/next auto` là lệnh "chạy liên tục tới khi cần bạn", có từ trước. *Làn Auto* là cách làm một việc mà không cần spec.
 

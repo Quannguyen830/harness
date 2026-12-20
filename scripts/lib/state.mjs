@@ -1,5 +1,5 @@
 // Project state for /next (spec §4.2): one branch + one PR per piece of work, several open at once.
-// Full lane: `feature/<NNN-slug>` with grill and spec. Auto lane: `auto/<slug>` without them (spec §4.11).
+// Full lane: `feature/<NNN-slug>` with grill and spec. Auto lane: `auto/<playbook>/<slug>` without them (spec §4.11).
 // `decide` and `featureStep` are pure; `collectFacts` reads git and GitHub.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -44,7 +44,7 @@ const WORK = ['feedback', 'auto', 'execute', 'pr', 'wireframe', 'spec'];
 const NEEDS_QUAN = ['question', 'grill', 'gate-a', 'gate-b']; // gate-b also covers a checked Auto PR
 const RANK = [...WORK, ...NEEDS_QUAN];
 
-/** An `auto/` branch has no docs to read: its PR is its whole state. */
+/** An `auto/` branch has no docs to read: its name, its first commit and its PR are its whole state. */
 function autoStep({ branch, pr }) {
   if (!pr) return { step: 'auto', reason: `${branch} has no PR yet: finish the work, have it checked and open the PR.` };
   if (pr.conflicting) return { step: 'auto', reason: `PR #${pr.number} conflicts with master: rebase, check again and push before Quan merges.` };
@@ -92,7 +92,7 @@ export function decide(facts) {
   }
   const cleanup = facts.staleBranch ? `You are on ${facts.staleBranch}, which is already merged or closed: run "git checkout master" and "git pull" first.` : undefined;
   const withCleanup = (r) => (cleanup ? { ...r, cleanup } : r);
-  if (facts.idea) return withCleanup({ step: 'route', reason: 'New request: pick the Auto or the Full lane.', idea: facts.idea });
+  if (facts.idea) return withCleanup({ step: 'route', reason: 'New request: pick its row in the table.', idea: facts.idea });
 
   if (facts.ghError) {
     return withCleanup({ step: 'blocked', kind: 'blocked', reason: `GitHub could not be read (${facts.ghError}). PR state is unknown, so no step is safe: check "gh auth status" and the network, then rerun /next.` });
@@ -100,7 +100,7 @@ export function decide(facts) {
   if ((facts.otherDocs ?? []).some((d) => QUESTION_RE.test(d))) {
     return withCleanup({ step: 'question', reason: 'A > QUESTION block in docs/product.md or docs/decisions.md is waiting for Quan.' });
   }
-  const steps = (facts.features ?? []).map((f, i) => ({ ...featureStep(f), feature: f.dir, branch: f.branch, pr: f.pr ?? undefined, order: i }));
+  const steps = (facts.features ?? []).map((f, i) => ({ ...featureStep(f), feature: f.dir, branch: f.branch, playbook: f.playbook, request: f.request, pr: f.pr ?? undefined, order: i }));
   if (!steps.length) return withCleanup({ step: 'idle', reason: 'Nothing is open. Start with /next <request>.' });
 
   steps.sort((a, b) => RANK.indexOf(a.step) - RANK.indexOf(b.step) || a.order - b.order);
@@ -186,6 +186,14 @@ function readFromBranch(root, branch, rel, current) {
   return null;
 }
 
+/** How an `auto/<playbook>/<slug>` branch was started: the playbook from its name, Quan's request from its first commit. */
+function autoStart(root, branch) {
+  const [playbook, slug] = branch.slice(AUTO_BRANCH.length).split('/');
+  const bases = ['origin/master', 'master'].filter((b) => tryGit(root, ['rev-parse', '--verify', '-q', b]) !== null);
+  const log = [branch, `origin/${branch}`].map((ref) => tryGit(root, ['log', '--reverse', '--format=%B', ref, '--not', ...bases])).find((t) => t !== null);
+  return { playbook: slug ? playbook : undefined, request: log?.match(/^Request: (.+)$/m)?.[1] };
+}
+
 export function collectFacts(root, { idea = null, github = collectGitHub, fetch = true } = {}) {
   const facts = { harnessProject: fs.existsSync(path.join(root, 'harness.json')), idea, features: [], otherDocs: [], ghError: null, staleBranch: null };
   if (fetch && tryGit(root, ['remote'])) {
@@ -203,7 +211,7 @@ export function collectFacts(root, { idea = null, github = collectGitHub, fetch 
   for (const branch of [...branches].sort()) {
     if (closed.has(branch) && !openPr.has(branch)) continue;
     if (branch.startsWith(AUTO_BRANCH)) {
-      facts.features.push({ dir: branch.slice(AUTO_BRANCH.length), branch, grill: null, spec: null, pr: openPr.get(branch) ?? null });
+      facts.features.push({ dir: branch.slice(AUTO_BRANCH.length), branch, grill: null, spec: null, pr: openPr.get(branch) ?? null, ...autoStart(root, branch) });
       continue;
     }
     const dir = branch.slice(FEATURE_BRANCH.length);
