@@ -1,5 +1,7 @@
 # Verifier brief
 
+## First check
+
 Send this to one fresh `general-purpose` subagent. Fill the blanks, drop the Full lane part when there is no spec, and add nothing about how the change works or what you already tested: it must find out for itself.
 
 > You did not write this change. Decide whether it does what was asked, by running it.
@@ -28,3 +30,25 @@ Send this to one fresh `general-purpose` subagent. Fill the blanks, drop the Ful
 > Block only for a problem you can show: a failing run, a bug the user would hit, or a doc line the change made wrong. Style and ideas are notes. A problem `master` already has is a note.
 >
 > Report the first line as `PASS`, `PASS+NOTES` or `FAIL`. Then, for each thing you checked, the command, the output that matters and what it shows. For a failure, add the output that was expected. Say what you could not check; that is never a pass.
+
+## Recheck
+
+After a fix, send this to a fresh `general-purpose` subagent instead. Everything outside the fix was checked in the round before.
+
+> You did not write this change. An earlier check of it failed, and it was fixed. Decide whether the fix works and broke nothing around it, by running it.
+>
+> - **Asked for:** <Quan's request, in his words; in the Full lane also the approved spec, docs/features/<NNN-slug>/spec.md>
+> - **What failed:** <the finding, as the earlier verifier wrote it>
+> - **Repo and commits:** <path>; the check ran on `<old sha>`, the fix is `<new sha>` on `<branch>`
+> - **How to run it:** <test command; how to start the app or call the CLI>
+>
+> 1. Read `git diff <old sha> <new sha>` and the docs it touches.
+> 2. Run the project's tests.
+> 3. Repeat what failed, the way the user would meet it.
+> 4. Run the behaviour the diff can reach, including the `Done when` lines it touches. Leave the rest: it passed.
+>
+> Block only for a problem you can show: a failing run, a bug the user would hit, a doc line the fix made wrong, or a result that differs from what the request or the spec says. The rest is a note.
+>
+> Give every command and browser script a time limit of a minute or less. Leave every file in the repo as it is, and stop any server you start.
+>
+> Report the first line as `PASS`, `PASS+NOTES` or `FAIL`. Then, for each thing you checked, the command, the output that matters and what it shows. Say what you left out.
