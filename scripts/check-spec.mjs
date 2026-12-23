@@ -6,7 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseStatus, parseTasks, WIREFRAMES_RE } from './lib/state.mjs';
 
-const REQUIRED_SECTIONS = ['Problem', 'Scope', 'User stories', 'Acceptance criteria', 'Test seams', 'Decisions', 'Tasks'];
+const SECTIONS = ['Problem', 'Decisions', 'Done when', 'Out of scope'];
+const MAX_WORDS = 250; // half a page, without the header, comments and UI section
 
 export const SCREEN_KINDS = ['new', 'layout', 'style'];
 const NEEDS_WIREFRAME = ['new', 'layout'];
@@ -81,37 +82,27 @@ function checkUi(text, tasks, dir) {
 
 export function checkSpec(text, { dir } = {}) {
   const problems = [];
-  for (const s of REQUIRED_SECTIONS) {
-    if (!new RegExp(`^## ${s}\\s*$`, 'm').test(text)) problems.push(`missing section "## ${s}"`);
+  const visible = text.replace(/<!--[\s\S]*?-->/g, '');
+  const sections = new Map(visible.split(/^## /m).slice(1).map((s) => { const i = s.indexOf('\n'); return [s.slice(0, i).trim(), s.slice(i + 1).trim()]; }));
+  for (const s of SECTIONS) {
+    if (!sections.has(s)) problems.push(`missing section "## ${s}"`);
+    else if (!sections.get(s)) problems.push(`section "## ${s}" is empty`);
   }
+  for (const s of sections.keys()) if (![...SECTIONS, 'UI'].includes(s)) problems.push(`section "## ${s}" does not belong in the spec; it has only ${SECTIONS.join(', ')} and, with screens, UI`);
+  const words = SECTIONS.flatMap((s) => sections.get(s)?.split(/\s+/).filter(Boolean) ?? []).length;
+  if (words > MAX_WORDS) problems.push(`${words} words; half a page is at most ${MAX_WORDS}`);
+  if (/\n/.test(sections.get('Problem') ?? '')) problems.push('"## Problem" must be one sentence on one line');
   if (!parseStatus(text)) problems.push('missing "> Status:" line');
-  if (/<(title|trigger|system|response|seam|screen)>/.test(text)) problems.push('template placeholders left in (e.g. <title>)');
+  if (/<(title|problem|choice|reason|result|screen|test or command)>/.test(visible)) problems.push('template placeholders left in (e.g. <result>)');
 
-  const criteria = [...text.matchAll(/^- (A\d+)\b/gm)].map((m) => m[1]);
-  if (!criteria.length) problems.push('no acceptance criteria (lines starting "- A1")');
-  const dupA = criteria.filter((a, i) => criteria.indexOf(a) !== i);
-  if (dupA.length) problems.push(`duplicate acceptance ids: ${[...new Set(dupA)].join(', ')}`);
-
-  const tasks = parseTasks(text);
-  if (!tasks.length) problems.push('no tasks (lines like "- [ ] T1: ...")');
+  const tasks = parseTasks(sections.get('Done when') ?? '');
+  if (!tasks.length) problems.push('no "Done when" lines (like "- [ ] T1: <result> → `<test or command>`")');
   const ids = new Set(tasks.map((t) => t.id));
   if (ids.size !== tasks.length) problems.push('duplicate task ids');
-
-  const covered = new Set();
-  for (const line of text.split(/\r?\n/)) {
-    const m = line.match(/^- \[[ xX]\] (T\d+):.*\(covers:\s*([^)]*)\)/);
-    if (!m) continue;
-    const cov = m[2].split(/[,\s]+/).filter(Boolean);
-    for (const a of cov) {
-      if (!criteria.includes(a)) problems.push(`${m[1]} covers unknown ${a}`);
-      covered.add(a);
-    }
-  }
   for (const t of tasks) {
-    if (!text.match(new RegExp(`^- \\[[ xX]\\] ${t.id}:.*\\(covers:`, 'm'))) problems.push(`${t.id} covers no acceptance item`);
+    if (!/→\s*\S/.test(t.title)) problems.push(`${t.id} names no check (add "→ <test or command>")`);
     for (const d of t.after) if (!ids.has(d)) problems.push(`${t.id} depends on unknown ${d}`);
   }
-  for (const a of criteria) if (!covered.has(a)) problems.push(`${a} is covered by no task`);
 
   // dependency cycles
   const deps = Object.fromEntries(tasks.map((t) => [t.id, t.after]));
@@ -126,10 +117,6 @@ export function checkSpec(text, { dir } = {}) {
   for (const t of tasks) visit(t.id, []);
 
   problems.push(...checkUi(text, tasks, dir));
-
-  if (tasks.length && !/product\.md/i.test(text.split(/^## Tasks\s*$/m)[1] ?? '')) {
-    problems.push('no task mentions docs/product.md (the last task should update it)');
-  }
   return problems;
 }
 

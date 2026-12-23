@@ -35,7 +35,7 @@ The harness does **not** invent new agent machinery. It **curates** existing ski
 ### 3.1 Three layers
 
 ```
-Layer 1: UPSTREAM        mattpocock-skills, superpowers, Spec Kit, EARS, Anthropic's official plugins, ...
+Layer 1: UPSTREAM        mattpocock-skills, superpowers, Spec Kit, Anthropic's official plugins, ...
             │  Quan picks pieces; they are copied in and recorded in SOURCES.md
             ▼
 Layer 2: HARNESS         this repo — the ONLY Claude Code plugin Quan installs
@@ -84,7 +84,7 @@ Which gear uses which components:
 | `/next` | command `next`, scripts `next-state`, `init-project` |
 | Auto | skill `auto` (five playbooks and a verifier brief, from pstack); skill `tdd` |
 | G1 Grill | skill `grill` (from `grilling`) + template `grill.md` |
-| G2 Spec | skill `spec` + template `spec.md` (Spec Kit + EARS) + script `check-spec` |
+| G2 Spec | skill `spec` + template `spec.md` (half a page) + script `check-spec` |
 | G2.5 Wireframe | skill `wireframe` + script `screenshot` + template `design.md`; skill `frontend-design` for the style tiles |
 | G3 Execute | skill `execute` + skill `tdd` + hook `verify`; for UI tasks script `screenshot`, MCP server `playwright` |
 | G4 PR | skill `pr` + skill `code-review` (self-review against the spec) + template `pr.md`; script `screenshot` for UI |
@@ -103,7 +103,7 @@ Rules that follow:
 
 ### 4.1 The big picture
 
-Work takes one of two lanes. **Auto** (§4.11) is the default and goes straight to a checked PR. **Full**, described in §4.1 to §4.10, is for big work whose goal is still unclear.
+Work takes one of two lanes. **Auto** (§4.11) is the default and goes straight to a checked PR. **Full**, described in §4.1 to §4.10, is for a change with something Quan has to settle before the code.
 
 In the Full lane the unit of work is a **feature**: one branch, one PR, docs and code together.
 
@@ -135,7 +135,7 @@ Quan never has to remember which gear comes next. `/next` is the dispatcher gear
 
 | Command | What happens | Use it when |
 |---|---|---|
-| **`/next <request>`** | Makes one choice (§4.11), says which and why, and starts: one of five Auto playbooks, or a new feature with G1 Grill. Saying "full" forces the Full lane. Always allowed, even while other work is open | You want something new |
+| **`/next <request>`** | Chooses the playbook and the lane (§4.11), says which and why, and starts: the Auto playbook, or a new feature with G1 Grill. Saying "full" forces the Full lane. Always allowed, even while other work is open | You want something new |
 | **`/next`** | Runs **one** step, then stops and says what comes next | You want to watch each step |
 | **`/next auto`** | Keeps running steps until something needs Quan: a gate, a question, or a stop condition. Never merges, never skips a gate | You want to hand over and come back later |
 
@@ -168,7 +168,7 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 | Auto | `/next <request>` in the Auto lane, or an unfinished `auto/` branch | The request, `docs/product.md`, the code | One PR from `auto/<playbook>/<slug>` with a verifier's `PASS`; or an answer or prototype in chat | PR open → Quan merges, or a stop in §4.11 |
 | Triage | Quan asks to add, see, answer, change or drop a ticket | The request, the code, existing issues | One GitHub issue per change: agent brief, one type and one state label | Issue created, or a question for Quan |
 | G1 Grill | `/next <request>` in the Full lane, or an open feature's grill is unfinished | Idea (free text), `docs/product.md`, `docs/decisions.md` | Branch `feature/<NNN-slug>` with `grill.md`: rounds, decisions, open questions | Quan says the idea is clear enough → `Status: done` |
-| G2 Spec | Grill done, no spec | `grill.md`, `docs/product.md`, the codebase | `spec.md` (problem, scope, non-goals, EARS acceptance criteria, test seams, decisions, task list) committed on the branch; a **draft PR** to `master` | Spec passes `check-spec`, draft PR opened → Gate A |
+| G2 Spec | Grill done, no spec | `grill.md`, `docs/product.md`, the codebase | `spec.md`, at most half a page (problem, decisions and the ways not taken, done when, out of scope; plus UI with screens) committed on the branch; a **draft PR** to `master` | Spec passes `check-spec`, draft PR opened → Gate A |
 | G2.5 Wireframe | Spec has `> Wireframes: pending`, draft PR open | The spec's UI section, `docs/design.md`, the running app (for screens that exist) | Per new/layout screen: `wireframes/<screen>.html` + mobile and desktop PNGs, shown in the spec with numbered notes; three style tiles while no visual direction is chosen; `docs/design.md` lists the screens; `> Wireframes: done` | Every such screen drawn, check-spec passes → Gate A |
 | G3 Execute | Spec approved, a task is ready | One task + spec | One commit `feat(Tn): ...` on the feature branch with code, tests, synced docs and the task's checkbox ticked; verify passes | Task done and verified, or a stop condition hits |
 | G4 PR | All tasks checked, PR still draft | The feature branch, the spec | Self-review with `code-review` (standards + spec) and fixes; PR body filled from `pr.md`; PR marked ready for review | PR ready → Gate B |
@@ -191,20 +191,20 @@ docs/
   features/
     001-streaks/
       grill.md
-      spec.md              # scope, acceptance, test seams, task list, fit score
+      spec.md              # half a page: problem, decisions, done when (= the tasks), out of scope; fit score
       wireframes/          # <screen>.html + PNGs (G2.5), only for features with a UI
       screenshots/         # the built screens (G4), only for features with a UI
 ```
 
-- Feature specs are **history**; `product.md` is **the present**. The last task of every feature updates `product.md`.
+- Feature specs are **history**; `product.md` is **the present**. A task that changes behaviour updates `product.md` in the same commit.
 - Decisions that outlive a feature go into `decisions.md`; feature-local decisions stay in that feature's `spec.md`.
 - **Everything reaches `master` through the feature PR** — grill, spec, code, docs, fit score together. No docs are committed straight to `master`.
-- **Spec first:** when a comment changes *what* the feature should do (a criterion, the scope, a decision), G5 edits the spec first and then the code, in the same PR. When it only changes *how* (code within the spec), the spec stays as it is.
+- **Spec first:** when a comment changes *what* the feature should do (a `Done when` line, the scope, a decision), G5 edits the spec first and then the code, in the same PR. When it only changes *how* (code within the spec), the spec stays as it is.
 - Automatic semantic doc/code checks are out of scope for now.
 
 ### 4.6 Tasks and their state
 
-- Tasks live in the feature's `spec.md` as checkboxes: `- [ ] T3: <title> (covers: A2, A5) (after: T1)`.
+- The `Done when` lines of the feature's `spec.md` are its tasks: ``- [ ] T3: <result> → `<test or command>` (after: T1)``.
 - G3 ticks the task (`- [x]`) in the same commit as its code, so **a task is done when its commit is on the feature branch**, and the feature is done when its PR is merged.
 - Tasks run in order of their dependencies; `/next auto` runs them one after another without waiting for Quan.
 - A feature is closed when its PR is merged; the fit score is in its spec.
@@ -216,7 +216,7 @@ In the Full lane, the agent must stop and ask when (the Auto lane has its own, s
 - a requirement is ambiguous or missing from the spec;
 - a change would touch files outside the task's scope;
 - a change would contradict a recorded decision;
-- tests cannot pass without changing an acceptance criterion;
+- tests cannot pass without changing a `Done when` line;
 - verification (the Stop hook, §7) fails three times in a row on the same task.
 
 **How to ask:**
@@ -244,7 +244,7 @@ In the Full lane, the agent must stop and ask when (the Auto lane has its own, s
 
 ### 4.10 Features with a UI
 
-Quan sees and approves every screen before code builds it. The unit is the **screen**, not the task:
+In the Full lane, Quan sees and approves every screen before code builds it; a screen alone doesn't put work in the Full lane (D37). The unit is the **screen**, not the task:
 
 - **Screens have project-wide names** (`habit-list`), listed in `docs/design.md` with a link to their latest wireframe. Specs, wireframes, tasks (`(screens: habit-list)`) and screenshots use the same name, so a later feature changing a screen reuses it.
 - **G2 classifies each screen** in the spec's `## UI` section by what changes for the user:
@@ -261,18 +261,18 @@ Quan sees and approves every screen before code builds it. The unit is the **scr
 
 ### 4.11 The Auto lane
 
-For work that doesn't need Quan's choices first. A measured example: the `--chars` flag took the Full lane 7 min 56 s and plain Claude Code about 1 min, for the same behaviour.
+For work with nothing Quan has to settle first. A measured example: the `--chars` flag took the Full lane 7 min 56 s and plain Claude Code about 1 min, for the same behaviour.
 
 | | Auto (default) | Full |
 |---|---|---|
-| When | The goal is clear, **or** the change is small and a revert undoes it | It asks for a new screen; adds sign-in, payments or a new place for people's data; is big **and** its goal is unclear; or Quan says "full" |
+| When | None of the Full criteria fits | At least one fits: stored **data** changes shape; an **API** for other systems is added or breaks; there are two or more ways and the wrong one is **costly** to undo; it is **unclear when it is done**. Or Quan says "full" |
 | Branch | `auto/<playbook>/<slug>` | `feature/<NNN-slug>` |
 | Written down | Code, tests, `product.md`, PR body | Also grill log, spec, wireframes |
 | Quan's stops | Merge | Gate A, Gate B |
 
-1. **Choose once.** `/next` has one table: five rows lead to a playbook (`feature`, `bug-fix`, `refactoring`, `investigation`, `prototype`), one to the Full lane. The agent names the row in one line and starts.
+1. **Choose once, in two steps.** First the kind of work: `feature`, `bug-fix`, `refactoring`, `investigation` or `prototype`. Then, for the three that change code, the lane: the agent notes which Full criteria fit (`commands/next.md` says when each does and doesn't), and `scripts/lane.mjs` turns them into the lane and a line for the branch's first commit, such as `Lane: full (data, unclear-done)`. It says so in one line and starts.
 2. **Check it against what is decided.** A request that breaks a decision, or a rule in `product.md`, without showing that Quan knows gets one question before any code. With Quan's yes it stays in Auto and the doc changes in the same PR.
-3. **Follow the playbook.** The branch name holds the playbook and its empty first commit holds Quan's request, so `/next` can resume it in any session without choosing again. `investigation` and `prototype` end in chat, with no branch or PR.
+3. **Follow the playbook.** The branch name holds the playbook and its empty first commit holds Quan's request and the `Lane:` line, so `/next` can resume it in any session without choosing again. `investigation` and `prototype` end in chat, with no branch or PR.
 4. **Have it checked.** One fresh subagent that didn't write the code runs the change as a user would and answers `PASS`, `PASS+NOTES` or `FAIL`. It gets the request, not the builder's conclusions. A result that differs from the request's words is a `FAIL`, even a deliberate one. Playwright calls stop after 2 minutes (`.mcp.json`), because one trial hung for 30. The verdict covers one commit; code changed later needs a new one.
 5. **Open the PR** with the goal, what changed, the verifier's evidence and how to undo it. Quan merges.
 
@@ -324,8 +324,7 @@ No gear exists without a contract. Where each borrowed component came from is re
 |---|---|---|
 | mattpocock-skills 1.3.1 (MIT) | `grilling` (G1); `tdd`; PR template structure | In v0.2 |
 | mattpocock-skills 1.3.1 (MIT) | `code-review` (G4 self-review), `writing-for-agents` (editing the harness itself) | **v0.3** |
-| GitHub Spec Kit (MIT) | Spec template structure | In v0.2 |
-| EARS requirement syntax | Acceptance criteria format | In v0.2 |
+| GitHub Spec Kit (MIT) | One spec template per feature; its structure was replaced by the half-page spec (D37) | In v0.2, cut in v0.5 |
 | Superpowers 7.0.2 (MIT) | Only the "evidence before claims" rule from `verification-before-completion` (G3). Not its TDD | In v0.2 |
 | Anthropic official plugins (Apache-2.0) | `frontend-design` skill | **v0.3** |
 | Microsoft Playwright MCP (Apache-2.0) | Playwright MCP server (declared in `.mcp.json`, not copied) | **v0.3** |
@@ -530,6 +529,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D33 | **Two lanes.** Auto is the default for work with a clear goal, or small enough to undo with a revert: no grill, spec or Gate A; a pstack playbook, then a check by an agent that didn't write the code; Quan merges. Full keeps G1 to G5 for big work with an unclear goal. Why: small work paid for the whole workflow with no better result (§4.11). Playbooks are adapted from pstack instead of written here. `bug-fix` and `prototype` return as playbooks, not as the skills D30 removed. Later, each with Quan's yes: the agent merges Auto work itself; `interrogate` for risky changes. | 2026-12-19 |
 | D34 | **One choice per request, kept on the branch.** `/next` picks the playbook and the lane from one table instead of a lane first and a playbook later. An `auto/<playbook>/<slug>` branch carries the request in its first commit, because a resumed branch had to guess both. Two limits on Auto, after a routing trial sent a React rewrite (against "zero dependencies") and a page storing text (against "text is never stored") straight to code: a request that breaks a recorded rule gets one question first, and a new screen takes the Full lane for its wireframe. So do sign-in, payments and new places for people's data: a later trial sent Google sign-in to Auto. | 2026-12-20 |
 | D35 | **A backlog on GitHub Issues, from Matt's `triage`** (§4.12); replaces D22's wait for the dogfood. Four type labels that name the playbook or the Full lane, two states. `/next` takes the oldest ready ticket when no open work is left, and pauses at 3 PRs waiting for Quan. Only issues and comments written by Quan are read. | 2026-12-20 |
+| D37 | **The lane follows four criteria, and the spec is half a page.** Quan's idea, after "big and unclear" sent the same request to different places and overlapped with the `prototype` row. Any one of data, API, costly choice or unclear "done" means Full; the first commit names which. A new screen, sign-in and payments no longer mean Full by themselves (replaces that part of D34). Two readings are fixed: a new optional CLI flag is not an API change, and a detail with a sensible default is not a costly choice. The spec keeps what Quan decides on at Gate A (problem, decisions and the ways not taken, done when, out of scope; UI with screens) and drops user stories, EARS criteria and test seams; its `Done when` lines are the tasks. D36 is the verifier in harness#33, not merged. Next, separately: Full builds with the Auto playbooks instead of its own steps. | 2026-12-23 |
 
 Still open:
 

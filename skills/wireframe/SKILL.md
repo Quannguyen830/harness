@@ -9,7 +9,7 @@ The spec is on the draft PR with `> Wireframes: pending`. Draw one wireframe per
 
 ## 1. Load the context
 
-You are on `feature/<NNN-slug>`, pulled. Read the whole spec (the UI section, the criteria and tasks that name each screen), `docs/design.md` if it exists, and `docs/product.md`. Read [example.html](example.html): it is the fidelity and style every wireframe matches.
+You are on `feature/<NNN-slug>`, pulled. Read the whole spec (the UI section, the decisions, the `Done when` lines that name each screen), `docs/design.md` if it exists, and `docs/product.md`. Read [example.html](example.html): it is the fidelity and style every wireframe matches.
 
 ## 2. Draw each screen
 

@@ -15,7 +15,7 @@ All tasks of the feature are ticked and committed on `feature/<NNN-slug>`. Make 
 
 Call the Skill tool with `harness:code-review`, fixed point `master`, spec `docs/features/<NNN-slug>/spec.md`. It reports two axes: **Standards** and **Spec**.
 
-- Fix every hard violation and every Spec finding (missing or wrong criterion, scope creep) inside the feature's scope, test-first where behaviour changes. One commit: `fix(<NNN>): self-review`.
+- Fix every hard violation and every Spec finding (a `Done when` line not met, a decision not followed, scope creep) inside the feature's scope, test-first where behaviour changes. One commit: `fix(<NNN>): self-review`.
 - Judgement-call smells: fix them if cheap; otherwise list them in the PR body under "Known judgement calls".
 - A finding that would change the spec or another feature: stop and ask.
 
@@ -32,8 +32,8 @@ For every screen in the spec's UI section, start the app and capture each state 
 Fill `${CLAUDE_PLUGIN_ROOT}/templates/pr.md`:
 
 - **Ticket:** if the grill's `Idea:` starts with a ticket (`#12`), start the body with `Closes #12`; without it the merge leaves the ticket open.
-- **Tasks:** each task with its commit and the criteria it covers.
-- **Covers:** every acceptance criterion with how it's met and the test that shows it.
+- **Done when:** each line of the spec with its commit and the result of its check.
+- **Choices:** the small choices the builder made that the spec left open, from the commit bodies.
 - **Summary:** the smallest view that makes the change clear (file tree, call tree, diff sketch or pseudocode).
 - **Evidence:** fresh verify output (result lines) and a before/after for behaviour.
 - **UI** (only with a UI section): per screen, one wireframe (or before) row, then one actual row per state, mobile and desktop. Replace the `## Wireframes` section G2.5 put in the draft body with this one. Image links must be absolute and pinned to the commit, so they render in the PR: `https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`.

@@ -1,5 +1,5 @@
 # Gear: spec
-- Purpose: Turn the grill log into a testable, consistent feature spec with a task list, and open the feature's draft PR.
+- Purpose: Turn the grill log into a half-page spec Quan can approve in a minute, whose `Done when` lines are the tasks, and open the feature's draft PR.
 - Triggered when: An open feature's grill.md is Status: done and it has no spec.md, or no draft PR yet.
 - Input: grill.md, docs/product.md, docs/decisions.md, the codebase.
 - Output: spec.md (Status: draft) that passes check-spec, committed on the feature branch; a draft PR to master.

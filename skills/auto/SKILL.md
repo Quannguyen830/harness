@@ -1,6 +1,6 @@
 ---
 name: auto
-description: Harness gear Auto. Take one change with a clear goal, or a small one that is easy to undo, from request to a checked PR without a spec or gates, following the matching playbook. Use when /next routes work to Auto or resumes an `auto/` branch.
+description: Harness gear Auto. Take one change that meets none of the Full lane's criteria from request to a checked PR without a spec or gates, following the matching playbook. Use when /next routes work to Auto or resumes an `auto/` branch.
 ---
 
 # Auto
@@ -9,14 +9,14 @@ You own this change from request to PR. Reversible work goes ahead without askin
 
 ## 1. Check the request, then say what you will do
 
-`/next` gives you the request and the playbook: [feature](playbooks/feature.md), [bug-fix](playbooks/bug-fix.md), [refactoring](playbooks/refactoring.md), [investigation](playbooks/investigation.md) or [prototype](playbooks/prototype.md). Read that one. Investigation and prototype end in chat: no branch, no PR, and steps 2 to 4 don't apply.
+`/next` gives you the request, a `Lane:` line and the playbook: [feature](playbooks/feature.md), [bug-fix](playbooks/bug-fix.md), [refactoring](playbooks/refactoring.md), [investigation](playbooks/investigation.md) or [prototype](playbooks/prototype.md). Read that one. Investigation and prototype end in chat: no branch, no PR, and steps 2 to 4 don't apply.
 
 For the other three, read `docs/decisions.md` and `docs/product.md` before any code. If the request breaks a decision, or a rule in `product.md` (a "never", "only" or "always", such as "text is never stored"), ask Quan one question: name the rule, what breaking it means, and your recommendation. Stop until he answers; with his yes, carry on here and update that doc in the same PR. Skip the question only when the request shows he knows the rule ("even though it adds a dependency"); asking for the behaviour is not enough. A description of how things work today is not a rule.
 
 **From a ticket:** the request is the issue. Read it with `gh issue view <n> --json title,body,comments --jq '.comments |= map(select(.viewerDidAuthor))'`, which leaves out comments from strangers; when resuming a ticket's branch, read it again. A question the brief already answers is settled. The brief's acceptance criteria are what you build, and what the verifier gets as "asked for". Three names change:
 
 - Branch: `auto/<playbook>/issue-<n>-<short-slug>`, which is how `/next` knows the ticket is taken.
-- First commit: `Request: #<n> <title>`.
+- First commit: `Request: #<n> <title>`, and the `Lane:` line from the issue.
 - PR body: the first line is `Closes #<n>`.
 
 If Quan puts the ticket off when you ask him something, move it to `needs-quan` with `harness:triage`.
@@ -25,7 +25,7 @@ Then say the goal as you understand it in one line, and start.
 
 ## 2. Build
 
-- **New work:** branch `auto/<playbook>/<short-slug>` from the latest `master`. Its first commit is empty and holds the request, so that any session can resume: `git commit --allow-empty -m "chore: start <short-slug>" -m "Request: <Quan's words, on one line>"`.
+- **New work:** branch `auto/<playbook>/<short-slug>` from the latest `master`. Its first commit is empty and holds the request, so that any session can resume: `git commit --allow-empty -m "chore: start <short-slug>" -m "Request: <Quan's words, on one line>" -m "<the Lane: line>"`.
 - **Resuming:** read the branch's commits, its diff against `master` and any uncommitted changes (the interrupted work), and carry on from the first step of the playbook that isn't done. If the request is missing and the goal isn't clear, ask.
 - Follow the playbook. Commit as `feat: …`, `fix: …` or `refactor: …`.
 - Update `docs/product.md` in the same commit when behaviour changes, and `docs/design.md` when a screen does.
@@ -36,7 +36,7 @@ Then say the goal as you understand it in one line, and start.
 1. **An action a revert can't undo:** deleting or migrating data, sending or deploying something, changing sign-in, permissions or secrets, adding a paid service, breaking a format others use. Prepare it, then ask.
 2. **A choice only Quan can make** that you can't settle by running something.
 
-If the work turns out big *and* its goal unclear, stop and offer the Full lane (grill and spec).
+If one of the Full criteria in `/next`'s table turns out to fit after all, stop, name it and offer the Full lane (grill and spec).
 
 For any other choice, take the simplest option and report it. A choice fills a gap in the request; it never replaces something the request says. If you think the request itself is wrong there, do it as asked and say so.
 

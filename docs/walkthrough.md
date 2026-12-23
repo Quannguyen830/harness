@@ -12,7 +12,7 @@ Nên đọc theo thứ tự sau, mỗi phần khoảng 10–20 phút:
 5. **Mục 5:** trên máy bây giờ có gì (sau v0.4).
 6. **Mục 6:** feature có giao diện: wireframe trước khi code (v0.5, đang làm).
 7. **Mục 7:** những gì đã cắt bớt ở v0.5 và vì sao.
-8. **Mục 8:** làn Auto: việc nhỏ hoặc đã rõ goal thì đi thẳng tới PR (v0.5).
+8. **Mục 8:** hai làn: khi nào Auto, khi nào Full, và spec nửa trang (v0.5).
 9. **Mục 9:** backlog: ghi việc để làm sau, `/next` tự lấy (v0.5).
 
 ---
@@ -26,7 +26,7 @@ Nên đọc theo thứ tự sau, mỗi phần khoảng 10–20 phút:
 
 Harness sửa cả ba bằng **một quy trình cố định** và **một bộ cài duy nhất**.
 
-**Có hai làn.** Làn **Auto** (mặc định, mục 8) dành cho việc đã rõ goal hoặc nhỏ và dễ quay lại. Làn **Full**, mô tả ngay dưới đây, dành cho việc lớn mà goal chưa rõ.
+**Có hai làn.** Làn **Auto** (mặc định, mục 8) dành cho việc không có gì bạn phải chốt trước. Làn **Full**, mô tả ngay dưới đây, dành cho việc có điều phải chốt với bạn trước khi code.
 
 **Làn Full: 5 bước, gọi là gear, và 2 cổng duyệt, gọi là gate.**
 
@@ -37,7 +37,7 @@ G1 Grill → G2 Spec → (G2.5 Wireframe, chỉ khi có màn hình) → ⛔ Gate
 | Bước | Ai làm | Làm gì | Để lại gì |
 |---|---|---|---|
 | G1 Grill | Agent hỏi, bạn trả lời | Phỏng vấn bạn cho đến khi rõ feature | `grill.md` |
-| G2 Spec | Agent | Viết spec: tiêu chí chấp nhận (EARS) và danh sách task, rồi mở **draft PR** | `spec.md`, draft PR |
+| G2 Spec | Agent | Viết spec nửa trang: vấn đề, quyết định, thế nào là xong, ngoài phạm vi (mục 8), rồi mở **draft PR** | `spec.md`, draft PR |
 | G2.5 Wireframe | Agent | Chỉ khi spec có màn hình mới hoặc đổi bố cục: vẽ wireframe từng màn hình (mục 6) | `wireframes/` |
 | ⛔ Gate A | **Bạn** | Đọc spec (và wireframe), nói "approved" (trong chat hoặc comment trên PR), hoặc yêu cầu sửa | `> Status: approved` |
 | G3 Execute | Agent | Mỗi lần làm một task, test trước, mỗi task một commit | commit `feat(NNN/Tn)` |
@@ -347,22 +347,37 @@ Sau đó thêm lại dòng của nó trong `SOURCES.md` và `gears/README.md`, n
 
 ---
 
-## 8. Làn Auto (v0.5)
+## 8. Hai làn Auto và Full (v0.5)
 
 **Vấn đề.** Trước đây `/next` luôn bắt đầu bằng Grill. Bạn thử thêm cờ `--chars` (một việc nhỏ): harness mất gần 8 phút, Claude Code thuần mất khoảng 1 phút rưỡi, mà code chạy như nhau.
 
-**Chọn làn thế nào?**
+**Hai câu hỏi khác nhau.** *Playbook* là làm việc này thế nào (`feature`, `bug-fix`, `refactoring`). *Làn* là có gì bạn phải chốt trước khi code không. Vì vậy một feature mới có thể đi Auto hoặc Full.
+
+**Chọn làn thế nào?** Chỉ cần khớp **một** trong bốn tiêu chí là đi Full:
+
+| Tiêu chí | Ví dụ đi Full | Không tính |
+|---|---|---|
+| `data`: thêm hoặc đổi cách lưu dữ liệu | Lưu các đoạn text đã đếm | Chỉ đọc dữ liệu đã có |
+| `api`: thêm API cho hệ thống khác gọi, hoặc làm hỏng thứ họ đang dùng | Thêm `POST /count` cho app khác gọi | Thêm một cờ CLI |
+| `costly-choice`: có từ 2 cách và chọn sai thì tốn công sửa lại | Tách server thành nhiều process hay giữ một | Chữ hiển thị, định dạng, giới hạn |
+| `unclear-done`: chưa biết thế nào là xong | "Làm trang đếm hữu ích hơn cho người viết" | Thiếu một chi tiết nhỏ |
+
+Agent phán đoán tiêu chí nào khớp; `scripts/lane.mjs` đổi kết quả đó thành làn và dòng ghi vào commit đầu, ví dụ `Lane: full (data, unclear-done)`. Thấy agent chọn sai thì nhìn dòng đó là biết nó hiểu sai tiêu chí nào.
+
+**Spec nửa trang ở Gate A** có đúng 4 mục, tối đa 250 chữ: Problem (1 câu), Decisions (kèm vì sao không chọn cách kia), Done when (mỗi dòng có test hoặc lệnh), Out of scope. Mỗi dòng Done when cũng là một task, nhờ vậy `/next` biết còn gì phải làm. Feature có màn hình thêm mục UI. `check-spec` báo lỗi nếu dài hơn hoặc thừa mục.
+
+**Khác nhau thế nào?**
 
 | | Auto (mặc định) | Full |
 |---|---|---|
-| Khi nào | Goal đã rõ, **hoặc** thay đổi nhỏ và revert là xong | Có màn hình mới; thêm đăng nhập, thanh toán hay chỗ lưu dữ liệu người dùng; việc lớn **và** goal chưa rõ; hoặc bạn nói "full" |
+| Khi nào | Không khớp tiêu chí nào | Khớp ít nhất một tiêu chí, hoặc bạn nói "full" |
 | Branch | `auto/<playbook>/<slug>` | `feature/<NNN-slug>` |
 | Bạn làm gì | Đọc kết quả, merge | Duyệt spec (Gate A), duyệt PR (Gate B) |
 
 **Các bước của làn Auto:**
-1. `/next` chọn **một lần**, trong một bảng: 5 playbook phỏng theo pstack là `feature`, `bug-fix`, `refactoring`, `investigation` (trả lời câu hỏi), `prototype` (thử ý tưởng), và một dòng cho làn Full. Nó nói lý do trong một dòng rồi làm luôn. `investigation` và `prototype` kết thúc trong chat, không có branch hay PR.
+1. `/next` chọn một trong 5 playbook phỏng theo pstack: `feature`, `bug-fix`, `refactoring`, `investigation` (trả lời câu hỏi), `prototype` (cho bạn xem thử vài kiểu để chọn); rồi chọn làn theo bảng trên. Nó nói lý do trong một dòng rồi làm luôn. `investigation` và `prototype` kết thúc trong chat, không có branch hay PR.
 2. Trước khi code, nó so yêu cầu với `decisions.md` và `product.md`. Nếu trái với điều bạn đã quyết (ví dụ "không dùng thư viện ngoài") mà bạn không nói là muốn đổi, nó hỏi bạn một câu. Bạn đồng ý thì nó làm tiếp và sửa luôn tài liệu đó.
-3. Nó làm theo playbook trên branch như `auto/bug-fix/narrow-boxes`. Commit đầu là commit rỗng, ghi nguyên văn yêu cầu của bạn. Nhờ vậy, nếu bị ngắt giữa chừng, phiên mới gõ `/next` là biết đang làm gì, không phải đoán.
+3. Nó làm theo playbook trên branch như `auto/bug-fix/narrow-boxes`. Commit đầu là commit rỗng, ghi nguyên văn yêu cầu của bạn và lý do chọn làn. Nhờ vậy, nếu bị ngắt giữa chừng, phiên mới gõ `/next` là biết đang làm gì, không phải đoán.
 4. Một **agent khác**, không viết code đó, chạy thử như người dùng thật rồi kết luận `PASS`, `PASS+NOTES` hoặc `FAIL`. Nó chỉ được đưa yêu cầu của bạn, không được đưa kết luận của agent đã làm, để không bị dẫn dắt. Kết quả khác với lời bạn yêu cầu là `FAIL`, dù agent kia cố ý. Lệnh trình duyệt tự dừng sau 2 phút (`.mcp.json`), vì từng có lượt thử bị treo 30 phút. `FAIL` thì sửa và kiểm tra lại, tối đa 3 vòng.
 5. Agent mở PR kèm bằng chứng và cách quay lại. **Bạn merge.**
 

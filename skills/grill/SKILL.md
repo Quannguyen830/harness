@@ -9,7 +9,7 @@ Interview Quan until you both understand the feature, and keep the record in the
 
 ## Start
 
-1. New idea: commit or stash nothing of yours first (the tree must be clean), then run `node "${CLAUDE_PLUGIN_ROOT}/scripts/new-feature.mjs" "<idea>"`. It creates branch `feature/<NNN-slug>` from the latest `master`, writes `docs/features/<NNN-slug>/grill.md`, and prints both. Other open features are untouched.
+1. New idea: commit or stash nothing of yours first (the tree must be clean), then run `node "${CLAUDE_PLUGIN_ROOT}/scripts/new-feature.mjs" "<idea>"`. It creates branch `feature/<NNN-slug>` from the latest `master`, writes `docs/features/<NNN-slug>/grill.md`, and prints both. Other open features are untouched. Commit that file right away and push: `docs(<NNN>): start grill`, with the `Lane:` line `/next` gave you as the body, so that the branch says why it is in the Full lane.
 2. Continuing: you are on the feature's branch; open its `grill.md` and continue from the last round.
 3. Read `docs/product.md` and `docs/decisions.md` first, and `GLOSSARY.md` if it exists. Don't ask what they already answer.
 
