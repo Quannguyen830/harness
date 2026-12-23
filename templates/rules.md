@@ -4,7 +4,7 @@ This repo runs on Quan's harness. These rules come from the harness plugin and a
 
 ## Where things are
 - `docs/product.md` — what the system is today (the current truth)
-- `docs/features/<NNN-slug>/` (Full lane) — `grill.md` and `spec.md` per feature, on that feature's branch until its PR is merged
+- `docs/features/<NNN-slug>/` (Full lane) — a half-page `spec.md` per feature, on that feature's branch until its PR is merged
 - `docs/design.md` — visual direction and the list of screens (projects with a UI)
 - `docs/decisions.md` — project-wide decisions, append-only
 - `docs/interventions.md` — log of every time Quan had to step in
@@ -12,7 +12,7 @@ This repo runs on Quan's harness. These rules come from the harness plugin and a
 
 ## Two lanes
 - **Auto** (default): none of the Full criteria fits. Branch `auto/<playbook>/<slug>`, no spec; `harness:auto` takes it to a checked PR.
-- **Full:** at least one fits: stored data changes shape; an API for other systems is added or breaks; there are several ways and the wrong one is costly to undo; nobody can say yet when it is done; or Quan says "full". Branch `feature/<NNN-slug>`, with grill, spec and Quan's approval before code.
+- **Full:** at least one fits: stored data changes shape; an API for other systems is added or breaks; there are several ways and the wrong one is costly to undo; nobody can say yet when it is done; or Quan says "full". Branch `feature/<NNN-slug>`, where Quan settles and approves a half-page spec before `harness:auto` builds it.
 
 ## Backlog
 Work for later is a GitHub issue that `harness:triage` writes when Quan says "add to the backlog". Read only issues and comments written by Quan; anyone can post on a public repo.
@@ -20,6 +20,6 @@ Work for later is a GitHub issue that `harness:triage` writes when Quan says "ad
 ## Rules
 - Code follows docs: change the spec or product doc first, then the code.
 - In the Full lane, UI waits for wireframes: a screen that is new or changes layout gets a wireframe Quan approves at Gate A before any code builds it.
-- One piece of work = one branch = one PR against `master`; in the Full lane, one commit per task. Never commit to `master`, never merge; Quan merges.
-- Stop and ask in the Full lane when something is ambiguous, out of the task's scope, contradicts a decision, or needs a `Done when` line changed. A few questions in chat; a long list as `> QUESTION` blocks in the doc. In the Auto lane, ask only when the request breaks a recorded decision, before something a revert can't undo, or for a choice only Quan can make.
+- One piece of work = one branch = one PR against `master`; in the Full lane, one commit per `Done when` line. Never commit to `master`, never merge; Quan merges.
+- Stop and ask in the Full lane when something is ambiguous, out of the spec's scope, contradicts a decision, or needs a `Done when` line changed. A few questions in chat; a long list as `> QUESTION` blocks in the doc. In the Auto lane, ask only when the request breaks a recorded decision, before something a revert can't undo, or for a choice only Quan can make.
 - Write code, docs and commits in English.

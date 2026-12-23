@@ -5,5 +5,5 @@
 - Output: <artifact>
 - Gate: <none | Gate A | Gate B>
 - Stop conditions: <list>
-- Components: <comma-separated repo paths, e.g. skills/grill, templates/grill.md>
+- Components: <comma-separated repo paths, e.g. skills/spec, templates/spec.md>
 - Delete when: <the condition under which this gear is no longer needed>

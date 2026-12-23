@@ -21,7 +21,7 @@ A **seam** is the public boundary you test at: the interface where you observe b
 
 **Test only at pre-agreed seams.** In a harness project the spec's "Done when" lines name the check for each result, approved by Quan at Gate A: the seam is the public interface that check goes through. In the Auto lane, take the highest interface that already has tests. You can't test everything, so spend the effort on the critical paths and complex logic instead of every edge case.
 
-When choosing the check for a "Done when" line (G2 Spec), ask: "What's the public interface, and what would this check miss?"
+When choosing the check for a "Done when" line (Spec gear), ask: "What's the public interface, and what would this check miss?"
 
 When the shape of that interface is itself in question, prefer a **deep module**: a small interface hiding a lot of behaviour, with the seam at that interface.
 

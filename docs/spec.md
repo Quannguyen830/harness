@@ -25,7 +25,7 @@ The harness does **not** invent new agent machinery. It **curates** existing ski
 6. **Humans at gates, not everywhere.** Work with a clear goal, or small enough to undo with a revert, has no gate before the code (§4.11). The agent stops and asks when uncertain. A few questions go straight to chat; a long list goes into the doc (§4.7).
 7. **Reliability over speed.** Judged by how often the harness gets things wrong and where it gets stuck (§8).
 8. **Separation.** The harness lives in its own repo. Projects use it, never change it.
-9. **One of each.** Exactly one component per job across the whole machine. If the harness has a grill skill, no other grill skill is installed.
+9. **One of each.** Exactly one component per job across the whole machine. If the harness has a skill for asking Quan, no other one is installed.
 10. **Code follows docs.** Docs change first; code is derived from them. Docs and code of a feature travel together on one branch.
 11. **The harness is the whole package.** Every skill, command, hook, agent and MCP server Quan's projects use comes from the harness. Nothing workflow-related is installed on the machine outside it.
 12. **Quan understands every piece.** The harness is only useful if Quan can explain what each step and each file does. Work moves one small step at a time: explain the step, wait for Quan to follow it, then build. Every version updates `docs/walkthrough.md` (a guided tour in Vietnamese) together with the code; a change Quan can't explain back is not done.
@@ -35,7 +35,7 @@ The harness does **not** invent new agent machinery. It **curates** existing ski
 ### 3.1 Three layers
 
 ```
-Layer 1: UPSTREAM        mattpocock-skills, superpowers, Spec Kit, Anthropic's official plugins, ...
+Layer 1: UPSTREAM        mattpocock-skills, pstack, Anthropic's official plugins, ...
             │  Quan picks pieces; they are copied in and recorded in SOURCES.md
             ▼
 Layer 2: HARNESS         this repo — the ONLY Claude Code plugin Quan installs
@@ -72,7 +72,7 @@ The harness has two concepts. A gear is a **step**; a component is a **thing** C
 
 | | Gear | Component |
 |---|---|---|
-| What | One step of the workflow: `/next`, Grill, Spec, Execute, PR, Feedback | One concrete artifact |
+| What | One step of the workflow: `/next`, Spec, Wireframe, Auto, Feedback, Triage | One concrete artifact |
 | Kinds | One kind | **skill**, **command**, **hook**, **agent** (subagent), **template**, **script**, **MCP server** |
 | Defined by | A contract `gears/<name>.md` (§5) | The file itself, plus a `SOURCES.md` line if borrowed |
 | Relation | Assembled from one or more components | May be shared by several gears, or used on its own outside any gear |
@@ -81,21 +81,18 @@ Which gear uses which components:
 
 | Gear | Components |
 |---|---|
-| `/next` | command `next`, scripts `next-state`, `init-project` |
-| Auto | skill `auto` (five playbooks and a verifier brief, from pstack); skill `tdd` |
-| G1 Grill | skill `grill` (from `grilling`) + template `grill.md` |
-| G2 Spec | skill `spec` + template `spec.md` (half a page) + script `check-spec` |
-| G2.5 Wireframe | skill `wireframe` + script `screenshot` + template `design.md`; skill `frontend-design` for the style tiles |
-| G3 Execute | skill `execute` + skill `tdd` + hook `verify`; for UI tasks script `screenshot`, MCP server `playwright` |
-| G4 PR | skill `pr` + skill `code-review` (self-review against the spec) + template `pr.md`; script `screenshot` for UI |
-| G5 Feedback | skill `feedback` + script `pr-feedback`; script `screenshot` to re-render a wireframe |
+| `/next` | command `next`, scripts `next-state`, `lane`, `init-project` |
+| Auto | skill `auto` (five playbooks and a verifier brief, from pstack; `approved-spec.md` for the Full lane); skill `tdd`; hook `verify`; for screens script `screenshot`, MCP server `playwright` |
+| Spec | skill `spec` (asks with Matt's `grilling` method) + template `spec.md` (half a page) + scripts `new-feature`, `check-spec` |
+| Wireframe | skill `wireframe` + script `screenshot` + template `design.md`; skill `frontend-design` for the style tiles |
+| Feedback | skill `feedback` + script `pr-feedback`; script `screenshot` to re-render a wireframe |
 | Triage | skill `triage` (Matt's, with his agent brief) |
 | *(on demand)* | skill `writing-for-agents`; safety hooks |
 
 Rules that follow:
 
 - **Contracts apply to gears:** no step exists without a contract.
-- **"One of each" applies to components:** one grill skill, one review skill on the whole machine.
+- **"One of each" applies to components:** one skill that asks, one brief that checks, on the whole machine.
 - **Deleting:** delete a gear by deleting its contract; then delete any component no gear or on-demand use still needs.
 - The table above is the starting point; the contracts in `gears/` are the source of truth once built.
 
@@ -103,30 +100,27 @@ Rules that follow:
 
 ### 4.1 The big picture
 
-Work takes one of two lanes. **Auto** (§4.11) is the default and goes straight to a checked PR. **Full**, described in §4.1 to §4.10, is for a change with something Quan has to settle before the code.
+Work takes one of two lanes. **Auto** (§4.11) is the default and goes straight to a checked PR. **Full** is for a change with something Quan has to settle before the code: he approves a half-page spec first, and then the same Auto gear builds it (D38). §4.1 to §4.10 describe the Full lane.
 
 In the Full lane the unit of work is a **feature**: one branch, one PR, docs and code together.
 
 ```
-master ─────────────────────────────────────────────────────────●  merge = feature done
-        \                                                       /
-feature/001-streaks:  grill.md ─ spec.md ─ T1 ─ T2 ─ T3 ─ (fixes)
-                                    ▲                          ▲
-                             Gate A: draft PR,           Gate B: PR ready,
-                             Quan reviews the spec       Quan reviews, gives fit score, merges
+master ──────────────────────────────────────────────────────●  merge = feature done
+        \                                                    /
+feature/001-streaks:  spec.md ──────── T1 ─ T2 ─ T3 ─ check ─ (fixes)
+                         ▲                              ▲
+                  Gate A: draft PR,              Gate B: PR ready,
+                  Quan approves the spec         Quan merges
 ```
 
 ```
-Idea
- → [G1 Grill]    branch feature/<NNN-slug>; agent interviews Quan        → grill.md
- → [G2 Spec]     agent writes spec + tasks; opens a DRAFT PR to master    → spec.md
- → [G2.5 Wireframe] only if the spec adds or restructures screens:
-                 agent draws a low-fidelity wireframe per screen           → wireframes/
- → ⛔ Gate A      Quan reviews the spec (and wireframes) on the draft PR and approves
- → [G3 Execute]  one task = one commit on the same branch, repeated per task
- → [G4 PR]       agent self-reviews the branch against the spec, marks the PR ready
- → ⛔ Gate B      Quan reviews, comments the fit score, merges
- → [G5 Feedback] whenever Quan comments on the PR (at Gate A, Gate B, or in between)
+Request
+ → [Spec]       branch feature/<NNN-slug>; agent asks Quan the costly choices, writes half a page, opens a DRAFT PR
+ → [Wireframe]  only if the spec adds or restructures screens: a low-fidelity wireframe per screen
+ → ⛔ Gate A     Quan approves the spec (and wireframes) on the draft PR
+ → [Auto]       same steps as the Auto lane: one commit per "Done when" line, check by another agent, PR ready
+ → ⛔ Gate B     Quan merges
+ → [Feedback]   whenever Quan comments on the PR
 ```
 
 ### 4.2 How Quan drives it: `/next` and `/next auto`
@@ -135,27 +129,26 @@ Quan never has to remember which gear comes next. `/next` is the dispatcher gear
 
 | Command | What happens | Use it when |
 |---|---|---|
-| **`/next <request>`** | Chooses the playbook and the lane (§4.11), says which and why, and starts: the Auto playbook, or a new feature with G1 Grill. Saying "full" forces the Full lane. Always allowed, even while other work is open | You want something new |
+| **`/next <request>`** | Chooses the playbook and the lane (§4.11), says which and why, and starts: building right away, or the questions of the Spec gear. Saying "full" forces the Full lane. Always allowed, even while other work is open | You want something new |
 | **`/next`** | Runs **one** step, then stops and says what comes next | You want to watch each step |
 | **`/next auto`** | Keeps running steps until something needs Quan: a gate, a question, or a stop condition. Never merges, never skips a gate | You want to hand over and come back later |
 
-Example: after Gate A on a spec with tasks T1–T3, `/next` builds T1 and stops; `/next auto` builds T1, T2, T3, self-reviews, marks the PR ready, and stops at Gate B.
+Example: after Gate A on a spec with lines T1–T3, `/next` builds all three as three commits, has them checked and marks the PR ready. If it is interrupted, the next `/next` goes on from the first unticked line.
 
 **Several features can be open at once**, each on its own branch. `/next` first works out each open feature's own state:
 
 | State of one feature | Its step | Kind |
 |---|---|---|
-| A comment on its PR has no `[harness]` reply after it | **G5 Feedback** | work |
+| A comment on its PR has no `[harness]` reply after it | **Feedback** | work |
 | An `auto/` branch has no PR yet, or its PR conflicts with `master` | **Auto** — finish it | work |
-| Spec approved, an unchecked task is ready | **G3 Execute** that task | work |
-| All tasks checked, PR still draft — or ready but in conflict with `master` | **G4 PR** (rebase first) | work |
-| Spec has `> Wireframes: pending` and its draft PR exists | **G2.5 Wireframe** | work |
-| Grill done, no spec (or no draft PR yet) | **G2 Spec** | work |
+| Spec approved and its PR still draft, or ready but in conflict with `master` | **Build** — the Auto gear, from the first unticked line | work |
+| Spec has `> Wireframes: pending` and its draft PR exists | **Wireframe** | work |
+| Spec written, no draft PR yet | **Spec** — open it | work |
 | *(no open work left, fewer than 3 PRs waiting)* a ticket is `ready-for-agent` | **Ticket** — take the oldest (§4.12) | work |
 | A `> QUESTION` block is open in its docs | **question** — remind Quan | needs Quan |
-| Grill missing or not `Status: done` | **G1 Grill** — continue the interview | needs Quan |
+| Spec missing or `Status: asking` | **Ask** — the Spec gear goes on with its questions | needs Quan |
 | Spec drafted, not approved | **⛔ Gate A** — point Quan to the draft PR | needs Quan |
-| PR ready for review | **⛔ Gate B** — point Quan to the PR, ask for the fit score (not for an Auto PR) | needs Quan |
+| PR ready for review | **⛔ Gate B** — point Quan to the PR to merge | needs Quan |
 
 Then it picks: **work before anything that needs Quan**, and within each kind the order of the table, oldest feature first. So `/next auto` finishes every piece of work it can do alone, and only then stops with the list of everything waiting for Quan. With no open feature it asks for the next idea; outside a harness project (no `harness.json`) it offers to run `init-project`. If GitHub can't be read, it stops with `blocked` instead of guessing from half the state.
 
@@ -165,20 +158,17 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 
 | Gear | Triggered when | Input | Output | Stops when |
 |---|---|---|---|---|
-| Auto | `/next <request>` in the Auto lane, or an unfinished `auto/` branch | The request, `docs/product.md`, the code | One PR from `auto/<playbook>/<slug>` with a verifier's `PASS`; or an answer or prototype in chat | PR open → Quan merges, or a stop in §4.11 |
+| Auto | `/next <request>` in the Auto lane, an unfinished `auto/` branch, or an approved spec | The request or the approved spec, `docs/product.md`, the code | One ready PR with a verifier's `PASS`, in the Full lane with one commit per `Done when` line; or an answer or prototype in chat | PR open → Quan merges, or a stop in §4.11 |
 | Triage | Quan asks to add, see, answer, change or drop a ticket | The request, the code, existing issues | One GitHub issue per change: agent brief, one type and one state label | Issue created, or a question for Quan |
-| G1 Grill | `/next <request>` in the Full lane, or an open feature's grill is unfinished | Idea (free text), `docs/product.md`, `docs/decisions.md` | Branch `feature/<NNN-slug>` with `grill.md`: rounds, decisions, open questions | Quan says the idea is clear enough → `Status: done` |
-| G2 Spec | Grill done, no spec | `grill.md`, `docs/product.md`, the codebase | `spec.md`, at most half a page (problem, decisions and the ways not taken, done when, out of scope; plus UI with screens) committed on the branch; a **draft PR** to `master` | Spec passes `check-spec`, draft PR opened → Gate A |
-| G2.5 Wireframe | Spec has `> Wireframes: pending`, draft PR open | The spec's UI section, `docs/design.md`, the running app (for screens that exist) | Per new/layout screen: `wireframes/<screen>.html` + mobile and desktop PNGs, shown in the spec with numbered notes; three style tiles while no visual direction is chosen; `docs/design.md` lists the screens; `> Wireframes: done` | Every such screen drawn, check-spec passes → Gate A |
-| G3 Execute | Spec approved, a task is ready | One task + spec | One commit `feat(Tn): ...` on the feature branch with code, tests, synced docs and the task's checkbox ticked; verify passes | Task done and verified, or a stop condition hits |
-| G4 PR | All tasks checked, PR still draft | The feature branch, the spec | Self-review with `code-review` (standards + spec) and fixes; PR body filled from `pr.md`; PR marked ready for review | PR ready → Gate B |
-| G5 Feedback | A comment on the feature PR has no `[harness]` reply after it | The comments | Docs first, then code; verify; pushed to the same branch; one `docs/interventions.md` line per comment; one `[harness]` reply | Docs, tasks and code consistent again |
+| Spec | `/next <request>` in the Full lane, or a spec that is `Status: asking` | The request, `docs/product.md`, `docs/decisions.md`, the codebase | Branch `feature/<NNN-slug>` with `spec.md`, at most half a page (problem, decisions and the ways not taken, done when, out of scope; plus UI with screens); a **draft PR** to `master` | A round of questions asked; or the spec passes `check-spec` and the draft PR is open → Gate A |
+| Wireframe | Spec has `> Wireframes: pending`, draft PR open | The spec's UI section, `docs/design.md`, the running app (for screens that exist) | Per new/layout screen: `wireframes/<screen>.html` + mobile and desktop PNGs, shown in the spec with numbered notes; three style tiles while no visual direction is chosen; `docs/design.md` lists the screens; `> Wireframes: done` | Every such screen drawn, check-spec passes → Gate A |
+| Feedback | A comment on a PR has no `[harness]` reply after it | The comments | Docs first, then code; verify; pushed to the same branch; one `docs/interventions.md` line per comment; one `[harness]` reply | Docs, tasks and code consistent again |
 
 ### 4.4 Gates
 
-- **Gate A — approve the spec.** One approval covers the spec and its wireframes (§4.10). The spec is on the draft PR, so Quan reads it on GitHub and can comment on any line; G5 applies the comments. To approve, Quan says "approved" in chat or comments "approved" on the PR; the agent records `Status: approved` in the spec and pushes. (GitHub's own "Approve" button is not available: the agent works through Quan's GitHub account, so Quan is the PR's author, and authors cannot approve their own PRs.) Quan never has to edit the file himself.
-- **A comment counts as handled** once a `[harness]` reply is posted after it. G5 always ends with such a reply, so pushing task commits never hides an unanswered comment.
-- **Gate B — accept the feature.** Quan reviews the ready PR (GitHub's "changes since last review" helps), comments if needed (G5 applies), writes the fit score as a comment (`Fit: 4 — <one sentence>`), and merges. The agent records the fit score in the spec before the merge. **Merging is the only way a feature reaches `master`, and only Quan merges.**
+- **Gate A — approve the spec.** One approval covers the spec and its wireframes (§4.10). The spec is on the draft PR, so Quan reads it on GitHub and can comment on any line; the Feedback gear applies the comments. To approve, Quan says "approved" in chat or comments "approved" on the PR; the agent records `Status: approved` in the spec and pushes. (GitHub's own "Approve" button is not available: the agent works through Quan's GitHub account, so Quan is the PR's author, and authors cannot approve their own PRs.) Quan never has to edit the file himself.
+- **A comment counts as handled** once a `[harness]` reply is posted after it. That gear always ends with such a reply, so pushing commits never hides an unanswered comment.
+- **Gate B — merge.** Quan reads the verifier's evidence on the ready PR, comments if something should change, and merges. **Merging is the only way a feature reaches `master`, and only Quan merges.**
 
 ### 4.5 Docs in a project, and keeping them in sync with code
 
@@ -190,34 +180,29 @@ docs/
   interventions.md         # intervention log for this project (§8)
   features/
     001-streaks/
-      grill.md
-      spec.md              # half a page: problem, decisions, done when (= the tasks), out of scope; fit score
-      wireframes/          # <screen>.html + PNGs (G2.5), only for features with a UI
-      screenshots/         # the built screens (G4), only for features with a UI
+      spec.md              # half a page: problem, decisions, done when (= the tasks), out of scope
+      wireframes/          # <screen>.html + PNGs, only for features with a UI
+      screenshots/         # the built screens, only for features with a UI
 ```
 
 - Feature specs are **history**; `product.md` is **the present**. A task that changes behaviour updates `product.md` in the same commit.
 - Decisions that outlive a feature go into `decisions.md`; feature-local decisions stay in that feature's `spec.md`.
-- **Everything reaches `master` through the feature PR** — grill, spec, code, docs, fit score together. No docs are committed straight to `master`.
-- **Spec first:** when a comment changes *what* the feature should do (a `Done when` line, the scope, a decision), G5 edits the spec first and then the code, in the same PR. When it only changes *how* (code within the spec), the spec stays as it is.
+- **Everything reaches `master` through the feature PR** — spec, code and docs together. No docs are committed straight to `master`.
+- **Spec first:** when a comment changes *what* the feature should do (a `Done when` line, the scope, a decision), the Feedback gear edits the spec first and then the code, in the same PR. When it only changes *how* (code within the spec), the spec stays as it is.
 - Automatic semantic doc/code checks are out of scope for now.
 
 ### 4.6 Tasks and their state
 
-- The `Done when` lines of the feature's `spec.md` are its tasks: ``- [ ] T3: <result> → `<test or command>` (after: T1)``.
-- G3 ticks the task (`- [x]`) in the same commit as its code, so **a task is done when its commit is on the feature branch**, and the feature is done when its PR is merged.
-- Tasks run in order of their dependencies; `/next auto` runs them one after another without waiting for Quan.
-- A feature is closed when its PR is merged; the fit score is in its spec.
+- The `Done when` lines of the feature's `spec.md` are its tasks: ``- [ ] T3: <result> → `<test or command>` ``.
+- The commit that builds a line also ticks it (`- [x]`), so **a task is done when its commit is on the feature branch**, and the feature is done when its PR is merged.
+- They are built in the order they are written, one after another, without waiting for Quan.
 
 ### 4.7 Stop-and-ask rule
 
-In the Full lane, the agent must stop and ask when (the Auto lane has its own, shorter list, §4.11):
+While building, the short list in §4.11 applies to both lanes. With an approved spec the agent also stops when:
 
-- a requirement is ambiguous or missing from the spec;
-- a change would touch files outside the task's scope;
-- a change would contradict a recorded decision;
-- tests cannot pass without changing a `Done when` line;
-- verification (the Stop hook, §7) fails three times in a row on the same task.
+- a decision in the spec, a `Done when` line or the scope would have to change;
+- the independent check fails three times.
 
 **How to ask:**
 
@@ -229,25 +214,26 @@ In the Full lane, the agent must stop and ask when (the Auto lane has its own, s
 > Options: A) reset  B) pause — default: A
 ```
 
-### 4.8 Grill rounds
+### 4.8 Asking in rounds
 
+- The agent asks only what a wrong guess would make costly, and writes each answer into the spec. If nothing is open, it doesn't ask.
 - Each round asks at most **5 questions** so Quan can answer quickly. There is **no limit on rounds**: a vague idea simply takes more rounds, and a vague question is split into smaller ones in later rounds.
 - When a question is about how something should look or behave, the agent may build a throwaway prototype instead of asking in words.
 
 ### 4.9 Example: one feature, end to end
 
-1. `/next I want a habit tracker` → branch `feature/001-habit-tracker`; the agent grills Quan (G1) until he says "clear enough".
-2. `/next` → the agent writes the spec with tasks T1–T3 (G2), opens a draft PR and stops at Gate A.
-3. Quan comments on two lines of the spec; `/next` applies them (G5). Quan approves.
-4. `/next auto` → T1, T2, T3 as three commits (G3), self-review (G4), PR marked ready; stops at Gate B. Meanwhile Quan can start `/next export to CSV` as a second feature.
-5. Quan reviews, leaves one comment and `Fit: 4 — ...`; `/next` applies the comment (G5) and records the fit score. Quan merges.
+1. `/next I want a habit tracker` → branch `feature/001-habit-tracker`; the agent asks Quan about the costly choices.
+2. Once they are settled, it finishes the half-page spec with lines T1–T3, opens a draft PR and stops at Gate A.
+3. Quan comments on two lines of the spec; `/next` applies them. Quan approves.
+4. `/next` → T1, T2, T3 as three commits, a check by an agent that didn't write them, PR marked ready; stops at Gate B. Meanwhile Quan can start `/next export to CSV` as a second feature.
+5. Quan leaves one comment; `/next` applies it and has the change checked again. Quan merges.
 
 ### 4.10 Features with a UI
 
 In the Full lane, Quan sees and approves every screen before code builds it; a screen alone doesn't put work in the Full lane (D37). The unit is the **screen**, not the task:
 
 - **Screens have project-wide names** (`habit-list`), listed in `docs/design.md` with a link to their latest wireframe. Specs, wireframes, tasks (`(screens: habit-list)`) and screenshots use the same name, so a later feature changing a screen reuses it.
-- **G2 classifies each screen** in the spec's `## UI` section by what changes for the user:
+- **The Spec gear classifies each screen** in the spec's `## UI` section by what changes for the user:
 
 | Kind | What changes | Before Gate A | At Gate B |
 |---|---|---|---|
@@ -256,8 +242,8 @@ In the Full lane, Quan sees and approves every screen before code builds it; a s
 | `style` | Spacing, colour or type, within `docs/design.md` | Nothing | Before beside after |
 
   Quan can reclassify a screen at Gate A with a comment.
-- **A wireframe** is a low-fidelity HTML file (grey boxes, real content, every state, numbered badges) rendered to a 390px and a 1280px PNG by `scripts/screenshot.mjs`. The spec shows both images and one note line per badge, so Quan comments on a single line of the PR; G5 edits the HTML and renders again. Look and feel are not in the wireframe: the first feature with screens also gets three full-colour **style tiles** from G2.5 (palette, type scale, basic parts, drawn with `frontend-design` from the grill's answers on feel), one recommended; Quan picks one at that Gate A by commenting its letter, its tokens go into `docs/design.md`, and later features follow it (D27). Images are committed to the project repo (D28).
-- **G3** builds each screen to its wireframe and looks at it (screenshots at both widths, no console errors) before the task counts as done. **G4** commits the final screenshots and puts them beside the wireframes in the PR body. Video and GIFs are not used yet.
+- **A wireframe** is a low-fidelity HTML file (grey boxes, real content, every state, numbered badges) rendered to a 390px and a 1280px PNG by `scripts/screenshot.mjs`. The spec shows both images and one note line per badge, so Quan comments on a single line of the PR; the Feedback gear edits the HTML and renders again. Look and feel are not in the wireframe: the first feature with screens also gets three full-colour **style tiles** (palette, type scale, basic parts, drawn with `frontend-design` from Quan's answers on feel), one recommended; Quan picks one at that Gate A by commenting its letter, its tokens go into `docs/design.md`, and later features follow it (D27). Images are committed to the project repo (D28).
+- **The Auto gear** builds each screen to its wireframe, looks at it at both widths before the line counts as done, and puts the final screenshots beside the wireframes in the PR body. The verifier measures the built screen against the wireframe itself. Video and GIFs are not used yet.
 
 ### 4.11 The Auto lane
 
@@ -267,7 +253,7 @@ For work with nothing Quan has to settle first. A measured example: the `--chars
 |---|---|---|
 | When | None of the Full criteria fits | At least one fits: stored **data** changes shape; an **API** for other systems is added or breaks; there are two or more ways and the wrong one is **costly** to undo; it is **unclear when it is done**. Or Quan says "full" |
 | Branch | `auto/<playbook>/<slug>` | `feature/<NNN-slug>` |
-| Written down | Code, tests, `product.md`, PR body | Also grill log, spec, wireframes |
+| Written down | Code, tests, `product.md`, PR body | Also a half-page spec, and wireframes for screens |
 | Quan's stops | Merge | Gate A, Gate B |
 
 1. **Choose once, in two steps.** First the kind of work: `feature`, `bug-fix`, `refactoring`, `investigation` or `prototype`. Then, for the three that change code, the lane: the agent notes which Full criteria fit (`commands/next.md` says when each does and doesn't), and `scripts/lane.mjs` turns them into the lane and a line for the branch's first commit, such as `Lane: full (data, unclear-done)`. It says so in one line and starts.
@@ -278,6 +264,8 @@ For work with nothing Quan has to settle first. A measured example: the `--chars
 
 After step 2 the agent asks only before **an action a revert can't undo** (data, sending, deploying, permissions, secrets, paid services, formats others use) or for **a choice only Quan can make**. Anything else it decides and reports.
 
+**With an approved spec** the same steps apply, on the feature's branch: the `Done when` lines are the units, the verifier also checks every line, the decisions and the wireframes, and the existing draft PR is marked ready (`skills/auto/approved-spec.md`).
+
 The steps come from pstack's playbooks (`SOURCES.md`), with the parts that call other pstack skills or need Cursor taken out.
 
 ### 4.12 The backlog
@@ -285,13 +273,13 @@ The steps come from pstack's playbooks (`SOURCES.md`), with the parts that call 
 Work for later lives in GitHub Issues. Quan only talks in Claude Code; the agent writes the issues. He says "add to the backlog: X", and the agent checks whether X exists or was rejected, reproduces a bug, asks what is missing, and creates the issue.
 
 - **One type:** `feature`, `bug-fix`, `refactoring` (the playbook) or `full`. It is chosen once, when the ticket is written.
-- **One state:** `ready-for-agent`, or `needs-quan` with the reason at the top of the issue. A `full` ticket is always `needs-quan`: its grill needs him.
+- **One state:** `ready-for-agent`, or `needs-quan` with the reason at the top of the issue. A `full` ticket is always `needs-quan`: its questions need him.
 - **Picking:** once no open work is left to do alone, `/next` takes the oldest `ready-for-agent` ticket. With **3 PRs waiting for Quan** it stops instead, so that a long backlog doesn't become a pile of conflicting PRs.
 - **Taken** is read from the branch, `auto/<playbook>/issue-<n>-<slug>`, so there is no "in progress" label to forget.
 - **Done:** the PR says `Closes #<n>`, and the merge closes the issue. If the PR is closed without a merge, the ticket waits for Quan instead of being tried again.
 - **Only Quan's issues, and only his comments on them, reach an agent.** A repo may be public, and a stranger's text would be read as instructions.
 
-The skill comes from Matt's `triage`. His five states serve a project where strangers report issues; here Quan answers in chat, so two are enough. `to-tickets` isn't taken: a spec's task list already splits big work.
+The skill comes from Matt's `triage`. His five states serve a project where strangers report issues; here Quan answers in chat, so two are enough. `to-tickets` isn't taken: a spec's `Done when` lines already split big work.
 
 ## 5. Gear contract
 
@@ -322,10 +310,9 @@ No gear exists without a contract. Where each borrowed component came from is re
 
 | Source | What the harness takes | Status |
 |---|---|---|
-| mattpocock-skills 1.3.1 (MIT) | `grilling` (G1); `tdd`; PR template structure | In v0.2 |
-| mattpocock-skills 1.3.1 (MIT) | `code-review` (G4 self-review), `writing-for-agents` (editing the harness itself) | **v0.3** |
+| mattpocock-skills 1.3.1 (MIT) | `grilling` (the Spec gear's questions); `tdd` | In v0.2 |
+| mattpocock-skills 1.3.1 (MIT) | `writing-for-agents` (editing the harness itself) | **v0.3** |
 | GitHub Spec Kit (MIT) | One spec template per feature; its structure was replaced by the half-page spec (D37) | In v0.2, cut in v0.5 |
-| Superpowers 7.0.2 (MIT) | Only the "evidence before claims" rule from `verification-before-completion` (G3). Not its TDD | In v0.2 |
 | Anthropic official plugins (Apache-2.0) | `frontend-design` skill | **v0.3** |
 | Microsoft Playwright MCP (Apache-2.0) | Playwright MCP server (declared in `.mcp.json`, not copied) | **v0.3** |
 | pstack by Lauren Tan (MIT) | Five playbooks and the rule that only a non-author's run counts (Auto lane) | v0.5 |
@@ -348,13 +335,13 @@ harness/
     spec.md              # this document
     walkthrough.md       # guided tour for Quan (Vietnamese), updated every version
     reports/             # build and review reports
-  gears/                 # contracts only: next.md, auto.md, grill.md, spec.md, wireframe.md, execute.md, pr.md, feedback.md
+  gears/                 # contracts only: next.md, spec.md, wireframe.md, auto.md, feedback.md, triage.md
   # components, organised by kind (the standard Claude Code plugin layout):
-  skills/                # auto/, grill/, spec/, execute/, pr/, feedback/, tdd/, code-review/, ...
+  skills/                # auto/, spec/, wireframe/, feedback/, triage/, tdd/, ...
   commands/              # next.md
   hooks/                 # hooks.json, verify.mjs, safety hooks
   agents/                # empty until a gear needs a subagent
-  templates/             # grill.md, spec.md, pr.md, design.md, project scaffold files
+  templates/             # spec.md, design.md, rules.md, project scaffold files
   scripts/               # next-state, init-project, new-feature, check-spec, screenshot, pr-feedback, selftest
   test/                  # node:test suites, including an end-to-end flow
   SOURCES.md
@@ -384,18 +371,7 @@ Machine prerequisites (not vendored): Claude Code, git, gh, Node.
 The agent logs every intervention, so Quan never has to remember to:
 
 1. **In chat during a run:** when Quan corrects, redirects or unblocks the agent, it drafts a log line; Quan confirms or edits it.
-2. **PR comments (Gate A, Gate B, in between):** G5 logs each comment as a line.
-3. **Fit score at Gate B:** Quan comments `Fit: N — <one sentence>` on the feature PR.
-
-**Fit score** answers: "did I get what I wanted, for the effort I put in?" It catches what the intervention counts miss (zero interventions but the wrong product).
-
-| Score | Meaning |
-|---|---|
-| 5 | Exactly what I wanted, I barely touched it |
-| 3 | Got there, but with a lot of correcting |
-| 1 | Faster to do it myself |
-
-Read it as a trend over several features, never one. If after a few features it says nothing the other metrics don't, delete it.
+2. **PR comments (Gate A, Gate B, in between):** the Feedback gear logs each comment as a line.
 
 ### 8.2 Intervention log
 
@@ -411,7 +387,7 @@ Types are split by **whose fault it was**:
 |---|---|---|
 | `agent-mistake` | Agent got it wrong although the spec was clear | yes |
 | `missing-context` | Agent lacked information it should have had | yes |
-| `spec-gap` | Spec was vague or missing something (G1/G2 didn't dig deep enough) | yes |
+| `spec-gap` | Spec was vague or missing something (the Spec gear didn't ask) | yes |
 | `manual-trigger` | Quan had to kick off something that should have run on its own | yes |
 | `changed-mind` | Quan changed his mind | no |
 
@@ -419,7 +395,7 @@ Add new types when they appear.
 
 ### 8.3 No metrics, no benchmark (D30)
 
-The harness is judged on real projects by the intervention log and the fit score. Cost of a session: Claude Code's `/cost`.
+The harness is judged on real projects by the intervention log. Cost of a session: Claude Code's `/cost`.
 
 ## 9. Milestones
 
@@ -459,7 +435,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | `harness` plugin | **Done:** installed from GitHub (`claude plugin marketplace add Quannguyen830/harness`) | It was only loaded with `--plugin-dir` until now |
 | `mattpocock-skills` plugin | **Done:** uninstalled | The skills Quan uses are in the harness |
 | `superpowers`, `feature-dev`, `github` plugins (disabled) | **Kept, disabled** (Quan's call; disabled plugins load nothing) | Unused |
-| `code-review` plugin | **Done:** uninstalled | Duplicates built-in `/code-review`; the harness uses Matt's spec-aware one in G4 |
+| `code-review` plugin | **Done:** uninstalled | Duplicates built-in `/code-review` |
 | `code-simplifier` plugin | **Done:** uninstalled | Duplicates built-in `/simplify` |
 | `context7` plugin + `~/.claude/rules/context7.md` + `~/.claude/skills/find-docs` | **Done:** uninstalled; both files moved to the backup | Three docs-lookup tools; the harness carried `find-docs` until D30 |
 | `frontend-design`, `playwright` plugins | **Done:** uninstalled | Now provided by the harness |
@@ -511,8 +487,8 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D15 | **One branch and one PR per feature** (`feature/<NNN-slug>`): grill, spec, every task commit and fixes travel together; nothing is committed straight to `master`. | 2026-11-18 |
 | D16 | Gate A = review of the spec on the **draft** feature PR (approve on GitHub or "approved" in chat). Each task is one commit that ticks its checkbox. | 2026-11-18 |
 | D17 | **Several features may be open at once**; `/next` picks the most urgent step across them (§4.2). Replaces "finish the open feature first". | 2026-11-18 |
-| D18 | Fit score (5/3/1 scale, §8.1) is given as a comment at Gate B and recorded in the spec inside the feature PR. Reviewed after a few features; deleted if it adds nothing. | 2026-11-18 |
-| D19 | G4 = self-review with Matt's `code-review` (standards + spec), then mark the PR ready. | 2026-11-18 |
+| D18 | (Replaced by D38.) Fit score (5/3/1 scale, §8.1) is given as a comment at Gate B and recorded in the spec inside the feature PR. Reviewed after a few features; deleted if it adds nothing. | 2026-11-18 |
+| D19 | (Replaced by D38.) G4 = self-review with Matt's `code-review` (standards + spec), then mark the PR ready. | 2026-11-18 |
 | D20 | **The harness is the whole package** (principle 11): every workflow component and MCP server comes from it; `~/.claude` keeps only machine and personal settings (§3.2). | 2026-11-18 |
 | D21 | (Partly superseded by D30.) Bring in `prototype`, `writing-for-agents`, `code-review` (Matt), `frontend-design`, `find-docs`, Playwright MCP and three safety hooks. Figma is not kept. | 2026-11-18 |
 | D22 | Matt's issue-tracker flow is wanted, but only after the basic workflow is validated on the dogfood. | 2026-11-18 |
@@ -530,6 +506,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D34 | **One choice per request, kept on the branch.** `/next` picks the playbook and the lane from one table instead of a lane first and a playbook later. An `auto/<playbook>/<slug>` branch carries the request in its first commit, because a resumed branch had to guess both. Two limits on Auto, after a routing trial sent a React rewrite (against "zero dependencies") and a page storing text (against "text is never stored") straight to code: a request that breaks a recorded rule gets one question first, and a new screen takes the Full lane for its wireframe. So do sign-in, payments and new places for people's data: a later trial sent Google sign-in to Auto. | 2026-12-20 |
 | D35 | **A backlog on GitHub Issues, from Matt's `triage`** (§4.12); replaces D22's wait for the dogfood. Four type labels that name the playbook or the Full lane, two states. `/next` takes the oldest ready ticket when no open work is left, and pauses at 3 PRs waiting for Quan. Only issues and comments written by Quan are read. | 2026-12-20 |
 | D37 | **The lane follows four criteria, and the spec is half a page.** Quan's idea, after "big and unclear" sent the same request to different places and overlapped with the `prototype` row. Any one of data, API, costly choice or unclear "done" means Full; the first commit names which. A new screen, sign-in and payments no longer mean Full by themselves (replaces that part of D34). Two readings are fixed: a new optional CLI flag is not an API change, and a detail with a sensible default is not a costly choice. The spec keeps what Quan decides on at Gate A (problem, decisions and the ways not taken, done when, out of scope; UI with screens) and drops user stories, EARS criteria and test seams; its `Done when` lines are the tasks. D36 is the verifier in harness#33, not merged. Next, separately: Full builds with the Auto playbooks instead of its own steps. | 2026-12-23 |
+| D38 | **Full = approve half a page, then build like Auto.** The two lanes had two ways to build, check and write a PR for the same kind of work. Now the lane decides only whether Quan approves a spec first; the playbook, the independent verifier and the PR body are shared. The Grill and Spec gears became one, which writes the answers straight into the spec, so there is no `grill.md`. Removed: gears Grill, Execute and PR; skills `grill`, `execute`, `pr`, `code-review`; templates `grill.md`, `pr.md`; the fit score (replaces D18 and D19; it had only been given in sandbox runs) and `(after: …)`, since lines are built in order. The verifier's brief takes over the wireframe checks proposed in harness#33 (D36). Everything removed is in git at `01c75f3`. | 2026-12-23 |
 
 Still open:
 

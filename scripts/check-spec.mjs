@@ -22,7 +22,7 @@ export function parseScreens(text) {
   });
 }
 
-// Style tiles (G2.5, D27): each linked tile has its three files, and one tile is recommended or chosen.
+// Style tiles (wireframe gear, D27): each linked tile has its three files, and one tile is recommended or chosen.
 function checkTiles(body, dir) {
   const problems = [];
   const letters = [...new Set([...body.matchAll(/wireframes\/style-tile-([a-z])[.-]/g)].map((m) => m[1]))];
@@ -64,7 +64,7 @@ function checkUi(text, tasks, dir) {
   if (drawn.length && !state) problems.push(`screens ${drawn.map((s) => s.name).join(', ')} need wireframes: add "> Wireframes: pending" to the header`);
   if (!drawn.length && state) problems.push('"> Wireframes:" is set but no screen is new or layout; remove the line');
   if (state && !['pending', 'done'].includes(state)) problems.push(`"> Wireframes: ${state}" must be pending or done`);
-  if (tile && !drawn.length) problems.push('style tiles need at least one new or layout screen (G2.5 draws them)');
+  if (tile && !drawn.length) problems.push('style tiles need at least one new or layout screen (the wireframe gear draws them)');
   if (state === 'done') {
     if (tile) problems.push(...checkTiles(tile.body, dir));
     for (const s of drawn) {
@@ -93,6 +93,7 @@ export function checkSpec(text, { dir } = {}) {
   if (words > MAX_WORDS) problems.push(`${words} words; half a page is at most ${MAX_WORDS}`);
   if (/\n/.test(sections.get('Problem') ?? '')) problems.push('"## Problem" must be one sentence on one line');
   if (!parseStatus(text)) problems.push('missing "> Status:" line');
+  if (parseStatus(text) === 'asking') problems.push('"> Status: asking": set it to draft once Quan has settled the choices');
   if (/<(title|problem|choice|reason|result|screen|test or command)>/.test(visible)) problems.push('template placeholders left in (e.g. <result>)');
 
   const tasks = parseTasks(sections.get('Done when') ?? '');
@@ -101,20 +102,7 @@ export function checkSpec(text, { dir } = {}) {
   if (ids.size !== tasks.length) problems.push('duplicate task ids');
   for (const t of tasks) {
     if (!/→\s*\S/.test(t.title)) problems.push(`${t.id} names no check (add "→ <test or command>")`);
-    for (const d of t.after) if (!ids.has(d)) problems.push(`${t.id} depends on unknown ${d}`);
   }
-
-  // dependency cycles
-  const deps = Object.fromEntries(tasks.map((t) => [t.id, t.after]));
-  const state = {};
-  const visit = (id, trail) => {
-    if (state[id] === 'done') return;
-    if (state[id] === 'active') { problems.push(`dependency cycle: ${[...trail, id].join(' → ')}`); return; }
-    state[id] = 'active';
-    for (const d of deps[id] ?? []) if (deps[d]) visit(d, [...trail, id]);
-    state[id] = 'done';
-  };
-  for (const t of tasks) visit(t.id, []);
 
   problems.push(...checkUi(text, tasks, dir));
   return problems;

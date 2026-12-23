@@ -1,9 +1,9 @@
 ---
 name: wireframe
-description: Harness gear G2.5. Draw a low-fidelity HTML wireframe, rendered to mobile and desktop PNGs, for every new or layout screen in a feature spec's UI section, so Quan approves the UI at Gate A before code. Use when /next picks the wireframe step.
+description: Harness gear Wireframe. Draw a low-fidelity HTML wireframe, rendered to mobile and desktop PNGs, for every new or layout screen in a feature spec's UI section, so Quan approves the UI at Gate A before code. Use when /next picks the wireframe step.
 ---
 
-# G2.5 Wireframe
+# Wireframe
 
 The spec is on the draft PR with `> Wireframes: pending`. Draw one wireframe per **new** or **layout** screen in its `## UI` section, so Quan approves what each screen shows at Gate A, before any task builds it. A wireframe answers *what is on the screen and where*. How the project looks (colour, type) is decided once, by Quan picking one of the **style tiles** (step 2b), the first time a feature has screens; after that every screen follows `docs/design.md`.
 
@@ -25,7 +25,7 @@ For every `### Screen \`<screen>\` — new` or `— layout` block, write `docs/f
 
 If `docs/design.md` is missing or its Visual direction still says _Not chosen yet_, this feature fixes the project's look, like a stack or schema, before any code. Quan is not a designer: you propose, he picks by sight.
 
-1. Call the Skill tool with `harness:frontend-design` and work out **3 directions that differ at a glance** (palette, type, density), each fitting `docs/product.md` and the grill's answers on feel, and each obeying `docs/decisions.md` (a project that allows no external dependencies gets system fonts, not web fonts). Pick the one you recommend.
+1. Call the Skill tool with `harness:frontend-design` and work out **3 directions that differ at a glance** (palette, type, density), each fitting `docs/product.md` and Quan's answers on feel, and each obeying `docs/decisions.md` (a project that allows no external dependencies gets system fonts, not web fonts). Pick the one you recommend.
 2. For each direction `a`, `b`, `c`, write `docs/features/<NNN-slug>/wireframes/style-tile-<x>.html`: one page in full colour with its name, the palette as named swatches (hex values), the type scale with real text, and the project's basic parts (button, input, a card or list row, an error message), using real content from this feature's screens. It is a sample sheet, not a screen.
 3. Write the recommended direction's tokens into `docs/design.md`'s Visual direction (create the file from `${CLAUDE_PLUGIN_ROOT}/templates/design.md` if needed), so approving without a pick keeps it.
 

@@ -14,7 +14,7 @@ A habit tracker without streaks gives no reason to come back tomorrow.
 
 ## Done when
 - [ ] T1: Ticking a habit extends its streak → \`npm test\`
-- [ ] T2: A missed day resets it → \`npm test\` (after: T1)
+- [ ] T2: A missed day resets it → \`npm test\`
 
 ## Out of scope
 - Reminders
@@ -46,12 +46,11 @@ test('more than half a page is reported; the UI section and comments do not coun
 
 test('the problem is one line, and every "Done when" line names its check', () => {
   assert.ok(checkSpec(good.replace('tomorrow.', 'tomorrow.\nAnd more.')).some((p) => p.includes('one sentence')));
-  assert.ok(checkSpec(good.replace(' → `npm test` (after: T1)', ' (after: T1)')).some((p) => p.startsWith('T2 names no check')));
+  assert.ok(checkSpec(good.replace('resets it → `npm test`', 'resets it')).some((p) => p.startsWith('T2 names no check')));
 });
 
-test('unknown dependencies and cycles are reported', () => {
-  assert.ok(checkSpec(good.replace('(after: T1)', '(after: T7)')).includes('T2 depends on unknown T7'));
-  assert.ok(checkSpec(good.replace('streak → `npm test`', 'streak → `npm test` (after: T2)')).some((p) => p.startsWith('dependency cycle')));
+test('a spec whose choices are still open is not ready for Gate A', () => {
+  assert.ok(checkSpec(good.replace('Status: draft', 'Status: asking')).some((p) => p.includes('Status: asking')));
 });
 
 // UI section and wireframes (gear wireframe)
@@ -59,7 +58,7 @@ const ui = (state, blocks) => good
   .replace('> Status: draft', `> Status: draft${state ? `\n> Wireframes: ${state}` : ''}`)
   .replace('## Out of scope', `## UI\n${blocks}\n## Out of scope`)
   .replace('streak → `npm test`', 'streak → `npm test` (screens: habit-list)')
-  .replace('(after: T1)', '(after: T1) (screens: settings)');
+  .replace('resets it → `npm test`', 'resets it → `npm test` (screens: settings)');
 const drawnNew = '### Screen `habit-list` — new\n| ![m](wireframes/habit-list-mobile.png) | ![d](wireframes/habit-list-desktop.png) |\nSource: [h](wireframes/habit-list.html)\n1. Header\n';
 
 test('a spec with a drawn new screen and a style screen passes', () => {
@@ -97,6 +96,6 @@ test('bad screen names, kinds and task links are reported', () => {
   assert.ok(problems.some((p) => p.includes('must read: Screen `<kebab-name>`')));
   assert.ok(problems.includes('screen settings has kind "modal"; use new, layout or style'));
   assert.ok(problems.includes('T1 names unknown screen habit-list'));
-  assert.ok(checkSpec(good.replace('(after: T1)', '(after: T1) (screens: x)')).some((p) => p.includes('no "## UI" section')));
+  assert.ok(checkSpec(good.replace('resets it → `npm test`', 'resets it → `npm test` (screens: x)')).some((p) => p.includes('no "## UI" section')));
   assert.ok(checkSpec(ui('done', `${drawnNew}### Screen \`settings\` — style\ny\n`).replace(' (screens: settings)', '')).includes('screen settings is built by no task (add "(screens: settings)" to a task)'));
 });

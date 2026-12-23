@@ -10,4 +10,4 @@ Components no gear calls; agents or Quan use them when needed.
 
 - On-demand: skills/writing-for-agents
 
-MCP servers (declared in `.mcp.json`, spec §3.2): `playwright` — browser automation; G3 and G4 use it to reach UI states that need clicks. Pin exact versions; never `@latest`.
+MCP servers (declared in `.mcp.json`, spec §3.2): `playwright` — browser automation; the auto gear uses it to reach UI states that need clicks. Pin exact versions; never `@latest`.

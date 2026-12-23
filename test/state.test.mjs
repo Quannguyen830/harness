@@ -2,16 +2,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decide, featureStep, sortTickets, ticketOf, parseTasks, parseStatus, feedbackItems, unanswered, lastHarnessReplyAt } from '../scripts/lib/state.mjs';
 
-const GRILL_DONE = '# Grill\nStatus: done\n';
-const spec = (status, tasks, extra = '') => `# Spec\n> Status: ${status}\n\n## Tasks\n${tasks.join('\n')}\n${extra}`;
+const spec = (status, tasks, extra = '') => `# Spec\n> Status: ${status}\n\n## Done when\n${tasks.join('\n')}\n${extra}`;
 const pr = (over = {}) => ({ number: 7, url: 'https://x/pull/7', isDraft: true, unansweredAt: null, ...over });
-const feature = (over = {}) => ({ dir: '001-streaks', branch: 'feature/001-streaks', grill: GRILL_DONE, spec: null, pr: null, ...over });
+const feature = (over = {}) => ({ dir: '001-streaks', branch: 'feature/001-streaks', spec: null, pr: null, ...over });
 const base = (over = {}) => ({ harnessProject: true, idea: null, otherDocs: [], features: [], staleBranch: null, ...over });
 
-test('parseTasks reads ids, done state, deps, screens', () => {
+test('parseTasks reads ids, done state, screens', () => {
   assert.deepEqual(parseTasks('- [x] T1: Model (covers: A1)\n- [ ] T2: UI (covers: A2) (after: T1) (screens: habit-list, settings)\nnoise'), [
-    { id: 'T1', done: true, title: 'Model', after: [], screens: [] },
-    { id: 'T2', done: false, title: 'UI', after: ['T1'], screens: ['habit-list', 'settings'] },
+    { id: 'T1', done: true, title: 'Model', screens: [] },
+    { id: 'T2', done: false, title: 'UI', screens: ['habit-list', 'settings'] },
   ]);
 });
 
@@ -22,29 +21,26 @@ test('parseStatus handles quoted and plain lines', () => {
 });
 
 test('featureStep walks one feature through its life', () => {
-  assert.equal(featureStep(feature({ grill: null })).step, 'grill');
-  assert.equal(featureStep(feature({ grill: '# G\nStatus: in-progress' })).step, 'grill');
-  assert.equal(featureStep(feature()).step, 'spec');
+  assert.equal(featureStep(feature()).step, 'ask', 'the branch exists, its spec does not yet');
+  assert.equal(featureStep(feature({ spec: spec('asking', ['- [ ] T1: <result>']) })).step, 'ask');
   assert.match(featureStep(feature({ spec: spec('draft', ['- [ ] T1: a']) })).reason, /no draft PR/);
   assert.equal(featureStep(feature({ spec: spec('draft', ['- [ ] T1: a']), pr: pr() })).step, 'gate-a');
-  const s = featureStep(feature({ spec: spec('approved', ['- [x] T1: a', '- [ ] T2: b (after: T1)', '- [ ] T3: c (after: T2)']), pr: pr() }));
-  assert.deepEqual([s.step, s.task], ['execute', 'T2']);
-  assert.equal(featureStep(feature({ spec: spec('approved', ['- [x] T1: a']), pr: pr() })).step, 'pr');
-  const b = featureStep(feature({ spec: spec('approved', ['- [x] T1: a']), pr: pr({ isDraft: false }) }));
-  assert.equal(b.step, 'gate-b');
-  assert.match(b.reason, /fit score/);
-  assert.doesNotMatch(featureStep(feature({ spec: spec('approved', ['- [x] T1: a'], 'Fit score: 4 — ok\n'), pr: pr({ isDraft: false }) })).reason, /fit score/);
+  const s = featureStep(feature({ spec: spec('approved', ['- [x] T1: a', '- [ ] T2: b', '- [ ] T3: c']), pr: pr() }));
+  assert.equal(s.step, 'build');
+  assert.match(s.reason, /T2: b/, 'it goes on from the first unticked line');
+  assert.match(featureStep(feature({ spec: spec('approved', ['- [x] T1: a']), pr: pr() })).reason, /have it checked/);
+  assert.equal(featureStep(feature({ spec: spec('approved', ['- [x] T1: a']), pr: pr({ isDraft: false }) })).step, 'gate-b');
 });
 
 test('wireframes pending: drawn after the draft PR opens, before Gate A, even after approval', () => {
   const ui = (status, wf) => spec(status, ['- [ ] T1: a (screens: habit-list)'], '').replace('> Status', `> Wireframes: ${wf}
 > Status`);
-  assert.equal(featureStep(feature({ spec: ui('draft', 'pending') })).step, 'spec', 'G2 opens the draft PR first');
+  assert.equal(featureStep(feature({ spec: ui('draft', 'pending') })).step, 'spec', 'the draft PR is opened first');
   const w = featureStep(feature({ spec: ui('draft', 'pending'), pr: pr() }));
   assert.equal(w.step, 'wireframe');
   assert.equal(featureStep(feature({ spec: ui('approved', 'pending'), pr: pr() })).step, 'wireframe', 'no task runs on undrawn screens');
   assert.equal(featureStep(feature({ spec: ui('draft', 'done'), pr: pr() })).step, 'gate-a');
-  const r = decide(base({ features: [feature({ dir: '001-a', spec: ui('draft', 'pending'), pr: pr() }), feature({ dir: '002-b', grill: null })] }));
+  const r = decide(base({ features: [feature({ dir: '001-a', spec: ui('draft', 'pending'), pr: pr() }), feature({ dir: '002-b' })] }));
   assert.deepEqual([r.step, r.kind], ['wireframe', 'work']);
 });
 
@@ -56,20 +52,20 @@ test('unanswered comment and open QUESTION', () => {
 test('decide: init, idea, idle', () => {
   assert.equal(decide(base({ harnessProject: false })).step, 'init');
   assert.equal(decide(base()).step, 'idle');
-  const r = decide(base({ idea: 'export', features: [feature({ grill: null })] }));
+  const r = decide(base({ idea: 'export', features: [feature()] }));
   assert.deepEqual([r.step, r.idea], ['route', 'export'], 'a new request is always allowed');
 });
 
 test('decide: work before needs-Quan, oldest feature first, waiting list', () => {
   const atGateA = feature({ dir: '001-a', branch: 'feature/001-a', spec: spec('draft', ['- [ ] T1: a']), pr: pr({ number: 1 }) });
   const working = feature({ dir: '002-b', branch: 'feature/002-b', spec: spec('approved', ['- [ ] T1: a']), pr: pr({ number: 2 }) });
-  const grilling = feature({ dir: '003-c', branch: 'feature/003-c', grill: null });
+  const grilling = feature({ dir: '003-c', branch: 'feature/003-c', spec: spec('asking', []) });
   const r = decide(base({ features: [atGateA, working, grilling] }));
-  assert.deepEqual([r.step, r.feature, r.task, r.kind], ['execute', '002-b', 'T1', 'work']);
-  assert.deepEqual(r.waiting.map((w) => [w.step, w.feature]), [['grill', '003-c'], ['gate-a', '001-a']]);
+  assert.deepEqual([r.step, r.feature, r.kind], ['build', '002-b', 'work']);
+  assert.deepEqual(r.waiting.map((w) => [w.step, w.feature]), [['ask', '003-c'], ['gate-a', '001-a']]);
 
   const r2 = decide(base({ features: [atGateA, grilling] }));
-  assert.deepEqual([r2.step, r2.feature, r2.kind], ['grill', '003-c', 'needs-quan']);
+  assert.deepEqual([r2.step, r2.feature, r2.kind], ['ask', '003-c', 'needs-quan']);
 });
 
 test('decide: feedback outranks everything; stale branch adds cleanup', () => {
@@ -86,18 +82,18 @@ test('feedback helpers: harness replies close earlier comments', () => {
     comments: [
       { body: 'approved', createdAt: '2026-01-01' },
       { body: '[harness] Spec approved.', createdAt: '2026-01-02' },
-      { body: 'Fit: 4 — good', createdAt: '2026-01-04' },
+      { body: 'looks good', createdAt: '2026-01-04' },
     ],
   };
   const inline = [{ body: 'off by one', created_at: '2026-01-06', user: { login: 'q' }, path: 'src/a.js', line: 3 }];
   assert.deepEqual(feedbackItems(p, inline).map((i) => i.kind), ['comment', 'review:COMMENTED', 'comment', 'inline']);
   assert.equal(lastHarnessReplyAt(p, inline), '2026-01-02');
-  assert.deepEqual(unanswered(p, inline).map((i) => i.body), ['rename it', 'Fit: 4 — good', 'off by one']);
+  assert.deepEqual(unanswered(p, inline).map((i) => i.body), ['rename it', 'looks good', 'off by one']);
 });
 
-test('a ready PR that conflicts with master goes back to the pr step', () => {
+test('a ready PR that conflicts with master goes back to the build step', () => {
   const s = featureStep(feature({ spec: spec('approved', ['- [x] T1: a']), pr: pr({ isDraft: false, conflicting: true }) }));
-  assert.equal(s.step, 'pr');
+  assert.equal(s.step, 'build');
   assert.match(s.reason, /conflicts with master/);
 });
 
@@ -109,14 +105,13 @@ test('decide: blocked when GitHub could not be read, instead of guessing', () =>
   assert.equal(decide(base({ idea: 'x', ghError: 'down' })).step, 'route', 'a new request still starts locally');
 });
 
-test('an auto branch goes from no PR to ready to merge, without a grill or spec', () => {
-  const auto = (p) => feature({ dir: 'bug-fix/label', branch: 'auto/bug-fix/label', grill: null, spec: null, pr: p });
+test('an auto branch goes from no PR to ready to merge, without a spec', () => {
+  const auto = (p) => feature({ dir: 'bug-fix/label', branch: 'auto/bug-fix/label', spec: null, pr: p });
   assert.equal(featureStep(auto(null)).step, 'auto');
   assert.equal(featureStep(auto(pr({ isDraft: false, conflicting: true }))).step, 'auto');
   assert.equal(featureStep(auto(pr({ isDraft: false, unansweredAt: '2026-12-19' }))).step, 'feedback');
   const ready = featureStep(auto(pr({ isDraft: false })));
   assert.equal(ready.step, 'gate-b');
-  assert.doesNotMatch(ready.reason, /fit score/);
   const r = decide(base({ features: [auto(null), feature({ spec: spec('approved', ['- [ ] T1: a']), pr: pr() })] }));
   assert.deepEqual([r.step, r.branch, r.kind], ['auto', 'auto/bug-fix/label', 'work']);
 });
@@ -144,8 +139,8 @@ test('sortTickets: ready ones oldest first; the rest wait for Quan with a reason
 
 test('decide: a ticket comes after open work, before waiting for Quan, and pauses at 3 waiting PRs', () => {
   const tickets = sortTickets([ticket(5, 'bug-fix', 'ready-for-agent'), ticket(6, 'full', 'needs-quan')], [], []);
-  const atGate = (n) => feature({ dir: `a${n}`, branch: `auto/feature/a${n}`, grill: null, pr: pr({ number: n, isDraft: false }) });
-  const unfinished = feature({ dir: 'b', branch: 'auto/feature/b', grill: null });
+  const atGate = (n) => feature({ dir: `a${n}`, branch: `auto/feature/a${n}`, pr: pr({ number: n, isDraft: false }) });
+  const unfinished = feature({ dir: 'b', branch: 'auto/feature/b' });
   const r = decide(base({ tickets }));
   assert.deepEqual([r.step, r.kind, r.issue, r.playbook], ['ticket', 'work', 5, 'bug-fix']);
   assert.deepEqual(r.waiting.map((w) => w.issue), [6]);
