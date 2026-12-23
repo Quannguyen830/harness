@@ -44,10 +44,10 @@ For any other choice, take the simplest option and report it. A choice fills a g
 
 You can't check your own work: you would check what you meant to build. Commit, then start one fresh subagent with the brief in [verifier.md](verifier.md). A change to docs only needs no verifier.
 
-- **`FAIL`:** rerun its command. If the failure is real, fix it, add a test when one can catch it, and start a fresh verifier on the new commit. After three failed rounds, stop and ask.
-- **`PASS` or `PASS+NOTES`:** go on. A note is worth fixing only if it is cheap and inside the goal.
+- **`FAIL`:** rerun its command. If the failure is real, fix it, add a test when one can catch it, and have the new commit checked with the recheck brief: a fresh verifier that looks only at what changed since the last checked commit. After three failed rounds, stop and ask.
+- **`PASS` or `PASS+NOTES`:** stop changing code and open the PR. The notes go into it for Quan to decide on, however cheap they are to fix: every fix costs another round.
 
-The verdict covers the commit it ran on. Code changed after it needs a new one.
+The verdict covers the commit it ran on. Code changed after it needs a recheck.
 
 ## 4. Open the PR
 
@@ -55,7 +55,7 @@ Fetch, and rebase onto `origin/master` if it moved (verify again; check again on
 
 - `## Why`: the goal.
 - `## What changed`: what is different for the user, and the choices you made.
-- `## Verification`: the verdict, the commit it ran on, and its evidence (commands with output, or numbers before and after).
+- `## Verification`: the verdict, the commit it ran on, its evidence (commands with output, or numbers before and after), and the verifier's open notes. After a recheck, name both commits and what each round covered.
 - `## Undo`: "Revert this PR", or what a revert leaves behind.
 
 End the body with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.

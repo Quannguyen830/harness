@@ -30,7 +30,7 @@ If a spec change touches tasks already committed, rework their code in this same
 ## 3. Apply — docs first, then code
 
 1. Edit the docs, then the code, test-first where behaviour changes (`harness:tdd`).
-2. If code changed, run the `verify` command from `harness.json` and read the result. Don't push on red. Then have the change checked again as step 3 of `harness:auto` says, and put the new verdict in the PR body.
+2. If code changed, run the `verify` command from `harness.json` and read the result. Don't push on red. Then have the change rechecked as step 3 of `harness:auto` says, with Quan's comment as what failed, and put the new verdict in the PR body.
 3. If the code change touches a screen and the PR body has a `## UI` section, capture that screen's states again into `screenshots/` (as [approved-spec.md](../auto/approved-spec.md) describes), push, then point every image link in the body at the new commit sha and run `gh pr edit <number> --body-file <file>`. Links pinned to the old sha keep showing the old screen.
 
 ## 4. Log every correction (harness spec §8)
