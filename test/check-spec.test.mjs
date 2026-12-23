@@ -7,57 +7,59 @@ const good = `# Spec: Streaks
 > Status: draft
 
 ## Problem
-p
-## Scope
-s
-## User stories
-u
-## Acceptance criteria
-- A1 (US1): WHEN a habit is ticked, THE app SHALL extend the streak.
-- A2 (US1): IF a day is missed, THEN THE app SHALL reset the streak.
-## Test seams
-- CLI: catches all; misses nothing
+A habit tracker without streaks gives no reason to come back tomorrow.
+
 ## Decisions
-## Tasks
-- [ ] T1: Streak model (covers: A1)
-- [ ] T2: Reset rule and update docs/product.md (covers: A2) (after: T1)
+- A missed day resets the streak, because that is what a streak means. Not a pause: it hides missed days.
+
+## Done when
+- [ ] T1: Ticking a habit extends its streak → \`npm test\`
+- [ ] T2: A missed day resets it → \`npm test\` (after: T1)
+
+## Out of scope
+- Reminders
 `;
 
-test('a consistent spec passes', () => {
+test('a consistent half-page spec passes', () => {
   assert.deepEqual(checkSpec(good), []);
+  assert.deepEqual(checkSpec(good.replaceAll('\n', '\r\n')), [], 'also with Windows line endings');
 });
 
-test('the untouched template fails on placeholders', () => {
+test('the untouched template fails on placeholders only, so its sections are the right ones', () => {
   const problems = checkSpec(fs.readFileSync('templates/spec.md', 'utf8'));
   assert.ok(problems.some((p) => p.includes('placeholders')));
+  assert.deepEqual(problems.filter((p) => /section|words|no "Done when"/.test(p)), []);
 });
 
-test('uncovered criterion, unknown cover, unknown dep are reported', () => {
-  const bad = good
-    .replace('(covers: A2) (after: T1)', '(covers: A9) (after: T7)');
-  const problems = checkSpec(bad);
-  assert.ok(problems.includes('A2 is covered by no task'));
-  assert.ok(problems.includes('T2 covers unknown A9'));
-  assert.ok(problems.includes('T2 depends on unknown T7'));
+test('missing, empty and extra sections are reported', () => {
+  assert.ok(checkSpec(good.replace('## Decisions', '## Choices')).includes('missing section "## Decisions"'));
+  assert.ok(checkSpec(good.replace('- Reminders', '')).includes('section "## Out of scope" is empty'));
+  assert.ok(checkSpec(`${good}\n## User stories\nx\n`).some((p) => p.startsWith('section "## User stories" does not belong')));
 });
 
-test('cycles and missing sections are reported', () => {
-  const cyc = good.replace('- [ ] T1: Streak model (covers: A1)', '- [ ] T1: Streak model (covers: A1) (after: T2)').replace('## Test seams\n', '');
-  const problems = checkSpec(cyc);
-  assert.ok(problems.some((p) => p.startsWith('dependency cycle')));
-  assert.ok(problems.includes('missing section "## Test seams"'));
+test('more than half a page is reported; the UI section and comments do not count', () => {
+  const long = 'word '.repeat(260);
+  assert.ok(checkSpec(good.replace('- Reminders', `- ${long}`)).some((p) => /words; half a page/.test(p)));
+  assert.deepEqual(checkSpec(good.replace('- Reminders', `- Reminders\n<!-- ${long} -->`)), []);
+  assert.ok(!checkSpec(`${good}\n## UI\n${long}\n`).some((p) => /words; half a page/.test(p)));
 });
 
-test('product.md must be updated by some task', () => {
-  assert.ok(checkSpec(good.replace(' and update docs/product.md', '')).some((p) => p.includes('product.md')));
+test('the problem is one line, and every "Done when" line names its check', () => {
+  assert.ok(checkSpec(good.replace('tomorrow.', 'tomorrow.\nAnd more.')).some((p) => p.includes('one sentence')));
+  assert.ok(checkSpec(good.replace(' → `npm test` (after: T1)', ' (after: T1)')).some((p) => p.startsWith('T2 names no check')));
+});
+
+test('unknown dependencies and cycles are reported', () => {
+  assert.ok(checkSpec(good.replace('(after: T1)', '(after: T7)')).includes('T2 depends on unknown T7'));
+  assert.ok(checkSpec(good.replace('streak → `npm test`', 'streak → `npm test` (after: T2)')).some((p) => p.startsWith('dependency cycle')));
 });
 
 // UI section and wireframes (gear wireframe)
 const ui = (state, blocks) => good
   .replace('> Status: draft', `> Status: draft${state ? `\n> Wireframes: ${state}` : ''}`)
-  .replace('## Decisions', `## UI\n${blocks}\n## Decisions`)
-  .replace('(covers: A1)', '(covers: A1) (screens: habit-list)')
-  .replace('(covers: A2) (after: T1)', '(covers: A2) (after: T1) (screens: settings)');
+  .replace('## Out of scope', `## UI\n${blocks}\n## Out of scope`)
+  .replace('streak → `npm test`', 'streak → `npm test` (screens: habit-list)')
+  .replace('(after: T1)', '(after: T1) (screens: settings)');
 const drawnNew = '### Screen `habit-list` — new\n| ![m](wireframes/habit-list-mobile.png) | ![d](wireframes/habit-list-desktop.png) |\nSource: [h](wireframes/habit-list.html)\n1. Header\n';
 
 test('a spec with a drawn new screen and a style screen passes', () => {
@@ -95,6 +97,6 @@ test('bad screen names, kinds and task links are reported', () => {
   assert.ok(problems.some((p) => p.includes('must read: Screen `<kebab-name>`')));
   assert.ok(problems.includes('screen settings has kind "modal"; use new, layout or style'));
   assert.ok(problems.includes('T1 names unknown screen habit-list'));
-  assert.ok(checkSpec(good.replace('(covers: A1)', '(covers: A1) (screens: x)')).some((p) => p.includes('no "## UI" section')));
+  assert.ok(checkSpec(good.replace('(after: T1)', '(after: T1) (screens: x)')).some((p) => p.includes('no "## UI" section')));
   assert.ok(checkSpec(ui('done', `${drawnNew}### Screen \`settings\` — style\ny\n`).replace(' (screens: settings)', '')).includes('screen settings is built by no task (add "(screens: settings)" to a task)'));
 });

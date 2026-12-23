@@ -1,5 +1,5 @@
 ---
-description: Run the next harness step. "/next auto" keeps going until something needs Quan; "/next <request>" starts new work: a small or clear change runs to a checked PR, a big unclear one starts with a grill.
+description: Run the next harness step. "/next auto" keeps going until something needs Quan; "/next <request>" starts new work: most changes run straight to a checked PR; one with a decision to settle first starts with a grill.
 argument-hint: "[auto | <request>]"
 allowed-tools: Bash(node:*), Bash(git:*), Bash(gh:*), Read, Edit, Write, Glob, Grep, Skill, Agent
 ---
@@ -26,7 +26,7 @@ For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the p
 | `blocked` | Tell Quan the `reason` (GitHub could not be read). Do not guess a step or rerun in a loop. Stop. |
 | `idle` | Say no feature is open and ask for the next idea. Stop. |
 | `question` | Show the open question(s) with options and your default. Stop. |
-| `route` | A new request: pick its row below, then start it. |
+| `route` | A new request: choose its playbook and lane below, then start it. |
 | `auto` | Call the Skill tool with `harness:auto` to finish that branch; pass the `playbook` and `request` from the JSON. |
 | `ticket` | Work on ticket `#<issue>`: call the Skill tool with `harness:auto`; pass the `issue` and its `playbook`. The label already made the choice, so don't choose again. |
 | `grill` | Call the Skill tool with `harness:grill` (pass the idea if there is one). |
@@ -38,25 +38,41 @@ For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the p
 | `feedback` | Call the Skill tool with `harness:feedback` for the PR. |
 | `gate-b` | ⛔ Gate B. Give the PR link; ask Quan to review, comment `Fit: N — <one sentence>`, and merge. For an `auto/` PR, ask only to merge. Stop. |
 
-### A new request: one table, one choice
+### A new request: the kind of work, then the lane
 
-Check the last row first; otherwise take the first row that fits.
+**1. The kind of work.** Take the first row that fits.
 
-| The request | Call the Skill tool with |
+| The request | Playbook |
 |---|---|
-| Something is broken, slow or wrong | `harness:auto`, playbook `bug-fix` |
-| Same behaviour, better structure | `harness:auto`, playbook `refactoring` |
-| A question: "how does this work", "is X worth it" | `harness:auto`, playbook `investigation` |
-| A loose idea, or a choice between looks or behaviours | `harness:auto`, playbook `prototype` |
-| New behaviour with a clear goal | `harness:auto`, playbook `feature` |
-| **Full lane:** Quan says "full"; or it asks for a new screen or page (he approves a wireframe first); or it adds sign-in, payments or a new place where people's data is kept; or it is big *and* its goal is unclear | `harness:grill` |
+| Something is broken, slow or wrong | `bug-fix` |
+| Same behaviour, better structure | `refactoring` |
+| A question: "how does this work", "is X worth it" | `investigation` |
+| Quan asks to see or compare variants before he chooses | `prototype` |
+| Anything else that is new, clear or vague | `feature` |
 
-Pass the request in Quan's words. Name the row and the reason in one line and start; don't wait for an answer. Quan can switch it with one word.
+`investigation` and `prototype` end in chat: call `harness:auto` with the playbook and skip the lane.
+
+**2. The lane.** Look at the code and docs the request touches, then note every criterion that fits:
+
+| Criterion | Fits when | Doesn't fit |
+|---|---|---|
+| `data` | It adds or changes the shape of stored data: a table, a schema, a saved file, browser storage | Reading data that is already there |
+| `api` | It adds an API that other systems call, or changes one so that its callers break | A new optional CLI flag; a function only this repo calls |
+| `costly-choice` | Two or more ways are reasonable, Quan would care which, and undoing the wrong one takes more than one small commit | A detail with a sensible default: wording, a format, a limit |
+| `unclear-done` | You can't name the test, command or look that shows it is done without guessing what Quan wants | A detail is missing but the result is clear |
+| `asked` | Quan says "full" | |
+
+Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lane.mjs" <the criteria that fit, or nothing>`. It prints the `lane` and a `line` for the first commit.
+
+- `auto`: call the Skill tool with `harness:auto` and the playbook.
+- `full`: call the Skill tool with `harness:grill`.
+
+Pass the request in Quan's words, and the `line`. Say the playbook, the lane and the criteria that fit in one line and start; don't wait for an answer. Quan can switch it with one word.
 
 ### Requests about the backlog
 
 - **"Add to the backlog: …"**, or anything else that only writes or reads tickets: call the Skill tool with `harness:triage`. Nothing is built now.
-- **"Do #12":** read the ticket's labels. `ready-for-agent`: handle it as the `ticket` step. `full`: remove `needs-quan` and call `harness:grill` with the idea `#12 <title>`. Any other `needs-quan`: settle what it waits for with `harness:triage` first.
+- **"Do #12":** read the ticket's labels. `ready-for-agent`: handle it as the `ticket` step. `full`: remove `needs-quan` and call `harness:grill` with the idea `#12 <title>` and the `Lane:` line from the issue. Any other `needs-quan`: settle what it waits for with `harness:triage` first.
 
 ## 3. Auto mode
 

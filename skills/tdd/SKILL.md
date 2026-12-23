@@ -19,9 +19,9 @@ See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking g
 
 A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.
 
-**Test only at pre-agreed seams.** In a harness project the seams are agreed in the feature spec's "Test seams" section, approved by Quan at Gate A. Use those. If a task needs a seam the spec does not list, stop and ask (harness stop-and-ask rule) before writing that test. You can't test everything, so agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
+**Test only at pre-agreed seams.** In a harness project the spec's "Done when" lines name the check for each result, approved by Quan at Gate A: the seam is the public interface that check goes through. In the Auto lane, take the highest interface that already has tests. You can't test everything, so spend the effort on the critical paths and complex logic instead of every edge case.
 
-When proposing seams (G2 Spec), ask: "What's the public interface, and which seams should we test?" Give each proposed seam a one-line note on what it catches and what it misses.
+When choosing the check for a "Done when" line (G2 Spec), ask: "What's the public interface, and what would this check miss?"
 
 When the shape of that interface is itself in question, prefer a **deep module**: a small interface hiding a lot of behaviour, with the seam at that interface.
 

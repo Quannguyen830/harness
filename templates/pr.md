@@ -1,14 +1,14 @@
 Feature: `{{feature}}` · Spec: `docs/features/{{feature}}/spec.md`
 
-## Tasks
+## Done when
 
-<!-- One line per task: T<n> — <title> — <commit sha> — covers A1, A2 -->
-- T1 — <title> — <sha> — covers A1
+<!-- One line per `Done when` line of the spec, with the result of its check. -->
+- T1: <result> — <sha> — <check and its result>
 
-## Covers
+## Choices
 
-<!-- One line per acceptance criterion, and how it is met (test name). -->
-- A1: <criterion, short> — <how it is met; test name>
+<!-- What the spec left open and the builder decided, one line each; or "none". -->
+- <choice>
 
 ## Summary
 

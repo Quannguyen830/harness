@@ -29,32 +29,17 @@ const SPEC = `# Spec: Word count CLI
 > Feature: 001-word-count-cli · Grill: [grill.md](grill.md) · Created: 2026-11-18
 
 ## Problem
-Quan wants to count words in a text file from the terminal.
-
-## Scope
-### In scope
-Counting words in one file.
-### Out of scope (non-goals)
-Directories, stdin.
-
-## User stories
-### US1 — Count words (P1)
-Run the CLI on a file and see the count.
-Independent test: run it on a fixture file.
-
-## Acceptance criteria
-- A1 (US1): WHEN the CLI is given a file path, THE CLI SHALL print the number of whitespace-separated words.
-- A2 (US1): IF the file does not exist, THEN THE CLI SHALL exit with code 1 and print an error.
-
-## Test seams
-- count(text) function: catches counting rules; misses argv handling.
+Quan can't count the words of a text file from the terminal.
 
 ## Decisions
-- Words are split on any whitespace.
+- Words are split on any whitespace, because that needs no language rules. Not a tokenizer: too heavy.
 
-## Tasks
-- [ ] T1: Count words in a file (covers: A1)
-- [ ] T2: Error on a missing file and update docs/product.md (covers: A2) (after: T1)
+## Done when
+- [ ] T1: The CLI prints the number of words in a file → \`node --test\`
+- [ ] T2: A missing file exits 1 with an error → \`node --test\` (after: T1)
+
+## Out of scope
+- Directories, stdin
 `;
 
 test('workflow v2 on a real repo: feature branch, draft PR, two features, merge', () => {
