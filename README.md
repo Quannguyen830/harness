@@ -4,7 +4,7 @@ Quan's personal agentic harness for building software with Claude Code, packaged
 Spec (source of truth): [docs/spec.md](docs/spec.md).
 New here (Quan): start with the guided tour [docs/walkthrough.md](docs/walkthrough.md).
 
-Status: v0.4.0 — workflow v2, workflow rules shipped from the plugin, one version number, and the machine cleaned up so the harness is the only active plugin. See [docs/reports/2026-11-18-v0.4.md](docs/reports/2026-11-18-v0.4.md).
+Status: v0.5.0 — two lanes (straight to a checked PR, or a half-page spec Quan approves first), wireframes before code, and a backlog on GitHub Issues. See [docs/reports/2026-12-23-v0.5.md](docs/reports/2026-12-23-v0.5.md).
 
 ```
 upstream skills (mattpocock, pstack, ...)  →  harness (this repo)  →  your projects

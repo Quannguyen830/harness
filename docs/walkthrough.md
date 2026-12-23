@@ -9,8 +9,8 @@ Nên đọc theo thứ tự sau, mỗi phần khoảng 10–20 phút:
 2. **Mục 2:** đi lại từng version để thấy vì sao mọi thứ như bây giờ.
 3. **Mục 3:** tự mở sandbox và đối chiếu từng bước.
 4. **Mục 4:** đi qua repo harness, từng thư mục.
-5. **Mục 5:** trên máy bây giờ có gì (sau v0.4).
-6. **Mục 6:** feature có giao diện: wireframe trước khi code (v0.5, đang làm).
+5. **Mục 5:** trên máy có gì.
+6. **Mục 6:** feature có giao diện: wireframe trước khi code (v0.5).
 7. **Mục 7:** những gì đã cắt bớt ở v0.5 và vì sao.
 8. **Mục 8:** hai làn: khi nào Auto, khi nào Full, và spec nửa trang (v0.5).
 9. **Mục 9:** backlog: ghi việc để làm sau, `/next` tự lấy (v0.5).
@@ -115,6 +115,16 @@ Sau đó bạn tự chạy `/next`. Agent rebase PR #4 lên `master`, bạn cho 
 - **Dọn máy**, duyệt từng mục (danh sách đầy đủ ở spec §9.1): cài plugin harness từ GitHub; gỡ 10 plugin trùng (mattpocock-skills, context7, frontend-design, playwright, 3 hook an toàn, code-review, code-simplifier, figma); chuyển 2 file của context7 vào backup; cắt `~/.claude/CLAUDE.md` còn sở thích cá nhân. **Giữ nguyên:** 4 hook đang tắt, 3 plugin đang tắt, và marketplace của hooks.
 
 > **Một số version duy nhất từ 0.4.0.** Trước đây spec có số riêng (spec v0.3 đi với code v0.2, spec v0.4 đi với code v0.3). Từ giờ đầu spec ghi `Version: 0.4.0`, trùng với `plugin.json` và git tag.
+
+### v0.5: Hai làn, wireframe, backlog (PR #23–#25, #27–#32, #34–#36)
+**Mục tiêu:** việc nhỏ không phải trả giá cho cả quy trình, và việc lớn chỉ hỏi bạn những điều đáng hỏi.
+- **#24:** gear Wireframe. Bạn thấy và duyệt màn hình ở Gate A trước khi có code (mục 6).
+- **#25, #27, #28, #29:** thử đo benchmark rồi bỏ; cắt skill, script và 1 hook không dùng (mục 7); 2 hook an toàn còn lại hết chặn nhầm lệnh thường.
+- **#30, #32:** làn Auto, với 5 playbook phỏng theo pstack và một agent khác kiểm tra. Lựa chọn được ghi trên branch để phiên sau làm tiếp.
+- **#31:** backlog trên GitHub Issues (mục 9).
+- **#34:** chọn làn theo 4 tiêu chí, spec còn nửa trang. Cả hai là ý của bạn.
+- **#35:** Full = bạn duyệt nửa trang, rồi code y như Auto. Bỏ các gear Grill, Execute, PR và fit score.
+- **#36:** kiểm tra đạt thì dừng; kiểm tra lại chỉ xem phần vừa sửa.
 
 ---
 
@@ -261,7 +271,7 @@ node scripts/selftest.mjs
 
 ---
 
-## 5. Trên máy bây giờ (sau v0.4)
+## 5. Trên máy bây giờ
 
 | Ở đâu | Có gì |
 |---|---|
@@ -281,7 +291,7 @@ Tiếp theo: làm habit tracker, **bạn tự điều khiển**.
 
 ---
 
-## 6. Feature có giao diện (v0.5, đang làm)
+## 6. Feature có giao diện (v0.5)
 
 **Vấn đề.** Với feature có UI, bạn muốn **thấy màn hình và duyệt trước khi agent code**. Test không cho biết màn hình trông ra sao, và trước đây spec chỉ mô tả bằng chữ.
 

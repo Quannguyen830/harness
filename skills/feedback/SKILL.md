@@ -25,7 +25,7 @@ An Auto PR (`auto/` branch) has no spec: where the table says spec, change `docs
 | A question | Answer it in your reply; change nothing unless the answer shows a defect |
 | Ambiguous, or reaches into another feature | Stop and ask (a few in chat; many as `> QUESTION` blocks in the spec) |
 
-If a spec change touches tasks already committed, rework their code in this same branch and say which tasks in your reply. If it adds a result, add a `Done when` line; leave it unticked when it is too big for this step, and `/next` builds it.
+If a spec change touches tasks already committed, rework their code in this same branch and say which tasks in your reply. If it adds a result, add a `Done when` line; leave it unticked when it is too big for this step, and `/next` builds it. The PR body repeats the spec, so bring it up to date with `gh pr edit`.
 
 ## 3. Apply — docs first, then code
 
