@@ -1,6 +1,6 @@
 # Harness — Spec
 
-> Version: 0.4.0 — one number for the spec and the code: this spec describes the plugin at the same version and git tag (D25). `selftest` checks that the two match.
+> Version: 0.5.0 — one number for the spec and the code: this spec describes the plugin at the same version and git tag (D25). `selftest` checks that the two match.
 > History of each version, in Vietnamese for Quan: [walkthrough.md](walkthrough.md) §2.
 
 ## 1. What this is
@@ -414,11 +414,13 @@ The harness is judged on real projects by the intervention log. Cost of a sessio
 - Every change to `~/.claude` is listed first and approved by Quan item by item. Nothing is changed before that review.
 - **Exit criteria:** a fresh Claude Code session in any repo loads only the harness for workflow jobs (one of each).
 
-**v0.5: UI workflow** — exit criteria met in the sandbox (2026-12-05, [run notes](https://github.com/Quannguyen830/harness/blob/036209b/benchmarks/2026-12-05-v0.5-ui-features.md)); release pending.
-- Gear G2.5 Wireframe: screens Quan approves at Gate A before code (§4.10); G3 and G4 look at the built screens.
-- **Exit criteria:** in `harness-sandbox`, a live agent takes one feature with a new screen and one changing an existing screen through wireframes → approval → build → PR with screenshots.
-
-- **Auto lane** (§4.11): `/next <request>` takes clear or small work straight to a checked PR. **Exit criteria:** `--chars` takes under 4 minutes in the sandbox, verifier included, and passes the same tests as the Full lane's version.
+**v0.5: Two lanes, wireframes, backlog** — done (2026-12-23).
+- **Auto lane** (§4.11): `/next <request>` takes work with nothing to settle straight to a checked PR. The lane follows four criteria (D37).
+- **Full lane** (§4.1): Quan approves half a page, then the change is built the same way as in Auto (D38). An agent that didn't write the code checks it; a recheck covers only the fix (D39).
+- **Wireframes** (§4.10): Quan approves new and restructured screens at Gate A before code.
+- **Backlog** on GitHub Issues (§4.12).
+- **Cut** (D30, D31, D38): skills, scripts, a hook and a benchmark that weren't used, and the Full lane's own steps.
+- **Exit criteria, met in `harness-sandbox`:** one feature with a new screen and one changing a screen went through wireframes, approval and build (2026-12-05); `--chars` took about 3 minutes in the Auto lane, verifier included, against nearly 8 before (D33); ticket #11 went from the backlog through the new Full lane to a ready PR (2026-12-23).
 
 **Then: dogfood.** The habit tracker, with Quan driving.
 
