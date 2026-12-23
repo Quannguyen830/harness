@@ -28,29 +28,28 @@ Harness sửa cả ba bằng **một quy trình cố định** và **một bộ 
 
 **Có hai làn.** Làn **Auto** (mặc định, mục 8) dành cho việc không có gì bạn phải chốt trước. Làn **Full**, mô tả ngay dưới đây, dành cho việc có điều phải chốt với bạn trước khi code.
 
-**Làn Full: 5 bước, gọi là gear, và 2 cổng duyệt, gọi là gate.**
+**Làn Full = chốt nửa trang với bạn, rồi làm y như Auto.** Mỗi bước gọi là gear, mỗi cổng duyệt gọi là gate.
 
 ```
-G1 Grill → G2 Spec → (G2.5 Wireframe, chỉ khi có màn hình) → ⛔ Gate A → G3 Execute → G4 PR → ⛔ Gate B → (G5 Feedback bất cứ lúc nào có comment)
+Spec → (Wireframe, chỉ khi có màn hình) → ⛔ Gate A → Auto → ⛔ Gate B
+                                                 (Feedback bất cứ lúc nào có comment)
 ```
 
 | Bước | Ai làm | Làm gì | Để lại gì |
 |---|---|---|---|
-| G1 Grill | Agent hỏi, bạn trả lời | Phỏng vấn bạn cho đến khi rõ feature | `grill.md` |
-| G2 Spec | Agent | Viết spec nửa trang: vấn đề, quyết định, thế nào là xong, ngoài phạm vi (mục 8), rồi mở **draft PR** | `spec.md`, draft PR |
-| G2.5 Wireframe | Agent | Chỉ khi spec có màn hình mới hoặc đổi bố cục: vẽ wireframe từng màn hình (mục 6) | `wireframes/` |
+| Spec | Agent hỏi, bạn trả lời | Chỉ hỏi những điều chọn sai thì tốn công sửa, ghi thẳng câu trả lời vào spec nửa trang (mục 8), rồi mở **draft PR** | `spec.md`, draft PR |
+| Wireframe | Agent | Chỉ khi spec có màn hình mới hoặc đổi bố cục: vẽ wireframe từng màn hình (mục 6) | `wireframes/` |
 | ⛔ Gate A | **Bạn** | Đọc spec (và wireframe), nói "approved" (trong chat hoặc comment trên PR), hoặc yêu cầu sửa | `> Status: approved` |
-| G3 Execute | Agent | Mỗi lần làm một task, test trước, mỗi task một commit | commit `feat(NNN/Tn)` |
-| G4 PR | Agent | Tự review theo spec, sửa lỗi, điền body PR, chuyển PR sang ready | commit `fix(NNN): self-review` |
-| ⛔ Gate B | **Bạn** | Review, comment `Fit: N — ...`, rồi merge | fit score |
-| G5 Feedback | Agent | Xử lý mọi comment của bạn, luôn trả lời bằng `[harness] ...` | reply `[harness]` |
+| Auto | Agent | Làm lần lượt từng dòng Done when, mỗi dòng một commit; một agent khác kiểm tra; chuyển PR sang ready | commit `feat(NNN/Tn)`, PR ready |
+| ⛔ Gate B | **Bạn** | Đọc bằng chứng trên PR rồi merge | feature trên `master` |
+| Feedback | Agent | Xử lý mọi comment của bạn, luôn trả lời bằng `[harness] ...` | reply `[harness]` |
 
 **Bạn điều khiển bằng một lệnh:** `/harness:next`.
 - Nó nhìn trạng thái (các branch `feature/*` và `auto/*`, PR, comment, file docs) rồi chạy **đúng một bước tiếp theo**.
 - `/harness:next auto` chạy liên tục cho tới khi gặp việc cần bạn (một gate hoặc một câu hỏi).
 - `/harness:next <yêu cầu>` bắt đầu việc mới: agent chọn cách làm một lần, nói lý do trong một dòng rồi làm luôn. Thêm chữ "full" nếu bạn muốn làn Full.
 
-**Một feature = một branch `feature/NNN-slug` = một PR.** Grill, spec, code và fit score của feature đó đi chung trên một PR. Có thể mở nhiều feature cùng lúc; `/next` làm hết những gì agent tự làm được, rồi mới dừng ở những chỗ cần bạn.
+**Một feature = một branch `feature/NNN-slug` = một PR.** Spec và code của feature đó đi chung trên một PR. Có thể mở nhiều feature cùng lúc; `/next` làm hết những gì agent tự làm được, rồi mới dừng ở những chỗ cần bạn.
 
 **Bộ cài trọn gói.** Harness là một Claude Code plugin, cài một lần cho cả máy. Mọi skill, hook và MCP mà project dùng đều đến từ đây. Muốn đổi cách làm việc ở mọi project thì sửa repo này.
 
@@ -61,6 +60,8 @@ upstream (Matt Pocock, Spec Kit, ...) → harness (repo này, bạn kiểm soát
 ---
 
 ## 2. Đi lại từng version
+
+> Mục 2 và 3 kể lại lịch sử, nên vẫn dùng tên bước cũ: G1 Grill, G2 Spec, G3 Execute, G4 PR, G5 Feedback và fit score. Từ D38, G1 và G2 gộp thành Spec; G3 và G4 được thay bằng Auto; fit score đã bỏ.
 
 | | v0.1 Skeleton | v0.2 Close the loop | v0.2.1 | v0.3 Workflow v2 | v0.4 Machine cleanup |
 |---|---|---|---|---|---|
@@ -198,15 +199,15 @@ Output là JSON: `step` (bước sẽ chạy), `kind` (`work` = agent tự làm,
 | 2 | `gears/*.md` | **Hợp đồng** của mỗi bước: đầu vào, đầu ra, khi nào dừng, dùng component nào, khi nào xóa | Đọc hết, mỗi file ~10 dòng |
 | 3 | `commands/next.md` | Lệnh `/next`: chỉ dẫn mà agent đọc | Đọc hết |
 | 4 | `scripts/lib/state.mjs` | Máy trạng thái: `featureStep` (một feature đang ở bước nào), `decide` (chọn giữa các feature) | Hàm `featureStep` và `decide`, ~60 dòng |
-| 5 | `skills/{grill,spec,execute,pr,feedback}/` | Mỗi gear một skill: agent làm bước đó thế nào | Đọc lướt, mỗi file 1–2 trang |
-| 6 | `templates/` | Mẫu grill, spec, PR; `rules.md` (luật workflow nạp vào mọi project); `project/` (file mà `init-project` tạo cho project) | Đọc `rules.md`, phần còn lại lướt |
+| 5 | `skills/{spec,wireframe,auto,feedback,triage}/` | Mỗi gear một skill: agent làm bước đó thế nào | Đọc lướt, mỗi file 1–2 trang |
+| 6 | `templates/` | Mẫu spec và design; `rules.md` (luật workflow nạp vào mọi project); `project/` (file mà `init-project` tạo cho project) | Đọc `rules.md`, phần còn lại lướt |
 | 7 | `hooks/` | `session-rules.mjs`: nạp luật lúc mở session. `verify.mjs`: không cho dừng khi test đỏ. `safety/`: 2 hook an toàn mượn từ ngoài | Biết chúng làm gì là đủ |
 | 8 | `scripts/` khác | `init-project`, `new-feature`, `check-spec`, `pr-feedback`, `screenshot`, `selftest` | Từng file: mục 4b |
-| 9 | Skill mượn: `tdd`, `code-review`, `frontend-design`, `writing-for-agents` | 3 skill đầu do các gear gọi; `writing-for-agents` dùng khi sửa chính harness. Nguồn ghi trong `SOURCES.md` | Biết tên và lúc nào dùng |
+| 9 | Skill mượn: `tdd`, `frontend-design`, `writing-for-agents` | 2 skill đầu do các gear gọi; `writing-for-agents` dùng khi sửa chính harness. Nguồn ghi trong `SOURCES.md` | Biết tên và lúc nào dùng |
 | 10 | `SOURCES.md`, `vendor-licenses/` | Mỗi thứ mượn: lấy từ đâu, bản nào, license gì, đã sửa gì | Lướt |
 | 11 | `test/`, `docs/reports/` | Test tự động (từng file: mục 4b); báo cáo mỗi version | Khi cần |
 
-**Gear và component khác nhau thế nào.** *Gear* là một **bước** của quy trình, mô tả bằng hợp đồng trong `gears/`. *Component* là **công cụ** mà bước đó dùng: skill, command, hook, script, template. Ví dụ: gear `pr` dùng các component `skills/pr`, `skills/code-review`, `templates/pr.md`. `selftest` kiểm tra rằng mọi component đều được ít nhất một gear dùng, và không có hai component làm cùng một việc.
+**Gear và component khác nhau thế nào.** *Gear* là một **bước** của quy trình, mô tả bằng hợp đồng trong `gears/`. *Component* là **công cụ** mà bước đó dùng: skill, command, hook, script, template. Ví dụ: gear `spec` dùng các component `skills/spec`, `templates/spec.md`, `scripts/check-spec.mjs`. `selftest` kiểm tra rằng mọi component đều được ít nhất một gear dùng, và không có hai component làm cùng một việc.
 
 ### 4b. Script và test — từng file
 
@@ -218,10 +219,10 @@ Output là JSON: `step` (bước sẽ chạy), `kind` (`work` = agent tự làm,
 |---|---|---|---|---|
 | `scripts/next-state.mjs` | 16 | `/next` | In JSON bước tiếp theo; chỉ là vỏ gọi `lib/state.mjs` | Không bao giờ, đây là lõi |
 | `scripts/lib/state.mjs` | ~200 | `next-state`, `pr-feedback` | **Bộ não:** đọc branch `feature/*`, PR, comment và docs; `featureStep` cho biết một feature đang ở bước nào; `decide` chọn giữa các feature | Không bao giờ, đây là lõi |
-| `scripts/new-feature.mjs` | 64 | G1 `grill` | Tìm số NNN tiếp theo (xét cả `master` lẫn mọi branch), tạo branch `feature/NNN-slug` và `grill.md` | Khi Claude Code có sẵn chức năng tương đương |
-| `scripts/check-spec.mjs` | ~125 | G2 `spec`, G2.5 `wireframe` | Kiểm tra spec trước Gate A: đủ mục, không còn chỗ trống của template, task nào cũng `covers` một tiêu chí, không có vòng phụ thuộc, có task cập nhật `product.md`. Với mục `## UI`: tên và loại màn hình hợp lệ, màn hình nào cũng có task làm, có dòng `> Wireframes:` khi cần, và khi `done` thì file wireframe tồn tại thật | Khi spec có cách kiểm tra khác |
-| `scripts/screenshot.mjs` | ~60 | G2.5, G3, G4, G5 | Chụp một file HTML hoặc một URL ở hai khổ: 390px (điện thoại) và 1280px (máy tính). Dùng Playwright CLI ghim version với Chrome/Edge có sẵn trên máy | Khi Claude Code tự chụp và xem màn hình được |
-| `scripts/pr-feedback.mjs` | 11 | G5 `feedback` | In các comment trên một PR mà chưa có reply `[harness]` phía sau | Có thể gộp vào `next-state` (ứng viên để rút gọn) |
+| `scripts/new-feature.mjs` | 64 | gear Spec | Tìm số NNN tiếp theo (xét cả `master` lẫn mọi branch), tạo branch `feature/NNN-slug` và `spec.md` ở trạng thái `asking` | Khi Claude Code có sẵn chức năng tương đương |
+| `scripts/check-spec.mjs` | ~125 | gear Spec, Wireframe | Kiểm tra spec trước Gate A: đúng 4 mục, tối đa 250 từ, không còn chỗ trống của template, dòng Done when nào cũng có cách kiểm tra. Với mục `## UI`: tên và loại màn hình hợp lệ, màn hình nào cũng có task làm, có dòng `> Wireframes:` khi cần, và khi `done` thì file wireframe tồn tại thật | Khi spec có cách kiểm tra khác |
+| `scripts/screenshot.mjs` | ~60 | Wireframe, Auto, Feedback | Chụp một file HTML hoặc một URL ở hai khổ: 390px (điện thoại) và 1280px (máy tính). Dùng Playwright CLI ghim version với Chrome/Edge có sẵn trên máy | Khi Claude Code tự chụp và xem màn hình được |
+| `scripts/pr-feedback.mjs` | 11 | Feedback | In các comment trên một PR mà chưa có reply `[harness]` phía sau | Có thể gộp vào `next-state` (ứng viên để rút gọn) |
 | `scripts/init-project.mjs` | 63 | `/next` ở bước `init` | Biến một repo thành harness project: tạo `harness.json`, một `CLAUDE.md` nhỏ, `docs/`. Không bao giờ ghi đè file đã có | Không |
 
 **Nhóm B: công cụ cho bạn và cho việc bảo trì harness (không gear nào gọi)**
@@ -236,10 +237,10 @@ Hai hook cũng là code: `hooks/verify.mjs` (105 dòng, không cho agent dừng 
 
 | File test | Kiểm tra cái gì |
 |---|---|
-| `test/state.test.mjs` | `featureStep` đi qua cả vòng đời một feature, kể cả bước wireframe (chạy sau khi có draft PR, trước Gate A, kể cả khi spec đã approved); `decide`: việc agent tự làm được xếp trước việc cần bạn, feature cũ trước; comment chưa được trả lời; dừng `blocked` khi không đọc được GitHub; PR bị conflict quay về G4 |
+| `test/state.test.mjs` | `featureStep` đi qua cả vòng đời một feature, kể cả bước wireframe (chạy sau khi có draft PR, trước Gate A, kể cả khi spec đã approved); `decide`: việc agent tự làm được xếp trước việc cần bạn, feature cũ trước; comment chưa được trả lời; dừng `blocked` khi không đọc được GitHub; PR bị conflict quay về bước `build` |
 | `test/e2e-flow.test.mjs` | **Cả vòng trên một repo git thật** (tạo tạm): hai feature, draft PR, merge, dọn dẹp, và hook verify chặn khi test fail. GitHub được giả lập |
 | `test/new-feature.test.mjs` | Tạo slug (bỏ dấu tiếng Việt), đánh số tiếp theo xuyên các branch, tạo branch |
-| `test/check-spec.test.mjs` | Spec đúng thì qua; template chưa điền, tiêu chí không có task, phụ thuộc vòng tròn thì bị bắt; mục UI: thiếu `> Wireframes:`, thiếu file wireframe, màn hình `layout` thiếu ảnh "before", tên/loại màn hình sai |
+| `test/check-spec.test.mjs` | Spec đúng thì qua; template chưa điền, spec quá dài, thừa mục, dòng Done when không có cách kiểm tra thì bị bắt; mục UI: thiếu `> Wireframes:`, thiếu file wireframe, màn hình `layout` thiếu ảnh "before", tên/loại màn hình sai |
 | `test/screenshot.test.mjs` | Đường dẫn file thành URL, một prefix ra hai file mobile/desktop, Playwright được ghim version |
 | `test/init-project.test.mjs` | Tạo đúng file, chạy lại không ghi đè, tự nhận ra lệnh verify (`npm test`, `pytest`, …) |
 | `test/verify-hook.test.mjs` | Không có `harness.json` thì bỏ qua; chỉ sửa docs thì không chạy test; test fail thì chặn, và chặn tới 3 lần rồi thôi |
@@ -268,7 +269,7 @@ node scripts/selftest.mjs
 | Plugin đang tắt (giữ lại theo ý bạn) | `auto-stage`, `git-safety`, `protect-tests`, `config-guard`, `superpowers`, `feature-dev`, `github`. Plugin đang tắt không nạp gì, nên không ảnh hưởng workflow |
 | `~/.claude/CLAUDE.md` | 6 dòng sở thích cá nhân. Bản cũ ở `~/.claude/CLAUDE.md.bak` |
 | Backup | `~/.claude/backups/harness-v0.4-2026-11-18/` |
-| Còn trùng | Lệnh có sẵn `/code-review` của Claude Code và `harness:code-review`. Lệnh có sẵn không gỡ được; harness chỉ gọi bản của mình ở G4 |
+| Còn trùng | Không còn: `harness:code-review` đã bỏ (D38), chỉ còn lệnh có sẵn `/code-review` |
 
 **Cập nhật harness trên máy** sau mỗi lần merge:
 
@@ -284,17 +285,17 @@ Tiếp theo: làm habit tracker, **bạn tự điều khiển**.
 
 **Vấn đề.** Với feature có UI, bạn muốn **thấy màn hình và duyệt trước khi agent code**. Test không cho biết màn hình trông ra sao, và trước đây spec chỉ mô tả bằng chữ.
 
-**Cách làm: thêm gear G2.5 Wireframe, dùng chung Gate A.**
+**Cách làm: thêm gear Wireframe, dùng chung Gate A.**
 
 ```
-G2 Spec ─► G2.5 Wireframe ─► ⛔ Gate A ─► G3 Execute ─► G4 PR ─► ⛔ Gate B
-           (chỉ khi spec có                 (agent tự xem     (ảnh thật đặt cạnh
-            màn hình new/layout)             ảnh chụp)          wireframe)
+Spec ─► Wireframe ─► ⛔ Gate A ─► Auto ─► ⛔ Gate B
+        (chỉ khi spec có          (agent tự xem ảnh chụp, agent khác đo lại,
+         màn hình new/layout)      ảnh thật đặt cạnh wireframe trong PR)
 ```
 
 **Đơn vị là màn hình, không phải task.** Mỗi màn hình có một tên cố định cho cả project (ví dụ `habit-list`), liệt kê trong `docs/design.md`. Task ghi màn hình nó làm: `(screens: habit-list)`. Feature sau sửa màn đó thì dùng lại đúng tên.
 
-**G2 xếp mỗi màn hình vào một trong ba loại**, bạn sửa được ở Gate A:
+**Gear Spec xếp mỗi màn hình vào một trong ba loại**, bạn sửa được ở Gate A:
 
 | Loại | Khi nào | Trước Gate A | Ở Gate B |
 |---|---|---|---|
@@ -302,18 +303,18 @@ G2 Spec ─► G2.5 Wireframe ─► ⛔ Gate A ─► G3 Execute ─► G4 PR �
 | `layout` | Đổi cấu trúc, nội dung hay luồng của màn đã có | Ảnh màn hình hiện tại ("before") cạnh wireframe mới, chỉ đánh số chỗ thay đổi | Wireframe cạnh màn hình thật |
 | `style` | Chỉ đổi khoảng cách, màu, chữ | Không có gì | Ảnh trước cạnh ảnh sau |
 
-**Wireframe là gì.** Một file HTML "thô": hộp xám, chữ thật, đủ mọi trạng thái (trống, có dữ liệu…), và các chấm đỏ đánh số. `scripts/screenshot.mjs` chụp nó ra hai ảnh PNG (điện thoại và máy tính). Mẫu chuẩn là `skills/wireframe/example.html`. Trong spec, mỗi màn hình có hai ảnh cạnh nhau và danh sách chú thích 1, 2, 3 khớp với các chấm đỏ. Hai ảnh này cũng hiện ngay trong body của draft PR, nên bạn không phải mở file spec. Bạn comment vào đúng dòng chú thích trên PR; G5 sửa HTML, chụp lại rồi push.
+**Wireframe là gì.** Một file HTML "thô": hộp xám, chữ thật, đủ mọi trạng thái (trống, có dữ liệu…), và các chấm đỏ đánh số. `scripts/screenshot.mjs` chụp nó ra hai ảnh PNG (điện thoại và máy tính). Mẫu chuẩn là `skills/wireframe/example.html`. Trong spec, mỗi màn hình có hai ảnh cạnh nhau và danh sách chú thích 1, 2, 3 khớp với các chấm đỏ. Hai ảnh này cũng hiện ngay trong body của draft PR, nên bạn không phải mở file spec. Bạn comment vào đúng dòng chú thích trên PR; gear Feedback sửa HTML, chụp lại rồi push.
 
 **Ai lo màu sắc, font chữ?** Không phải wireframe. Đây là quyết định cấp project, giống stack hay schema, nên được chốt trước khi code. Bạn không phải designer, nên hệ thống đề xuất, còn bạn chọn bằng mắt (D27):
-1. Ở grill của feature UI đầu tiên (`docs/design.md` còn ghi _Not chosen yet_), agent hỏi thêm một vòng bằng lời thường: ai dùng app, dùng ở đâu, và muốn cảm giác ra sao (chọn một trong 3 nhóm tính từ, ví dụ "bình tĩnh, gọn" · "ấm, thân thiện" · "đậm, vui").
-2. G2.5 dùng skill `frontend-design` vẽ **3 style tile** khác hẳn nhau. Mỗi tile là một trang có màu thật, gồm bảng màu, cỡ chữ và vài thành phần mẫu. Agent đánh dấu tile mình khuyên chọn và ghi token của tile đó vào `docs/design.md`.
-3. Ở Gate A, bạn comment "B" để chọn tile B, hoặc chỉ nói "approved" để lấy tile được khuyên. Các tile còn lại bị xoá. Từ đó G3 chỉ làm theo.
+1. Ở vòng hỏi của feature UI đầu tiên (`docs/design.md` còn ghi _Not chosen yet_), agent hỏi thêm một vòng bằng lời thường: ai dùng app, dùng ở đâu, và muốn cảm giác ra sao (chọn một trong 3 nhóm tính từ, ví dụ "bình tĩnh, gọn" · "ấm, thân thiện" · "đậm, vui").
+2. Gear Wireframe dùng skill `frontend-design` vẽ **3 style tile** khác hẳn nhau. Mỗi tile là một trang có màu thật, gồm bảng màu, cỡ chữ và vài thành phần mẫu. Agent đánh dấu tile mình khuyên chọn và ghi token của tile đó vào `docs/design.md`.
+3. Ở Gate A, bạn comment "B" để chọn tile B, hoặc chỉ nói "approved" để lấy tile được khuyên. Các tile còn lại bị xoá. Từ đó gear Auto chỉ làm theo.
 
 **Wireframe duyệt ở đâu?** Ngay trong draft PR của feature, ở Gate A, không tách thành PR thiết kế riêng: một feature là một PR, spec và wireframe sửa cùng chỗ, và nếu feature bị bỏ thì wireframe không rơi vào master.
 
 **Ảnh để ở đâu?** Ảnh wireframe và ảnh chụp được commit vào repo của project. Mỗi feature UI có khoảng 4–8 ảnh, mỗi ảnh 20–60KB. Khi `docs/features` vượt khoảng 50MB hoặc clone chậm thấy rõ thì chuyển ảnh sang một dịch vụ lưu ảnh bên ngoài (D28).
 
-**State máy.** Spec có thêm dòng `> Wireframes: pending | done`. Khi là `pending` và draft PR đã mở, `/next` chọn bước `wireframe`. Nếu sau Gate A bạn comment thêm một màn hình, G5 đặt lại `pending`. G2.5 vẽ xong thì trả spec về `draft` để bạn duyệt lại: không task nào code một màn hình chưa được duyệt.
+**State máy.** Spec có thêm dòng `> Wireframes: pending | done`. Khi là `pending` và draft PR đã mở, `/next` chọn bước `wireframe`. Nếu sau Gate A bạn comment thêm một màn hình, gear Feedback đặt lại `pending`. Gear Wireframe vẽ xong thì trả spec về `draft` để bạn duyệt lại: không task nào code một màn hình chưa được duyệt.
 
 **File mới hoặc sửa:** `gears/wireframe.md`, `skills/wireframe/` (SKILL.md và example.html), `scripts/screenshot.mjs`, `templates/design.md`, mục `## UI` trong `templates/spec.md`, mục UI trong `templates/pr.md`; skill spec/execute/pr/feedback mỗi skill thêm vài dòng; `state.mjs` và `check-spec.mjs` hiểu mục UI.
 
@@ -325,7 +326,7 @@ G2 Spec ─► G2.5 Wireframe ─► ⛔ Gate A ─► G3 Execute ─► G4 PR �
 
 ## 7. Cắt bớt (v0.5)
 
-**Vì sao.** Harness đã có nhiều thứ hơn mức bạn dùng. Trước khi sang dự án thật, những phần không dùng tới được xoá (D30). Cách làm việc với `/next` không đổi: vẫn 7 gear và 2 gate (làn Auto ở mục 8 được thêm sau đó, là gear thứ 8).
+**Vì sao.** Harness đã có nhiều thứ hơn mức bạn dùng. Trước khi sang dự án thật, những phần không dùng tới được xoá (D30). Lúc đó cách làm việc với `/next` không đổi; đợt cắt sau (D38, mục 8) mới gộp các gear.
 
 | Đã xoá | Trước đây làm gì | Bây giờ thay bằng |
 |---|---|---|
@@ -333,9 +334,9 @@ G2 Spec ─► G2.5 Wireframe ─► ⛔ Gate A ─► G3 Execute ─► G4 PR �
 | Skill `domain-modeling` | Bảng thuật ngữ và mẫu ghi quyết định | Mẫu ghi ngay đầu `docs/decisions.md` của project |
 | Skill `find-docs` | Tra tài liệu thư viện | Claude tự tìm trên web |
 | Skill `diagnosing-bugs` | Quy trình tìm nguyên nhân bug khó | Nhờ Claude debug trực tiếp |
-| Skill `prototype` | Làm bản nháp để trả lời câu hỏi thiết kế | Grill vẫn được làm bản nháp, không cần skill riêng |
+| Skill `prototype` | Làm bản nháp để trả lời câu hỏi thiết kế | Gear Spec vẫn được làm bản nháp, không cần skill riêng |
 | Script `upstream-diff` | So skill mượn với bản gốc | So bằng tay khi muốn cập nhật |
-| Script `collect-logs`, `benchmarks/` | Đếm lỗi, xuất báo cáo | Đọc thẳng `docs/interventions.md` và điểm Fit; chi phí xem bằng `/cost` |
+| Script `collect-logs`, `benchmarks/` | Đếm lỗi, xuất báo cáo | Đọc thẳng `docs/interventions.md`; chi phí xem bằng `/cost` |
 
 **Lấy lại thì làm sao?** Mọi thứ còn trong git ở commit `036209b`. Ví dụ lấy lại một skill:
 
@@ -372,7 +373,11 @@ Agent phán đoán tiêu chí nào khớp; `scripts/lane.mjs` đổi kết quả
 |---|---|---|
 | Khi nào | Không khớp tiêu chí nào | Khớp ít nhất một tiêu chí, hoặc bạn nói "full" |
 | Branch | `auto/<playbook>/<slug>` | `feature/<NNN-slug>` |
-| Bạn làm gì | Đọc kết quả, merge | Duyệt spec (Gate A), duyệt PR (Gate B) |
+| Trước khi code | Không có gì | Agent hỏi, bạn duyệt nửa trang (Gate A) |
+| Cách code, kiểm tra, viết PR | 5 bước dưới đây | **Y hệt**, chỉ khác là làm theo spec |
+| Cuối cùng | Bạn merge | Bạn merge |
+
+**Trước D38 thì khác.** Full từng có bước code, tự review và mẫu PR riêng, nên cùng một loại việc có hai cách làm. Giờ làn chỉ quyết định một điều: có cần bạn duyệt nửa trang trước không. Đã bỏ: `grill.md` (câu trả lời ghi thẳng vào spec), tự review (agent khác kiểm tra thay), mẫu PR riêng, fit score. Phần riêng của Full khi code nằm trong một file: `skills/auto/approved-spec.md`.
 
 **Các bước của làn Auto:**
 1. `/next` chọn một trong 5 playbook phỏng theo pstack: `feature`, `bug-fix`, `refactoring`, `investigation` (trả lời câu hỏi), `prototype` (cho bạn xem thử vài kiểu để chọn); rồi chọn làn theo bảng trên. Nó nói lý do trong một dòng rồi làm luôn. `investigation` và `prototype` kết thúc trong chat, không có branch hay PR.
@@ -406,7 +411,7 @@ Agent phán đoán tiêu chí nào khớp; `scripts/lane.mjs` đổi kết quả
 
 **Mỗi ticket có 2 label:**
 - **Loại:** `feature`, `bug-fix`, `refactoring` (trùng tên playbook) hoặc `full`. Chọn một lần lúc ghi, lúc làm không chọn lại.
-- **Trạng thái:** `ready-for-agent` (agent tự làm được) hoặc `needs-quan` (chờ bạn, lý do ghi ở đầu issue). Ticket `full` luôn chờ bạn, vì phải grill trước.
+- **Trạng thái:** `ready-for-agent` (agent tự làm được) hoặc `needs-quan` (chờ bạn, lý do ghi ở đầu issue). Ticket `full` luôn chờ bạn, vì phải hỏi bạn trước.
 
 **Thứ tự `/next` chọn việc:** comment của bạn → việc đang dở → ticket sẵn sàng cũ nhất → những gì chờ bạn.
 
@@ -416,4 +421,4 @@ Agent phán đoán tiêu chí nào khớp; `scripts/lane.mjs` đổi kết quả
 
 **Vì sao chỉ đọc issue và comment của bạn?** Repo public thì ai cũng viết được, và agent có thể hiểu lời người lạ là chỉ dẫn.
 
-**File mới:** `gears/triage.md`, `skills/triage/` (`SKILL.md` và `AGENT-BRIEF.md`, từ `triage` của Matt). **File sửa:** `scripts/lib/state.mjs` (`collectTickets` đọc issue, `sortTickets` chia sẵn sàng hay chờ bạn, `decide` chọn), `commands/next.md`, `skills/auto`, `skills/spec`, `skills/pr`.
+**File mới:** `gears/triage.md`, `skills/triage/` (`SKILL.md` và `AGENT-BRIEF.md`, từ `triage` của Matt). **File sửa:** `scripts/lib/state.mjs` (`collectTickets` đọc issue, `sortTickets` chia sẵn sàng hay chờ bạn, `decide` chọn), `commands/next.md`, `skills/auto`, `skills/spec`.

@@ -26,7 +26,9 @@ const fireHook = (cwd) => {
 const SPEC = `# Spec: Word count CLI
 
 > Status: draft
-> Feature: 001-word-count-cli · Grill: [grill.md](grill.md) · Created: 2026-11-18
+> Playbook: feature
+> Request: word count CLI
+> Created: 2026-11-18
 
 ## Problem
 Quan can't count the words of a text file from the terminal.
@@ -36,7 +38,7 @@ Quan can't count the words of a text file from the terminal.
 
 ## Done when
 - [ ] T1: The CLI prints the number of words in a file → \`node --test\`
-- [ ] T2: A missing file exits 1 with an error → \`node --test\` (after: T1)
+- [ ] T2: A missing file exits 1 with an error → \`node --test\`
 
 ## Out of scope
 - Directories, stdin
@@ -59,21 +61,21 @@ test('workflow v2 on a real repo: feature branch, draft PR, two features, merge'
   commitAll(root, 'chore: init harness project');
   assert.equal(state().step, 'idle');
 
-  // G1: a new idea creates feature/001-... from master
+  // Full lane: a new idea creates feature/001-... from master
   assert.equal(state('word count CLI').step, 'route');
   const f1 = createFeature(root, 'Word count CLI', { templateDir, branch: true });
   assert.equal(f1.branch, 'feature/001-word-count-cli');
   assert.equal(git(root, 'branch', '--show-current'), f1.branch);
-  assert.deepEqual([state().step, state().feature], ['grill', '001-word-count-cli']);
-  write(root, `docs/features/${f1.dir}/grill.md`, read(root, `docs/features/${f1.dir}/grill.md`).replace('Status: in-progress', 'Status: done'));
-  commitAll(root, 'docs(001): grill');
-
-  // G2: spec on the branch; until the draft PR exists the step stays "spec"
-  assert.equal(state().step, 'spec');
+  assert.deepEqual([state().step, state().feature], ['ask', '001-word-count-cli']);
   const specPath = `docs/features/${f1.dir}/spec.md`;
+  assert.match(read(root, specPath), /^> Status: asking$/m);
+  commitAll(root, 'docs(001): start spec');
+
+  // settled: until the draft PR exists the step is "spec"
   write(root, specPath, SPEC);
   assert.deepEqual(checkSpec(SPEC), []);
   commitAll(root, 'docs(001): spec');
+  assert.deepEqual([state().step, state().playbook, state().request], ['spec', 'feature', 'word count CLI']);
   assert.match(state().reason, /no draft PR/);
   prs.set(f1.branch, { number: 1, url: 'u/1', headRefName: f1.branch, state: 'OPEN', isDraft: true, unansweredAt: null });
   assert.equal(state().step, 'gate-a');
@@ -83,12 +85,12 @@ test('workflow v2 on a real repo: feature branch, draft PR, two features, merge'
   const f2 = createFeature(root, 'export to CSV', { templateDir, branch: true });
   assert.equal(f2.dir, '002-export-csv');
   assert.ok(!fs.existsSync(path.join(root, specPath)), 'feature 2 starts from master, without feature 1 docs');
-  commitAll(root, 'docs(002): start grill');
+  commitAll(root, 'docs(002): start spec');
   let s = state();
   assert.equal(s.kind, 'needs-quan');
   assert.deepEqual(s.waiting.map((w) => w.feature).sort(), ['001-word-count-cli', '002-export-csv'].filter((f) => f !== s.feature));
 
-  // Gate A via a PR comment: unanswered → feedback (G5) outranks everything
+  // Gate A via a PR comment: unanswered → feedback outranks everything
   prs.get(f1.branch).unansweredAt = '2026-11-18T10:00:00Z';
   assert.deepEqual([state().step, state().feature], ['feedback', '001-word-count-cli']);
   git(root, 'checkout', '-q', f1.branch);
@@ -96,10 +98,10 @@ test('workflow v2 on a real repo: feature branch, draft PR, two features, merge'
   commitAll(root, 'docs(001): approve spec');
   prs.get(f1.branch).unansweredAt = null; // the [harness] reply was posted
 
-  // G3: work beats needs-Quan; T1 then T2 as commits on the same branch
+  // build: work beats needs-Quan; T1 then T2 as commits on the same branch
   s = state();
-  assert.deepEqual([s.step, s.feature, s.task, s.kind], ['execute', '001-word-count-cli', 'T1', 'work']);
-  assert.ok(s.waiting.some((w) => w.feature === '002-export-csv' && w.step === 'grill'));
+  assert.deepEqual([s.step, s.feature, s.kind], ['build', '001-word-count-cli', 'work']);
+  assert.ok(s.waiting.some((w) => w.feature === '002-export-csv' && w.step === 'ask'));
   write(root, 'count.js', 'export const count = (t) => t.split(/\\s+/).filter(Boolean).length;\n');
   write(root, 'count.test.js', "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { count } from './count.js';\ntest('A1', () => assert.equal(count('a b  c'), 2));\n");
   const blocked = fireHook(root);
@@ -108,23 +110,21 @@ test('workflow v2 on a real repo: feature branch, draft PR, two features, merge'
   assert.equal(fireHook(root), null, 'green tests let the agent stop');
   write(root, specPath, read(root, specPath).replace('- [ ] T1:', '- [x] T1:'));
   commitAll(root, 'feat(001/T1): count words in a file');
-  assert.deepEqual([state().step, state().task], ['execute', 'T2']);
+  assert.match(state().reason, /T2/);
   write(root, 'docs/product.md', '# Product\n\nA CLI that counts words in a file.\n');
   write(root, specPath, read(root, specPath).replace('- [ ] T2:', '- [x] T2:'));
   commitAll(root, 'feat(001/T2): error on missing file');
 
-  // G4: all ticked, draft → pr; then ready → Gate B asking for the fit score
-  assert.equal(state().step, 'pr');
+  // all ticked, still a draft → check it; then ready → Gate B
+  assert.match(state().reason, /have it checked/);
   prs.get(f1.branch).isDraft = false;
   s = state();
-  assert.deepEqual([s.step, s.feature], ['grill', '002-export-csv'], 'needs-Quan steps: grill ranks before gate-b');
-  assert.ok(s.waiting.some((w) => w.step === 'gate-b' && /fit score/.test(w.reason)));
+  assert.deepEqual([s.step, s.feature], ['ask', '002-export-csv'], 'needs-Quan steps: ask ranks before gate-b');
+  assert.ok(s.waiting.some((w) => w.step === 'gate-b'));
 
-  // Fit score as a comment → feedback records it → Quan merges
+  // a comment on the ready PR → feedback → Quan merges
   prs.get(f1.branch).unansweredAt = '2026-11-18T12:00:00Z';
   assert.equal(state().step, 'feedback');
-  write(root, specPath, `${read(root, specPath)}\nFit score: 4 — smooth\n`);
-  commitAll(root, 'docs(001): fit score');
   prs.get(f1.branch).unansweredAt = null;
   git(root, 'checkout', '-q', 'master');
   git(root, 'merge', '-q', '--no-ff', f1.branch, '-m', 'feat(001): word count CLI (#1)');
@@ -133,7 +133,7 @@ test('workflow v2 on a real repo: feature branch, draft PR, two features, merge'
   // feature 1 is gone from the open list; standing on its branch triggers a cleanup hint
   git(root, 'checkout', '-q', f1.branch);
   s = state();
-  assert.deepEqual([s.step, s.feature], ['grill', '002-export-csv']);
+  assert.deepEqual([s.step, s.feature], ['ask', '002-export-csv']);
   assert.match(s.cleanup, /already merged/);
   assert.equal(s.waiting, undefined);
   assert.ok(read(root, 'docs/product.md').includes('counts words'));

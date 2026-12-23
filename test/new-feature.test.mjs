@@ -17,14 +17,16 @@ test('nextNumber continues after the highest folder', () => {
   assert.equal(nextNumber(['001-a', '007-b', 'notes.md']), '008');
 });
 
-test('createFeature writes grill.md from the template', () => {
+test('createFeature writes spec.md from the template', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-nf-'));
-  const r = createFeature(root, 'Habit tracker\nwith streaks', { date: '2026-11-15', templateDir: path.resolve('templates') });
-  assert.equal(r.dir, '001-habit-tracker-streaks');
-  const text = fs.readFileSync(r.grill, 'utf8');
-  assert.match(text, /^# Grill: Habit tracker$/m);
-  assert.match(text, /^Status: in-progress$/m);
-  assert.match(text, /^Started: 2026-11-15$/m);
+  const r = createFeature(root, 'Habit tracker\nwith streaks for $& days', { playbook: 'refactoring', date: '2026-11-15', templateDir: path.resolve('templates') });
+  assert.equal(r.dir, '001-habit-tracker-streaks-days');
+  const text = fs.readFileSync(r.spec, 'utf8');
+  assert.match(text, /^# Spec: Habit tracker$/m);
+  assert.match(text, /^> Status: asking$/m);
+  assert.match(text, /^> Playbook: refactoring$/m);
+  assert.ok(text.includes('> Request: Habit tracker with streaks for $& days\n'), 'on one line, taken literally');
+  assert.match(text, /^> Created: 2026-11-15$/m);
   assert.equal(createFeature(root, 'second', { templateDir: path.resolve('templates') }).dir, '002-second');
 });
 

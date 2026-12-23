@@ -1,11 +1,11 @@
 ---
 name: auto
-description: Harness gear Auto. Take one change that meets none of the Full lane's criteria from request to a checked PR without a spec or gates, following the matching playbook. Use when /next routes work to Auto or resumes an `auto/` branch.
+description: Harness gear Auto. Build one change, from Quan's request (Auto lane) or from the spec he approved (Full lane), to a PR checked by an agent that didn't write it, following the matching playbook. Use when /next picks the auto, ticket or build step.
 ---
 
 # Auto
 
-You own this change from request to PR. Reversible work goes ahead without asking; Quan corrects the result, not the plan.
+You own this change up to a checked PR. **With an approved spec (branch `feature/…`), read [approved-spec.md](approved-spec.md) first:** it says where the steps below differ. Reversible work goes ahead without asking; Quan corrects the result, not the plan.
 
 ## 1. Check the request, then say what you will do
 
@@ -36,7 +36,7 @@ Then say the goal as you understand it in one line, and start.
 1. **An action a revert can't undo:** deleting or migrating data, sending or deploying something, changing sign-in, permissions or secrets, adding a paid service, breaking a format others use. Prepare it, then ask.
 2. **A choice only Quan can make** that you can't settle by running something.
 
-If one of the Full criteria in `/next`'s table turns out to fit after all, stop, name it and offer the Full lane (grill and spec).
+If one of the Full criteria in `/next`'s table turns out to fit after all, stop, name it and offer the Full lane.
 
 For any other choice, take the simplest option and report it. A choice fills a gap in the request; it never replaces something the request says. If you think the request itself is wrong there, do it as asked and say so.
 

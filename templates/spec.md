@@ -1,7 +1,9 @@
 # Spec: {{title}}
 
-> Status: draft
-> Feature: {{feature}} · Grill: [grill.md](grill.md) · Created: {{date}}
+> Status: asking
+> Playbook: {{playbook}}
+> Request: {{request}}
+> Created: {{date}}
 
 <!-- Half a page: at most 250 words over the four sections, and no other section except UI. check-spec enforces it. -->
 
@@ -20,9 +22,8 @@
 ## Done when
 
 <!--
-One line per result Quan can see, in the order they are built. Each line is one task and one commit; G3 ticks it.
-Format: - [ ] T<n>: <result> → <test or command that shows it> (after: T<m>) (screens: <screen>)
-"after" and "screens" only where they apply.
+One line per result Quan can see, in the order they are built. Each line is one task and one commit, which ticks it.
+Format: - [ ] T<n>: <result> → <test or command that shows it> (screens: <screen>)   — screens only for lines that build UI
 -->
 
 - [ ] T1: <result> → `<test or command>`

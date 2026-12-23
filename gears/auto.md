@@ -1,9 +1,9 @@
 # Gear: auto
-- Purpose: Take a change that meets none of the Full criteria from request to a checked PR without a spec or gates.
-- Triggered when: /next <request> matches one of the five playbooks, /next takes a `ready-for-agent` ticket, or an `auto/` branch has no PR yet or conflicts with master.
-- Input: Quan's request, or a ticket and its brief, docs/product.md, the code.
-- Output: One PR from `auto/<playbook>/<slug>` with code, tests and synced docs, and a PASS from a verifier that didn't write the code. A question or idea: an answer or a throwaway prototype in chat.
-- Gate: none before the code; Quan merges the PR
-- Stop conditions: PR open → Quan merges; the request breaks a recorded decision or a rule in product.md → ask once before any code; an action a revert can't undo, or a choice only Quan can make → ask; a Full criterion turns out to fit → offer the Full lane; three failed checks → ask.
-- Components: skills/auto, skills/tdd
+- Purpose: Build one change, from Quan's request (Auto lane) or the spec he approved (Full lane), to a PR checked by an agent that didn't write it.
+- Triggered when: /next <request> takes the Auto lane, /next takes a `ready-for-agent` ticket, an `auto/` branch has no PR yet, a feature's spec is approved and its PR isn't ready, or a PR of either lane conflicts with master.
+- Input: Quan's request, a ticket and its brief, or the approved spec with its wireframes; docs/product.md, the code.
+- Output: One ready PR with code, tests and synced docs, and a PASS from a verifier that didn't write the code; in the Full lane one commit per `Done when` line, and for screens the built screenshots beside the wireframes. A question or idea: an answer or a throwaway prototype in chat.
+- Gate: Gate B (Quan merges the PR)
+- Stop conditions: PR ready → Quan merges; without a spec, the request breaks a recorded decision or a rule in product.md → ask once before any code; an action a revert can't undo, or a choice only Quan can make → ask; a Full criterion turns out to fit → offer the Full lane; the approved spec would have to change → ask; three failed checks → ask.
+- Components: skills/auto, skills/tdd, scripts/screenshot.mjs
 - Delete when: Claude Code picks a way of working per task and has its own work checked independently.

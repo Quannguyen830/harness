@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Starts a feature (spec §4.1): picks the next number across master and every feature branch,
-// creates branch feature/<NNN-slug> from the latest default branch, and writes grill.md from the template.
-// Usage: node new-feature.mjs "<idea>" [--root <dir>] [--slug <slug>] [--no-branch]
+// creates branch feature/<NNN-slug> from the latest default branch, and writes spec.md from the template (Status: asking).
+// Usage: node new-feature.mjs "<request>" [--playbook <name>] [--root <dir>] [--slug <slug>] [--no-branch]
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -35,7 +35,7 @@ export function existingFeatures(root) {
   return [...onDisk, ...refs, ...onMaster].filter(Boolean);
 }
 
-export function createFeature(root, idea, { slug, date = new Date().toISOString().slice(0, 10), templateDir, branch = false } = {}) {
+export function createFeature(root, idea, { slug, playbook = 'feature', date = new Date().toISOString().slice(0, 10), templateDir, branch = false } = {}) {
   const dir = `${nextNumber(existingFeatures(root))}-${slug ?? slugify(idea)}`;
   if (branch) {
     const base = tryGit(root, ['rev-parse', '--verify', '--quiet', 'master']) ? 'master' : 'main';
@@ -45,10 +45,10 @@ export function createFeature(root, idea, { slug, date = new Date().toISOString(
   }
   const target = path.join(root, 'docs', 'features', dir);
   fs.mkdirSync(target, { recursive: true });
-  const tpl = fs.readFileSync(path.join(templateDir, 'grill.md'), 'utf8');
+  const tpl = fs.readFileSync(path.join(templateDir, 'spec.md'), 'utf8');
   const firstLine = idea.split(/\r?\n/)[0].trim();
-  fs.writeFileSync(path.join(target, 'grill.md'), tpl.replaceAll('{{title}}', firstLine).replaceAll('{{idea}}', idea.trim()).replaceAll('{{date}}', date));
-  return { dir, branch: `feature/${dir}`, grill: path.join(target, 'grill.md') };
+  fs.writeFileSync(path.join(target, 'spec.md'), tpl.replaceAll('{{title}}', () => firstLine).replaceAll('{{request}}', () => idea.trim().replace(/\s+/g, ' ')).replaceAll('{{playbook}}', playbook).replaceAll('{{date}}', date));
+  return { dir, branch: `feature/${dir}`, spec: path.join(target, 'spec.md') };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -56,9 +56,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
   const root = opt('--root') ?? process.cwd();
   const slug = opt('--slug');
+  const playbook = opt('--playbook');
   const noBranch = args.includes('--no-branch');
   const idea = args.filter((a) => a !== '--no-branch').join(' ').trim();
-  if (!idea) { console.error('usage: new-feature.mjs "<idea>" [--root dir] [--slug slug] [--no-branch]'); process.exit(2); }
+  if (!idea) { console.error('usage: new-feature.mjs "<request>" [--playbook name] [--root dir] [--slug slug] [--no-branch]'); process.exit(2); }
   const templateDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'templates');
-  console.log(JSON.stringify(createFeature(root, idea, { slug, templateDir, branch: !noBranch })));
+  console.log(JSON.stringify(createFeature(root, idea, { slug, playbook, templateDir, branch: !noBranch })));
 }

@@ -1,12 +1,11 @@
 // Project state for /next (spec §4.2): one branch + one PR per piece of work, several open at once.
-// Full lane: `feature/<NNN-slug>` with grill and spec. Auto lane: `auto/<playbook>/<slug>` without them (spec §4.11).
+// Full lane: `feature/<NNN-slug>` with a spec Quan approves. Auto lane: `auto/<playbook>/<slug>` without one (spec §4.11).
 // `decide` and `featureStep` are pure; `collectFacts` reads git and GitHub.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 export const QUESTION_RE = /^>\s*QUESTION\b/m;
-export const FIT_RE = /^Fit score:\s*[1-5]/m;
 export const WIREFRAMES_RE = /^>\s*Wireframes:\s*(\w+)/im;
 export const TASK_RE = /^- \[( |x|X)\] (T\d+):\s*(.*)$/;
 export const FEATURE_BRANCH = 'feature/';
@@ -24,13 +23,11 @@ export function parseTasks(text) {
   for (const line of (text ?? '').split(/\r?\n/)) {
     const m = line.match(TASK_RE);
     if (!m) continue;
-    const list = (key) => m[3].match(new RegExp(`\\(${key}:\\s*([^)]*)\\)`))?.[1]?.split(/[,\s]+/).filter(Boolean) ?? [];
     tasks.push({
       id: m[2],
       done: m[1].toLowerCase() === 'x',
       title: m[3].replace(/\s*\((covers|after|screens):[^)]*\)/g, '').trim(),
-      after: list('after'),
-      screens: list('screens'),
+      screens: m[3].match(/\(screens:\s*([^)]*)\)/)?.[1]?.split(/[,\s]+/).filter(Boolean) ?? [],
     });
   }
   return tasks;
@@ -42,8 +39,8 @@ export function isHarnessComment(body) {
 
 // ---------- per-feature and global decisions (pure) ----------
 
-const WORK = ['feedback', 'auto', 'execute', 'pr', 'wireframe', 'spec'];
-const NEEDS_QUAN = ['question', 'grill', 'gate-a', 'gate-b']; // gate-b also covers a checked Auto PR
+const WORK = ['feedback', 'auto', 'build', 'wireframe', 'spec'];
+const NEEDS_QUAN = ['question', 'ask', 'gate-a', 'gate-b']; // gate-b: a checked PR of either lane
 const RANK = [...WORK, ...NEEDS_QUAN];
 
 const toWaiting = ({ step, feature, reason, pr }) => ({ step, feature, reason, pr: pr?.url });
@@ -56,30 +53,25 @@ function autoStep({ branch, pr }) {
 }
 
 /**
- * feature = { dir, branch, grill, spec, pr: { number, url, isDraft, conflicting, unansweredAt } | null }
- * An Auto change has the same shape with a branch under `auto/` and no grill or spec.
- * returns { step, reason, task? }
+ * feature = { dir, branch, spec, pr: { number, url, isDraft, conflicting, unansweredAt } | null }
+ * An Auto change has the same shape with a branch under `auto/` and no spec.
+ * returns { step, reason }
  */
 export function featureStep(f) {
   const pr = f.pr;
   if (pr?.unansweredAt) return { step: 'feedback', reason: `PR #${pr.number} has a comment without a [harness] reply.` };
   if (f.branch.startsWith(AUTO_BRANCH)) return autoStep(f);
-  const docs = [f.grill, f.spec].filter(Boolean);
-  if (docs.some((d) => QUESTION_RE.test(d))) return { step: 'question', reason: 'A > QUESTION block is waiting for Quan.' };
-  if (!f.grill || parseStatus(f.grill) !== 'done') return { step: 'grill', reason: 'Grill log missing or not Status: done.' };
-  if (!f.spec) return { step: 'spec', reason: 'Grill done, no spec yet.' };
-  if (!pr) return { step: 'spec', reason: 'Spec written but no draft PR yet: finish G2 by opening it.' };
+  const status = parseStatus(f.spec);
+  if (!f.spec || status === 'asking') return { step: 'ask', reason: 'Quan has choices to settle before the spec can be finished.' };
+  if (QUESTION_RE.test(f.spec)) return { step: 'question', reason: 'A > QUESTION block is waiting for Quan.' };
+  if (!pr) return { step: 'spec', reason: 'Spec written but no draft PR yet: finish it by opening one.' };
   if (f.spec.match(WIREFRAMES_RE)?.[1]?.toLowerCase() === 'pending') return { step: 'wireframe', reason: 'The spec has new or layout screens without a wireframe; draw them before Gate A.' };
-  if (parseStatus(f.spec) !== 'approved') return { step: 'gate-a', reason: `Spec waits for approval on draft PR #${pr.number} (say or comment "approved").` };
-  const tasks = parseTasks(f.spec);
-  const done = new Set(tasks.filter((t) => t.done).map((t) => t.id));
-  const ready = tasks.find((t) => !t.done && t.after.every((d) => done.has(d)));
-  if (ready) return { step: 'execute', task: ready.id, reason: `Task ${ready.id} is ready: ${ready.title}` };
-  if (tasks.some((t) => !t.done)) return { step: 'question', reason: 'Unchecked tasks remain but none is ready (dependency problem in the spec).' };
-  if (pr.isDraft) return { step: 'pr', reason: 'All tasks are checked; self-review and mark the PR ready.' };
-  if (pr.conflicting) return { step: 'pr', reason: `PR #${pr.number} conflicts with master: rebase, re-verify and push before Quan merges.` };
-  const fit = FIT_RE.test(f.spec) ? '' : ' Ask for the fit score ("Fit: N — ...").';
-  return { step: 'gate-b', reason: `PR #${pr.number} is ready for Quan's review and merge.${fit}` };
+  if (status !== 'approved') return { step: 'gate-a', reason: `Spec waits for approval on draft PR #${pr.number} (say or comment "approved").` };
+  const next = parseTasks(f.spec).find((t) => !t.done);
+  if (next) return { step: 'build', reason: `Spec approved; the next line to build is ${next.id}: ${next.title}` };
+  if (pr.isDraft) return { step: 'build', reason: 'Every "Done when" line is ticked: have it checked and mark the PR ready.' };
+  if (pr.conflicting) return { step: 'build', reason: `PR #${pr.number} conflicts with master: rebase, check again and push before Quan merges.` };
+  return { step: 'gate-b', reason: `PR #${pr.number} is ready for Quan to merge.` };
 }
 
 /** The ticket an `auto/<playbook>/issue-<n>-<slug>` branch works on, or null. */
@@ -102,7 +94,7 @@ export function sortTickets(tickets, startedBranches, openBranches) {
     if (open.has(t.number) || !(needsQuan || t.labels.includes('ready-for-agent'))) continue;
     const types = t.labels.filter((l) => TICKET_TYPES.includes(l));
     const wait = (reason) => waiting.push({ step: 'ticket', issue: t.number, title: t.title, url: t.url, reason });
-    if (needsQuan) wait(types.includes('full') ? 'Full lane: needs a grill with Quan first.' : 'Labelled needs-quan: the issue says what is missing.');
+    if (needsQuan) wait(types.includes('full') ? 'Full lane: Quan has to settle it first.' : 'Labelled needs-quan: the issue says what is missing.');
     else if (types.length !== 1 || types[0] === 'full') wait('Labels are wrong: ready-for-agent needs exactly one of feature, bug-fix, refactoring.');
     else if (started.has(t.number)) wait('Its PR was closed or merged, but the ticket is still open.');
     else ready.push({ ...t, playbook: types[0] });
@@ -220,7 +212,7 @@ export function collectTickets(root) {
   }
 }
 
-/** Unanswered feedback on one PR, for G5. */
+/** Unanswered feedback on one PR, for the feedback gear. */
 export function fetchUnaddressed(root, number) {
   const p = JSON.parse(gh(root, ['pr', 'view', String(number), '--json', PR_FIELDS]));
   const inline = inlineComments(root, number);
@@ -269,15 +261,15 @@ export function collectFacts(root, { idea = null, github = collectGitHub, issues
   for (const branch of [...branches].sort()) {
     if (closed.has(branch) && !openPr.has(branch)) continue;
     if (branch.startsWith(AUTO_BRANCH)) {
-      facts.features.push({ dir: branch.slice(AUTO_BRANCH.length), branch, grill: null, spec: null, pr: openPr.get(branch) ?? null, ...autoStart(root, branch) });
+      facts.features.push({ dir: branch.slice(AUTO_BRANCH.length), branch, spec: null, pr: openPr.get(branch) ?? null, ...autoStart(root, branch) });
       continue;
     }
     const dir = branch.slice(FEATURE_BRANCH.length);
-    const rel = `docs/features/${dir}`;
+    const spec = readFromBranch(root, branch, `docs/features/${dir}/spec.md`, facts.branch);
     facts.features.push({
-      dir, branch,
-      grill: readFromBranch(root, branch, `${rel}/grill.md`, facts.branch),
-      spec: readFromBranch(root, branch, `${rel}/spec.md`, facts.branch),
+      dir, branch, spec,
+      playbook: spec?.match(/^>\s*Playbook:\s*([a-z-]+)/m)?.[1],
+      request: spec?.match(/^>\s*Request:\s*(.+)$/m)?.[1].trim(),
       pr: openPr.get(branch) ?? null,
     });
   }

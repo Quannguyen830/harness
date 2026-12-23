@@ -7,7 +7,7 @@ New here (Quan): start with the guided tour [docs/walkthrough.md](docs/walkthrou
 Status: v0.4.0 — workflow v2, workflow rules shipped from the plugin, one version number, and the machine cleaned up so the harness is the only active plugin. See [docs/reports/2026-11-18-v0.4.md](docs/reports/2026-11-18-v0.4.md).
 
 ```
-upstream skills (mattpocock, superpowers, Spec Kit, ...)  →  harness (this repo)  →  your projects
+upstream skills (mattpocock, pstack, ...)  →  harness (this repo)  →  your projects
 ```
 
 ## Install (once per machine)
@@ -32,7 +32,7 @@ Inside a Claude session `/next` will offer to run it for you (`${CLAUDE_PLUGIN_R
 
 | Command | What happens |
 |---|---|
-| `/next <request>` | Start new work. Auto lane (default): straight to a checked PR on `auto/<playbook>/<slug>`. Full lane (stored data changes shape, an API for others is added or breaks, a wrong choice would be costly to undo, nobody can say when it is done, or you say "full"): a feature on `feature/<NNN-slug>`, starting with a grill (G1) |
+| `/next <request>` | Start new work. Auto lane (default): straight to a checked PR on `auto/<playbook>/<slug>`. Full lane (stored data changes shape, an API for others is added or breaks, a wrong choice would be costly to undo, nobody can say when it is done, or you say "full"): a feature on `feature/<NNN-slug>`, starting with questions and a half-page spec you approve; then built like Auto |
 | "Add to the backlog: …" | Write a GitHub issue with an agent brief; nothing is built yet. `/next` takes the oldest ready one when no open work is left |
 | `/next` | Run the one step that is due (across all open features), then stop |
 | `/next auto` | Do every step that needs no one, then stop with the list of what waits for Quan (spec approval, PR review, questions) |

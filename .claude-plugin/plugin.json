@@ -1,7 +1,7 @@
 {
   "name": "harness",
   "version": "0.4.0",
-  "description": "Quan's personal agentic harness: one /next command drives grill -> spec -> execute -> PR -> feedback.",
+  "description": "Quan's personal agentic harness: one /next command takes a request to a checked PR, settling a half-page spec first when a choice is costly.",
   "author": { "name": "Quannguyen830" },
   "repository": "https://github.com/Quannguyen830/harness",
   "license": "MIT"

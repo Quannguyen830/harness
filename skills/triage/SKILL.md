@@ -16,12 +16,12 @@ Every open ticket carries one type and one state.
 | Type | The work |
 |---|---|
 | `feature`, `bug-fix`, `refactoring` | Auto lane; the label is the name of the playbook |
-| `full` | Full lane: Quan is grilled before any code |
+| `full` | Full lane: Quan settles and approves a spec before any code |
 
 | State | Meaning |
 |---|---|
 | `ready-for-agent` | The brief is complete; `/next` takes it without asking |
-| `needs-quan` | Waits for Quan: an answer, something only he can do, or the grill of a `full` ticket |
+| `needs-quan` | Waits for Quan: an answer, something only he can do, or the questions of a `full` ticket |
 
 Create a label the repo lacks with `gh label create`. `full` always goes with `needs-quan`.
 
@@ -30,7 +30,7 @@ Create a label the repo lacks with `gh label create`. `full` always goes with `n
 1. **Choose the type** with the two steps `/next` uses for a new request (`${CLAUDE_PLUGIN_ROOT}/commands/next.md`): lane `full` gives the type `full`, lane `auto` the name of the playbook. A question, or a wish to compare variants, is no ticket: offer to answer or prototype it now. A request that holds several independent changes becomes several tickets.
 2. **Look for it first.** Search the code and `docs/product.md` by concept, not only by Quan's wording; and the issues, closed ones included (`gh issue list --state all --author @me --search "<words>"`). If it exists, is already a ticket or was rejected, show Quan what you found and stop. If it breaks a decision in `docs/decisions.md`, or a rule `docs/product.md` states, without saying so, ask him now and write his answer in the brief, so that building it needs no question.
 3. **Verify a bug.** Reproduce it from Quan's description. The brief says what you ran and what you saw. If it won't reproduce, ask Quan for what is missing.
-4. **Fill the gaps.** Ask in chat, up to 3 questions with your recommended answers, only for what the brief can't be written without. Skip this for `full`: the grill asks.
+4. **Fill the gaps.** Ask in chat, up to 3 questions with your recommended answers, only for what the brief can't be written without. Skip this for `full`: the spec gear asks.
 5. **Create the issue:** `gh issue create --title "<what changes>" --label <type> --label <state> --body-file <file>`. The body is Quan's request in his words, the `Lane:` line, then the brief as [AGENT-BRIEF.md](AGENT-BRIEF.md) describes. A `full` ticket needs only the request, the `Lane:` line and what you found. For `needs-quan`, start the body with `**Waiting for Quan:** <what>`.
 6. Tell Quan the link, the type, the state, and why.
 
