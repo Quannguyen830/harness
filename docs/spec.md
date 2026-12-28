@@ -1,7 +1,7 @@
 # Harness — Spec
 
 > Version: 0.5.0 — one number for the spec and the code: this spec describes the plugin at the same version and git tag (D25). `selftest` checks that the two match.
-> History of each version, in Vietnamese for Quan: [walkthrough.md](walkthrough.md) §2.
+> How the harness works today, in Vietnamese for Quan: [walkthrough.md](walkthrough.md). History of each version: [reports/](reports/).
 
 ## 1. What this is
 
@@ -28,7 +28,7 @@ The harness does **not** invent new agent machinery. It **curates** existing ski
 9. **One of each.** Exactly one component per job across the whole machine. If the harness has a skill for asking Quan, no other one is installed.
 10. **Code follows docs.** Docs change first; code is derived from them. Docs and code of a feature travel together on one branch.
 11. **The harness is the whole package.** Every skill, command, hook, agent and MCP server Quan's projects use comes from the harness. Nothing workflow-related is installed on the machine outside it.
-12. **Quan understands every piece.** The harness is only useful if Quan can explain what each step and each file does. Work moves one small step at a time: explain the step, wait for Quan to follow it, then build. Every version updates `docs/walkthrough.md` (a guided tour in Vietnamese) together with the code; a change Quan can't explain back is not done.
+12. **Quan understands every piece.** The harness is only useful if Quan can explain what each step and each file does. Work moves one small step at a time: explain the step, wait for Quan to follow it, then build. `docs/walkthrough.md` (in Vietnamese) describes only how the harness works today, in at most 150 lines: a change to the workflow edits the passage it affects, in the same PR. Reasons go to §12, history to `docs/reports/`. A change Quan can't explain back is not done.
 
 ## 3. Architecture
 
@@ -333,7 +333,7 @@ harness/
   AGENTS.md              # one line: see CLAUDE.md
   docs/
     spec.md              # this document
-    walkthrough.md       # guided tour for Quan (Vietnamese), updated every version
+    walkthrough.md       # how the harness works today, for Quan (Vietnamese)
     reports/             # build and review reports
   gears/                 # contracts only: next.md, spec.md, wireframe.md, auto.md, feedback.md, triage.md
   # components, organised by kind (the standard Claude Code plugin layout):
@@ -466,7 +466,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 - Ask questions as in §4.7: a few in chat, a long list in the doc.
 - Keep changes small: one gear per PR.
 - Never change `~/.claude` without Quan's item-by-item approval.
-- Before building, explain the step in plain words and wait for Quan; after building, update `docs/walkthrough.md` (principle 12).
+- Before building, explain the step in plain words and wait for Quan; after building, edit the passage of `docs/walkthrough.md` it changes (principle 12).
 
 ## 12. Decisions and open questions
 
@@ -495,7 +495,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D21 | (Partly superseded by D30.) Bring in `prototype`, `writing-for-agents`, `code-review` (Matt), `frontend-design`, `find-docs`, Playwright MCP and three safety hooks. Figma is not kept. | 2026-11-18 |
 | D22 | Matt's issue-tracker flow is wanted, but only after the basic workflow is validated on the dogfood. | 2026-11-18 |
 | D23 | Gate A approval is "approved" in chat or as a PR comment (GitHub's Approve is impossible on one's own PR). A PR comment is handled once a `[harness]` reply follows it. `/next` does all work it can before stopping for anything that needs Quan. | 2026-11-18 |
-| D24 | Principle 12: Quan understands every piece. Smaller steps, explained first; each version ships with an updated `docs/walkthrough.md`. | 2026-11-18 |
+| D24 | Principle 12: Quan understands every piece. Smaller steps, explained first; each version ships with an updated `docs/walkthrough.md` (how: D40). | 2026-11-18 |
 | D25 | One version number: the spec carries the plugin's version (`plugin.json`), bumped together at each release and tagged `vX.Y.Z`. The old separate spec numbering (spec v0.3 → code v0.2, spec v0.4 → code v0.3) ends at 0.4.0. | 2026-11-18 |
 | D26 | **UI features get wireframes before code** (§4.10): gear G2.5 draws a low-fidelity HTML wireframe, rendered to mobile and desktop PNGs, for every new or layout screen; Gate A approves spec and wireframes together. Screens have project-wide names in `docs/design.md`. Screenshots in the PR; no video yet. | 2026-11-29 |
 | D27 | **The visual direction is picked at Gate A, like a stack or schema; the system proposes, Quan picks by sight** (he is not a designer): the first UI feature's grill asks about the feel in plain words, G2.5 draws 3 full-colour style tiles with `frontend-design` and recommends one, Quan comments a letter (approving alone takes the recommendation). The chosen tokens go into `docs/design.md`; G3 only follows them. Wireframes and tiles are approved in the feature's own draft PR, not a separate design PR. (Before: the first UI task chose the look and Quan saw it at Gate B, after the code.) | 2026-12-06 |
@@ -510,6 +510,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D37 | **The lane follows four criteria, and the spec is half a page.** Quan's idea, after "big and unclear" sent the same request to different places and overlapped with the `prototype` row. Any one of data, API, costly choice or unclear "done" means Full; the first commit names which. A new screen, sign-in and payments no longer mean Full by themselves (replaces that part of D34). Two readings are fixed: a new optional CLI flag is not an API change, and a detail with a sensible default is not a costly choice. The spec keeps what Quan decides on at Gate A (problem, decisions and the ways not taken, done when, out of scope; UI with screens) and drops user stories, EARS criteria and test seams; its `Done when` lines are the tasks. D36 is the verifier in harness#33, not merged. Next, separately: Full builds with the Auto playbooks instead of its own steps. | 2026-12-23 |
 | D38 | **Full = approve half a page, then build like Auto.** The two lanes had two ways to build, check and write a PR for the same kind of work. Now the lane decides only whether Quan approves a spec first; the playbook, the independent verifier and the PR body are shared. The Grill and Spec gears became one, which writes the answers straight into the spec, so there is no `grill.md`. Removed: gears Grill, Execute and PR; skills `grill`, `execute`, `pr`, `code-review`; templates `grill.md`, `pr.md`; the fit score (replaces D18 and D19; it had only been given in sandbox runs) and `(after: …)`, since lines are built in order. The verifier's brief takes over the wireframe checks proposed in harness#33 (D36). Everything removed is in git at `01c75f3`. | 2026-12-23 |
 | D39 | **A pass ends the checking, and a recheck covers only the fix.** On harness-sandbox#11 the checks took 10.5 of 18 build minutes: the first round passed, its notes were fixed anyway, and that forced two more full rounds. The price: small flaws reach Quan as notes instead of being fixed at once. | 2026-12-23 |
+| D40 | **The walkthrough describes only the present**, in at most 150 lines. Each version used to add a section, so it reached 434 lines that mixed how the harness works with history and reasons, and Quan could no longer follow it. The old text is in git at `e63f2a4`. | 2026-12-28 |
 
 Still open:
 
