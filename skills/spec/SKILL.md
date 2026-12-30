@@ -71,4 +71,4 @@ His approval covers merging the spec PR, and nothing else: the PRs with code are
 2. `gh pr diff <number> --name-only` must list files under `docs/` only. If it lists anything else, stop and tell Quan.
 3. `gh pr ready <number>`, then `gh pr merge <number> --squash --delete-branch`. On a conflict, rebase onto `origin/master`, push with `--force-with-lease` and merge again.
 
-If Quan merged the PR himself, that is his approval. From here `/next` builds the lines from `master`.
+If Quan merged the PR himself, that is his approval. Go on at once, without waiting for another prompt: run `next-state` as `/next` does and build the first line with `harness:auto`. His approval was the go-ahead.

@@ -31,7 +31,7 @@ For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the p
 | `ticket` | Work on ticket `#<issue>`: call the Skill tool with `harness:auto`; pass the `issue` and its `playbook`. The label already made the choice, so don't choose again. |
 | `ask`, `spec` | Call the Skill tool with `harness:spec` for the feature; pass the `reason`. |
 | `wireframe` | Call the Skill tool with `harness:wireframe` for the feature. |
-| `gate-a` | ⛔ Gate A. Give the draft PR link; approving = saying "approved" here or commenting "approved" on the PR. If Quan says "approved" in chat (with a style tile letter, or none): call the Skill tool with `harness:spec` for its "When Quan approves" part. Stop. |
+| `gate-a` | ⛔ Gate A. Give the draft PR link; approving = saying "approved" here or commenting "approved" on the PR. If Quan says "approved" in chat (with a style tile letter, or none): call the Skill tool with `harness:spec` for its "When Quan approves" part, which goes on to build the first line. Otherwise stop. |
 | `build` | The spec is approved: call the Skill tool with `harness:auto`; pass the spec's path, the `line` and the `playbook` from the JSON (`feature` if there is none). A new line has no `branch` yet but a `start`: the name of the branch to create. |
 | `feedback` | Call the Skill tool with `harness:feedback` for the PR. |
 | `gate-b` | ⛔ Gate B. Give the PR link; ask Quan to merge, or to comment what should change. Stop. |
