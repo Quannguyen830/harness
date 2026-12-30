@@ -125,6 +125,8 @@ test('workflow v2 on a real repo: feature branch, draft PR, two features, merge'
   assert.deepEqual([state().step, state().branch], ['build', 'build/001-word-count-cli/t1']);
   const open = (number, branch) => prs.set(branch, { number, url: `u/${number}`, headRefName: branch, state: 'OPEN', isDraft: false, unansweredAt: null });
   open(2, 'build/001-word-count-cli/t1');
+  assert.deepEqual([state().step, state().kind], ['merge', 'work']);
+  prs.get('build/001-word-count-cli/t1').needsQuan = true;
   s = state();
   assert.deepEqual([s.step, s.feature], ['ask', '002-export-csv'], 'T2 waits for the merge of T1');
   assert.ok(s.waiting.some((w) => w.step === 'gate-b' && w.pr === 'u/2'));
@@ -139,7 +141,7 @@ test('workflow v2 on a real repo: feature branch, draft PR, two features, merge'
   const t2 = 'build/001-word-count-cli/t2';
   open(3, t2);
 
-  // a comment on the ready PR → feedback → Quan merges
+  // a comment on the ready PR → feedback → merged
   prs.get(t2).unansweredAt = '2026-11-18T12:00:00Z';
   assert.deepEqual([state().step, state().branch], ['feedback', t2]);
   prs.get(t2).unansweredAt = null;
@@ -176,6 +178,8 @@ test('auto lane on a real repo: an auto/ branch is found with its playbook and r
   git(root, 'branch', '-D', 'auto/bug-fix/empty');
   git(root, 'checkout', '-q', 'auto/bug-fix/label');
   prs.push({ number: 1, url: 'https://x/pull/1', headRefName: 'auto/bug-fix/label', state: 'OPEN', isDraft: false, conflicting: false, unansweredAt: null });
+  assert.deepEqual([state().step, state().kind], ['merge', 'work']);
+  prs[0].needsQuan = true;
   assert.deepEqual([state().step, state().kind], ['gate-b', 'needs-quan']);
   prs[0].state = 'MERGED';
   assert.equal(state().step, 'idle');
@@ -203,7 +207,7 @@ test('a ticket on a real repo: picked, taken by its branch, not picked again whe
   const resumed = state();
   assert.deepEqual([resumed.step, resumed.branch, resumed.playbook, resumed.request], ['auto', 'auto/bug-fix/issue-12-label', 'bug-fix', '#12 label is cut']);
   prs.push({ number: 13, url: 'https://x/pull/13', headRefName: 'auto/bug-fix/issue-12-label', state: 'OPEN', isDraft: false, conflicting: false, unansweredAt: null });
-  assert.equal(state().step, 'gate-b');
+  assert.equal(state().step, 'merge');
   prs[0].state = 'CLOSED';
   assert.deepEqual([state().step, state().waiting[0].issue], ['idle', 12]);
   prs[0].state = 'MERGED';

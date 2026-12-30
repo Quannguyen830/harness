@@ -7,7 +7,7 @@
 
 A lightweight, personal agentic harness for building software — and **Quan's foundation for every repo he builds**.
 
-- **Quan is the manager / tech lead.** He decides *what*, defines inputs and outputs, and approves at gates (Full lane) or by the result (Auto lane, §4.11).
+- **Quan is the manager / tech lead.** He decides *what*, defines inputs and outputs, approves the spec (Full lane), and reviews the kinds of change that are costly to get wrong (§4.4).
 - **Agents (Claude Code) decide *how* and execute.**
 - **Positioning:** less documentation, more control during execution. Reliability over speed.
 
@@ -82,7 +82,7 @@ Which gear uses which components:
 | Gear | Components |
 |---|---|
 | `/next` | command `next`, scripts `next-state`, `lane`, `init-project` |
-| Auto | skill `auto` (five playbooks and a verifier brief, from pstack; `approved-spec.md` for the Full lane); skill `tdd`; skill `triage` for what waits for Quan; hook `verify`; for screens script `screenshot`, MCP server `playwright` |
+| Auto | skill `auto` (five playbooks and a verifier brief, from pstack; `approved-spec.md` for the Full lane); skill `tdd`; skill `triage` for what waits for Quan; script `merge-pr` with its list of kinds `merging.md`; hook `verify`; for screens script `screenshot`, MCP server `playwright` |
 | Spec | skill `spec` (asks with Matt's `grilling` method) + template `spec.md` (half a page) + scripts `new-feature`, `check-spec` |
 | Wireframe | skill `wireframe` + script `screenshot` + template `design.md`; skill `frontend-design` for the style tiles |
 | Feedback | skill `feedback` + script `pr-feedback`; script `screenshot` to re-render a wireframe |
@@ -110,7 +110,7 @@ master ───────────●────────────�
          spec.md    T1 ─ check     T2 ─ check     T3 ─ check
   feature/001-…     build/001-…/t1 build/001-…/t2 build/001-…/t3
               ▲              ▲              ▲              ▲
-     Gate A: Quan approves   └──── Gate B: Quan merges ────┘
+     Gate A: Quan approves   └── merged, or Gate B first ──┘
      the spec, which merges it
 ```
 
@@ -120,7 +120,8 @@ Request
  → [Wireframe]  only if the spec adds or restructures screens: a low-fidelity wireframe per screen
  → ⛔ Gate A     Quan approves the spec (and wireframes) on the draft PR; his approval merges it
  → [Auto]       same steps as the Auto lane for one "Done when" line: build, check by another agent, PR ready
- → ⛔ Gate B     Quan merges; the next line starts, until none is left
+ → [Merge]      the agent merges; the next line starts, until none is left
+ → ⛔ Gate B     instead, for a kind of change Quan reviews first (§4.4)
  → [Feedback]   whenever Quan comments on the PR
 ```
 
@@ -132,16 +133,17 @@ Quan never has to remember which gear comes next. `/next` is the dispatcher gear
 |---|---|---|
 | **`/next <request>`** | Chooses the playbook and the lane (§4.11), says which and why, and starts: building right away, or the questions of the Spec gear. Saying "full" forces the Full lane. Always allowed, even while other work is open | You want something new |
 | **`/next`** | Runs **one** step, then stops and says what comes next | You want to watch each step |
-| **`/next auto`** | Keeps running steps until something needs Quan: a gate, a question, or a stop condition. Never merges, never skips a gate | You want to hand over and come back later |
+| **`/next auto`** | Keeps running steps until something needs Quan: a gate, a question, or a stop condition. Never skips a gate | You want to hand over and come back later |
 
-Example: after Gate A on a spec with lines T1–T3, `/next` builds T1, has it checked and opens its PR. Once Quan has merged it, the next `/next` builds T2. If a build is interrupted, the next `/next` goes on with its branch.
+Example: after Gate A on a spec with lines T1–T3, `/next` builds T1, has it checked, merges it and goes on with T2, until a PR or a ticket needs Quan. If a build is interrupted, the next `/next` goes on with its branch.
 
 **Several features can be open at once.** `/next` first works out each open feature's own state:
 
 | State of one feature | Its step | Kind |
 |---|---|---|
 | A comment on its PR has no `[harness]` reply after it | **Feedback** | work |
-| An `auto/` branch has no PR yet, or its PR conflicts with `master` | **Auto** — finish it | work |
+| Its PR is ready, not in conflict and not labelled `needs-quan` | **Merge** it, or label it | work |
+| An `auto/` branch has no ready PR yet, or its PR conflicts with `master` | **Auto** — finish it | work |
 | Spec on `master`; a `build/` branch has no ready PR, or its PR conflicts with `master` | **Build** — finish that line | work |
 | Spec on `master`, no PR of it open | **Build** — the first unticked line that no ticket holds back (§4.6) | work |
 | Spec has `> Wireframes: pending` and its draft PR exists | **Wireframe** | work |
@@ -150,7 +152,7 @@ Example: after Gate A on a spec with lines T1–T3, `/next` builds T1, has it ch
 | A `> QUESTION` block is open in its docs, or the PR of its next line was closed without a merge | **question** — remind Quan | needs Quan |
 | Spec missing or `Status: asking` | **Ask** — the Spec gear goes on with its questions | needs Quan |
 | Spec drafted, not approved | **⛔ Gate A** — point Quan to the draft PR | needs Quan |
-| PR ready for review | **⛔ Gate B** — point Quan to the PR to merge | needs Quan |
+| Its PR is labelled `needs-quan` | **⛔ Gate B** — point Quan to the PR to review | needs Quan |
 
 Then it picks: **work before anything that needs Quan**, and within each kind the order of the table, oldest feature first. So `/next auto` finishes every piece of work it can do alone, and only then stops with the list of everything waiting for Quan. With no open feature it asks for the next idea; outside a harness project (no `harness.json`) it offers to run `init-project`. If GitHub can't be read, it stops with `blocked` instead of guessing from half the state.
 
@@ -168,7 +170,7 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 
 | Gear | Triggered when | Input | Output | Stops when |
 |---|---|---|---|---|
-| Auto | `/next <request>` in the Auto lane, an unfinished `auto/` or `build/` branch, or an approved spec with a line to build | The request or the approved spec, `docs/product.md`, the code | One ready PR with a verifier's `PASS`, in the Full lane for one `Done when` line; or an answer or prototype in chat | PR open → Quan merges, or a stop in §4.11 |
+| Auto | `/next <request>` in the Auto lane, an unfinished `auto/` or `build/` branch, or an approved spec with a line to build | The request or the approved spec, `docs/product.md`, the code | One PR with a verifier's `PASS`, merged or waiting for Quan's review, in the Full lane for one `Done when` line; or an answer or prototype in chat | PR merged or waiting for Quan, or a stop in §4.11 |
 | Triage | Quan asks to add, see, answer, change or drop a ticket; or something waits for him while the agent builds | The request, the code, existing issues | One GitHub issue per change: agent brief, one type and one state label | Issue created, or a question for Quan |
 | Spec | `/next <request>` in the Full lane, or a spec that is `Status: asking` | The request, `docs/product.md`, `docs/decisions.md`, the codebase | Branch `feature/<NNN-slug>` with `spec.md`, at most half a page (problem, decisions and the ways not taken, done when, out of scope; plus Data when stored data changes and UI with screens); a **draft PR** to `master` | A round of questions asked; or the spec passes `check-spec` and the draft PR is open → Gate A |
 | Wireframe | Spec has `> Wireframes: pending`, draft PR open | The spec's UI section, `docs/design.md`, the running app (for screens that exist) | Per new/layout screen: `wireframes/<screen>.html` + one PNG per state and screen size, shown in the spec with numbered notes; three style tiles while no visual direction is chosen; `docs/design.md` lists the screens; `> Wireframes: done` | Every such screen drawn, check-spec passes → Gate A |
@@ -179,7 +181,16 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 - **Gate A — approve the spec.** One approval covers the spec and its wireframes (§4.10). The spec is on the draft PR, so Quan reads it on GitHub and can comment on any line; the Feedback gear applies the comments. To approve, Quan says "approved" in chat or comments "approved" on the PR; the agent records `Status: approved` in the spec and pushes. The agent then squash-merges the spec PR, after checking that it holds nothing but docs. If Quan merges it himself, that is his approval. Either way the agent goes on to build the first line, without a second prompt (D48). (GitHub's own "Approve" button is not available: the agent works through Quan's GitHub account, so Quan is the PR's author, and authors cannot approve their own PRs.) Quan never has to edit the file himself.
 - **A comment counts as handled** once a `[harness]` reply is posted after it. That gear always ends with such a reply, so pushing commits never hides an unanswered comment. Only comments by Quan's own account count: on a public repo a stranger's text would be read as instructions.
 - **A waiting comment is noticed at session start (D48).** The hook that loads the rules also names Quan's open PRs with such a comment, and the agent says so in its first answer, whatever he asked. It says nothing when there is none, and nothing goes wrong without network or `gh`. Nothing watches a PR in between.
-- **Gate B — merge.** Quan reads the verifier's evidence on the ready PR of one line or one Auto change, comments if something should change, and merges. **Merging is the only way code reaches `master`, and only Quan merges code.**
+- **Gate B — review before the merge, for some kinds of change only (D50).** Every checked PR gets one of three levels, in both lanes and every project with a `harness.json`:
+
+  | Level | When | What happens |
+  |---|---|---|
+  | `first` | Saved data is changed or deleted; sign-in, permissions, secrets; money or a paid service; deploying or sending; an API others use; a costly choice nobody settled; the check failed or missed something important | It is labelled `needs-quan`, and its first lines say why, where to look and what breaks if it is wrong. Quan merges it or says "merge it" |
+  | `later` | The user notices a change, or the agent made a choice that is easy to change | The agent merges; Quan looks when he likes |
+  | `none` | A bug fixed as asked, a refactoring, tests, docs | The agent merges |
+
+  The builder and the verifier each name the kinds they see, the higher level wins, and doubt means `first`. A label is never taken off again by an agent's later judgement. `scripts/merge-pr.mjs` applies this and is the only way an agent merges code: it also wants the exact code the verifier passed, no unanswered comment, the latest `master` underneath and a green `verify`. Two agents can still both misjudge a change; then a revert undoes one commit.
+- **Work ends in one of two states:** merged, or waiting for Quan with a reason. A ready PR in neither is work for `/next`, so a forgotten label doesn't hide it.
 - **How a PR is merged (D46):** always a squash merge, then its branch is deleted, so one PR is one commit on `master`. PRs are never stacked: a squash merge would put the ones on top out of step with `master`. Work that needs a waiting PR waits for its merge, and says so with `Depends on #<n>` in its ticket; meanwhile the agent takes independent work, or stops if there is none.
 
 ### 4.5 Docs in a project, and keeping them in sync with code
@@ -246,7 +257,7 @@ While building, the short list in §4.11 applies to both lanes. With an approved
 2. Once they are settled, it finishes the half-page spec with lines T1–T3, opens a draft PR and stops at Gate A.
 3. Quan comments on two lines of the spec; `/next` applies them. Quan approves, and the spec PR is merged.
 4. `/next` → T1 on its own branch, a check by an agent that didn't write it, a ready PR; stops at Gate B. Meanwhile Quan can start `/next export to CSV` as a second feature.
-5. Quan leaves one comment; `/next` applies it and has the change checked again. Quan merges, and `/next` goes on with T2.
+5. Quan leaves one comment; `/next` applies it and has the change checked again. The PR is merged, and `/next` goes on with T2.
 
 ### 4.10 Features with a UI
 
@@ -276,13 +287,13 @@ For work with nothing Quan has to settle first. A measured example: the `--chars
 | When | None of the Full criteria fits | At least one fits: stored **data** changes shape; an **API** for other systems is added or breaks; there are two or more ways and the wrong one is **costly** to undo; it is **unclear when it is done**. Or Quan says "full" |
 | Branch | `auto/<playbook>/<slug>` | `feature/<NNN-slug>`, then `build/<NNN-slug>/t<n>` |
 | Written down | Code, tests, `product.md`, `walkthrough.md`, PR body | Also a half-page spec, and wireframes for screens |
-| Quan's stops | Merge | Gate A, then Gate B for each line |
+| Quan's stops | Gate B, for some kinds of change | Gate A, then the same |
 
 1. **Choose once, in two steps.** First the kind of work: `feature`, `bug-fix`, `refactoring`, `investigation` or `prototype`. Then, for the three that change code, the lane: the agent notes which Full criteria fit (`commands/next.md` says when each does and doesn't), and `scripts/lane.mjs` turns them into the lane and a line for the branch's first commit, such as `Lane: full (data, unclear-done)`. It says so in one line and starts.
 2. **Check it against what is decided.** A request that breaks a decision, or a rule in `product.md`, without showing that Quan knows gets one question before any code. With Quan's yes it stays in Auto and the doc changes in the same PR.
 3. **Follow the playbook.** The branch name holds the playbook and its empty first commit holds Quan's request and the `Lane:` line, so `/next` can resume it in any session without choosing again. `investigation` and `prototype` end in chat, with no branch or PR.
 4. **Have it checked.** One fresh subagent that didn't write the code runs the change as a user would and answers `PASS`, `PASS+NOTES` or `FAIL`. It gets the request, not the builder's conclusions. A result that differs from the request's words is a `FAIL`, even a deliberate one. Playwright calls stop after 2 minutes (`.mcp.json`), because one trial hung for 30. A pass ends the checking: its notes go into the PR for Quan. After a fix, a fresh verifier rechecks only what changed (D39).
-5. **Open the PR** with the goal, what changed, the verifier's evidence and how to undo it. Quan merges.
+5. **Open the PR** with the goal, what changed, the verifier's evidence and how to undo it, and merge it unless Quan reviews it first (§4.4).
 
 After step 2 the agent asks only before **an action a revert can't undo** (data, sending, deploying, permissions, secrets, paid services, formats others use) or for **a choice only Quan can make**. Anything else it decides and reports.
 
@@ -310,7 +321,7 @@ The skill comes from Matt's `triage`. His five states serve a project where stra
 - one for the first part of a feature he should try before the rest is built (§4.6);
 - at most one per PR, for the choices the agent made alone that he would notice or might want otherwise. Details only a reader of the code would see stay in the PR body.
 
-Each stands on its own: what it is, what to do step by step, how to answer, and for a choice how to change it. The PR and the chat link it, and an existing ticket is updated instead of duplicated. It carries `needs-quan` and no type, because there is nothing to build yet. He can merge before answering. Once everything is answered the ticket closes, or becomes `ready-for-agent` when a merged choice has to change. The format is in `skills/triage/waiting-for-quan.md`.
+Each stands on its own: what it is, what to do step by step, how to answer, and for a choice how to change it. The PR and the chat link it, and an existing ticket is updated instead of duplicated. It carries `needs-quan` and no type, because there is nothing to build yet. The merge doesn't wait for his answer. Once everything is answered the ticket closes, or becomes `ready-for-agent` when a merged choice has to change. The format is in `skills/triage/waiting-for-quan.md`.
 
 ## 5. Gear contract
 
@@ -481,7 +492,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 ## 10. Non-goals (v0.x)
 
 - No UI for the harness itself (projects' UIs are covered by §4.10).
-- No unattended loop that merges or skips a gate. `/next auto` stops at every gate. (The Auto lane has no Gate A, and Quan still merges.)
+- No unattended loop that skips a gate. `/next auto` stops at every gate.
 - No multi-user or corporate features.
 - No support for other people's workflows.
 - No custom agent runtime.
@@ -551,6 +562,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D47 | **Quan uses one part before the rest is built** (§4.6). In the first real project he approved the pictures, and only on first use saw that the exercises lacked context, after ten of them and every screen were built. The way not taken: a clickable draft at Gate A, which is thrown away and still isn't the real app. Only for new screens and bulk content, where being wrong is repeated many times. | 2026-12-30 |
 | D48 | **Waiting PR comments are named at session start, and "approved" is the go-ahead to build.** In the first real project comments were only picked up once Quan said so in chat. No watching between sessions: it works only while the session that opened the PR lives. PR comments by strangers no longer reach an agent, as for issues (D35). | 2026-12-30 |
 | D49 | **One session per ticket or feature, in its own worktree, one at a time per project** (§4.2). In the first real project everything ended up in one session, and in a test two sessions fixed the same PR comment and one threw its work away. The last commit of a pushed branch shows that it is taken, because it needs no lock that a dead session would leave behind. The price: a session that goes quiet for an hour looks finished. | 2026-12-30 |
+| D50 | **The agent merges its own PRs, except the kinds Quan reviews first** (§4.4). Replaces the "only Quan merges" part of D6, D16 and D33. In the first real project he had to merge every PR of a spec he had already approved, and small PRs (D46) would have multiplied that. Screens are merged before he looks: he approved the wireframe and tried the first part (D47). A script does the merge, so that the checks don't depend on an agent remembering them. No switch per project. The harness repo has no `harness.json`: there Quan merges everything, because he has to understand every change (principle 12). | 2026-12-30 |
 
 Still open:
 

@@ -5,7 +5,7 @@ allowed-tools: Bash(node:*), Bash(git:*), Bash(gh:*), Read, Edit, Write, Glob, G
 ---
 
 You are driving Quan's harness (spec: https://github.com/Quannguyen830/harness/blob/master/docs/spec.md §4).
-Workflow: one branch and one PR per piece of work; several may be open at once. **Full lane:** `feature/<NNN-slug>` holds a half-page spec Quan settles and approves; once it is merged, `build/<NNN-slug>/t<n>` builds one `Done when` line at a time, each merged before the next starts. **Auto lane:** `auto/<playbook>/<slug>`, without one. Both are built the same way, by `harness:auto`, to a checked PR.
+Workflow: one branch and one PR per piece of work; several may be open at once. **Full lane:** `feature/<NNN-slug>` holds a half-page spec Quan settles and approves; once it is merged, `build/<NNN-slug>/t<n>` builds one `Done when` line at a time, each merged before the next starts. **Auto lane:** `auto/<playbook>/<slug>`, without one. Both are built the same way, by `harness:auto`, to a checked PR, and merged unless Quan reviews it first.
 
 Arguments: `$ARGUMENTS`
 
@@ -18,13 +18,13 @@ The script prints JSON `{ step, kind, reason, feature, branch, line, start, play
 
 ### One session per piece of work
 
-A **piece of work** is one ticket, one Auto request, or one feature with its spec and all its lines. Each gets its own session in its own worktree, so Quan can hand out work from any session. Do this before a step that works on one (`auto`, `ticket`, `ask`, `spec`, `wireframe`, `build`, `feedback`), and before starting a new request, once you have chosen its lane.
+A **piece of work** is one ticket, one Auto request, or one feature with its spec and all its lines. Each gets its own session in its own worktree, so Quan can hand out work from any session. Do this before a step that works on one (`auto`, `ticket`, `ask`, `spec`, `wireframe`, `build`, `merge`, `feedback`), and before starting a new request, once you have chosen its lane.
 
 - **This is its session** when you were started for it, or already worked on it here: go on with section 2.
 - **`recentCommit` is set, and those commits aren't from this session:** another session may be on that branch. Name the branch and the time, and ask Quan before you touch it.
 - **`busy` is set:** this project already has work running, and it does one piece at a time. Name it and stop; offer to put a new request in the backlog. Other projects can run in parallel.
 - **Its session still exists** (`mcp__ccd_session_mgmt__list_sessions` shows its branch or PR): send the step there, and give Quan the link.
-- **Otherwise start one** with `mcp__ccd_session__start_session`: `initiation: "user_asked"` (one session per piece of work is Quan's standing rule), `use_worktree: true`. The brief holds Quan's request in his words or the ticket number, the playbook and the `Lane:` line or the feature, the skill to call (`harness:auto`, `harness:spec`, …), and that it is the session of this piece of work, up to a PR that is ready for Quan. Give Quan the link and stop.
+- **Otherwise start one** with `mcp__ccd_session__start_session`: `initiation: "user_asked"` (one session per piece of work is Quan's standing rule), `use_worktree: true`. The brief holds Quan's request in his words or the ticket number, the playbook and the `Lane:` line or the feature, the skill to call (`harness:auto`, `harness:spec`, …), and that it is the session of this piece of work, until it is merged or waits for Quan. Give Quan the link and stop.
 
 Without those tools (Claude Code in a terminal), do the work here.
 
@@ -46,7 +46,8 @@ For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the p
 | `gate-a` | ⛔ Gate A. Give the draft PR link; approving = saying "approved" here or commenting "approved" on the PR. If Quan says "approved" in chat (with a style tile letter, or none): call the Skill tool with `harness:spec` for its "When Quan approves" part, which goes on to build the first line. Otherwise stop. |
 | `build` | The spec is approved: call the Skill tool with `harness:auto`; pass the spec's path, the `line` and the `playbook` from the JSON (`feature` if there is none). A new line has no `branch` yet but a `start`: the name of the branch to create. |
 | `feedback` | Call the Skill tool with `harness:feedback` for the PR. |
-| `gate-b` | ⛔ Gate B. Give the PR link; ask Quan to merge, or to comment what should change. Stop. |
+| `merge` | The PR is ready, but neither merged nor marked for Quan: call the Skill tool with `harness:auto` for its step 5. If its body doesn't show a verifier's verdict on this code, have it checked first (step 3). |
+| `gate-b` | ⛔ Gate B. Give the PR link and why it needs Quan (its first lines); ask him to merge, to say "merge it", or to comment what should change. On his yes, follow "When Quan reviews" in `${CLAUDE_PLUGIN_ROOT}/skills/auto/merging.md`. Otherwise stop. |
 
 ### A new request: the kind of work, then the lane
 
@@ -86,9 +87,9 @@ Pass the request in Quan's words, and the `line`. Say the playbook, the lane and
 
 ## 3. Auto mode
 
-Only when the arguments are exactly `auto`: after a step finishes, here or in the session you started for it, go back to section 1. Keep going while `kind` is `work`; stop at the first step whose `kind` is `needs-quan` (or `init`/`idle`/`blocked`), or when a stop-and-ask condition hits. Never merge a PR with code, never skip a gate. When you stop, list everything in `waiting` too.
+Only when the arguments are exactly `auto`: after a step finishes, here or in the session you started for it, go back to section 1. Keep going while `kind` is `work`; stop at the first step whose `kind` is `needs-quan` (or `init`/`idle`/`blocked`), or when a stop-and-ask condition hits. Merge only as `harness:auto` says, never skip a gate. When you stop, list everything in `waiting` too.
 
-Without `auto`, run one step and stop.
+Without `auto`, run one step and stop. In a feature's own session, its lines count as one step: build them one after another until something needs Quan.
 
 ## Always
 
@@ -96,5 +97,5 @@ Without `auto`, run one step and stop.
 - **Intervention log** (spec §8): when Quan corrects, redirects or unblocks you, append a draft line to `docs/interventions.md` on the work's branch and show it to him to confirm:
   `date | feature | task | gear | type | what happened | what I wished the system had done`
   Types: `agent-mistake`, `missing-context`, `spec-gap`, `manual-trigger`, `changed-mind`.
-- Never commit to `master` directly; everything reaches `master` through a PR, squash-merged by Quan, its branch deleted. The one PR you merge is a spec he approved.
+- Never commit to `master` directly; everything reaches `master` through a squash-merged PR. You merge a spec he approved, and a PR with code only through `scripts/merge-pr.mjs`.
 - End with one line naming the step you ran and what `/next` will do next (including anything waiting for Quan).

@@ -24,7 +24,7 @@ Work for later is a GitHub issue that `harness:triage` writes when Quan says "ad
 ## Rules
 - Code follows docs: change the spec or product doc first, then the code.
 - In the Full lane, UI waits for wireframes: a screen that is new or changes layout gets a wireframe Quan approves at Gate A before any code builds it.
-- One piece of work = one branch = one small PR against `master` that leaves the app working; in the Full lane, one PR per `Done when` line. Never commit to `master`. Quan merges; you merge only a spec PR he approved.
+- One piece of work = one branch = one small PR against `master` that leaves the app working; in the Full lane, one PR per `Done when` line. Never commit to `master`. You merge a spec PR once Quan approved it, and a PR with code only with the harness's `merge-pr` script (step 5 of `harness:auto`), which leaves some kinds to him: saved data, access, money, deploying or sending, APIs others use, costly choices, anything not checked.
 - Never stack PRs: work that needs a waiting PR waits for its merge (`Depends on #<n>` in its ticket). Every merge is a squash merge, and the branch is deleted after it.
 - Stop and ask in the Full lane when something is ambiguous, out of the spec's scope, contradicts a decision, or needs a `Done when` line changed. A few questions in chat; a long list as `> QUESTION` blocks in the doc. In the Auto lane, ask only when the request breaks a recorded decision, before something a revert can't undo, or for a choice only Quan can make.
 - Write code, docs and commits in English; only `docs/walkthrough.md` is in Vietnamese.

@@ -1,11 +1,11 @@
 ---
 name: auto
-description: Harness gear Auto. Build one change, from Quan's request (Auto lane) or from the spec he approved (Full lane), to a PR checked by an agent that didn't write it, following the matching playbook. Use when /next picks the auto, ticket or build step.
+description: Harness gear Auto. Build one change, from Quan's request (Auto lane) or from the spec he approved (Full lane), to a PR checked by an agent that didn't write it and merged, or waiting for Quan when he reviews it first, following the matching playbook. Use when /next picks the auto, ticket, build or merge step.
 ---
 
 # Auto
 
-You own this change up to a checked PR. **With an approved spec (branch `build/…`), read [approved-spec.md](approved-spec.md) first:** it says where the steps below differ. Reversible work goes ahead without asking; Quan corrects the result, not the plan.
+You own this change until it is merged, or waits for Quan with the reason. **With an approved spec (branch `build/…`), read [approved-spec.md](approved-spec.md) first:** it says where the steps below differ. Reversible work goes ahead without asking; Quan corrects the result, not the plan.
 
 ## 1. Check the request, then say what you will do
 
@@ -41,7 +41,7 @@ Then say the goal as you understand it in one line, and start.
 
 **From here on, stop and ask for two things only:**
 
-1. **An action a revert can't undo:** deleting or migrating data, sending or deploying something, changing sign-in, permissions or secrets, adding a paid service, breaking a format others use. Prepare it, then ask.
+1. **An action a revert can't undo:** deleting or migrating data, sending or deploying something, changing sign-in, permissions or secrets, adding a paid service, breaking a format others use. Prepare it, then ask. If it happens only once the PR is merged, the PR is how you ask: step 5 makes it wait.
 2. **A choice only Quan can make** that you can't settle by running something.
 
 If one of the Full criteria in `/next`'s table turns out to fit after all, stop, name it and offer the Full lane.
@@ -63,11 +63,17 @@ Fetch, and rebase onto `origin/master` if it moved (verify again; check again on
 
 - `## Why`: the goal.
 - `## What changed`: what is different for the user, and the choices you made.
-- `## Verification`: the verdict, the commit it ran on, its evidence (commands with output, or numbers before and after), and the verifier's open notes. After a recheck, name both commits and what each round covered.
+- `## Verification`: the verdict, the commit it ran on, its evidence (commands with output, or numbers before and after), the kinds of change it named, and its open notes. After a recheck, name both commits and what each round covered.
 - `## Undo`: "Revert this PR", or what a revert leaves behind.
 
-**Choices Quan hasn't confirmed:** once the PR is open, put those he would notice or might want otherwise in one ticket, as [waiting-for-quan.md](../triage/waiting-for-quan.md) says, and link it in the body. He can merge before he answers it.
+**Choices Quan hasn't confirmed:** once the PR is open, put those he would notice or might want otherwise in one ticket, as [waiting-for-quan.md](../triage/waiting-for-quan.md) says, and link it in the body. The merge doesn't wait for his answer.
 
 End the body with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 
-Quan merges, with **Squash and merge**, so that one PR is one commit on `master`. **Never stack PRs:** work that needs a PR still waiting for him waits too. Write `Depends on #<n>` in its ticket and take other work, or stop when there is none. Tell him in chat what changed, the proof (with before and after images for a screen), the choices you made, and the links to the PR and the ticket.
+## 5. Merge it, or leave it to Quan
+
+Read [merging.md](merging.md), name the kinds of change that fit, and run its script. It merges the PR, or labels it `needs-quan`. The work is done when the PR is in one of those two states.
+
+**Never stack PRs:** work that needs a waiting PR waits too. Write `Depends on #<n>` in its ticket and take other work, or stop when there is none.
+
+Tell Quan in chat whether it is merged or needs him and why, what changed, the proof (with before and after images for a screen), the choices you made, and the links to the PR and the ticket.
