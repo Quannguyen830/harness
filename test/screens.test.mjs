@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { wireframeStates } from '../scripts/check-spec.mjs';
 import { parseSizes, projectSizes } from '../scripts/lib/screens.mjs';
 
 test('design.md names the screen sizes; without the line both are meant', () => {
@@ -17,6 +18,10 @@ test('design.md names the screen sizes; without the line both are meant', () => 
 test('an unknown or empty size is an error, not a silent default', () => {
   assert.throws(() => parseSizes('> Screen sizes: tablet'), /must name mobile, desktop/);
   assert.throws(() => parseSizes('> Screen sizes:\n\ndesktop'), /must name/);
+});
+
+test('the example wireframe declares its states the way check-spec reads them', () => {
+  assert.deepEqual(wireframeStates(fs.readFileSync('skills/wireframe/example.html', 'utf8')), ['has-habits', 'empty']);
 });
 
 test('check-spec asks a desktop-only project for desktop pictures only', () => {
@@ -51,6 +56,8 @@ One.
     fs.writeFileSync(path.join(root, 'docs/design.md'), '> Screen sizes: desktop\n');
     assert.deepEqual(projectSizes(dir), ['desktop']);
     assert.equal(check().status, 0, check().stderr);
+    fs.writeFileSync(path.join(dir, 'wireframes/today.html'), '<section class="state box" id="has-data"></section><section id="empty" class="state"></section>');
+    assert.match(check().stderr, /1 problem.*\n.*does not link wireframes\/today-empty-desktop\.png/, 'each further state needs its own picture');
     fs.writeFileSync(path.join(root, 'docs/design.md'), '> Screen sizes: tablet\n');
     assert.match(check().stderr, /must name mobile, desktop/);
   } finally {

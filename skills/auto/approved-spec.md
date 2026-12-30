@@ -21,4 +21,4 @@ Quan has approved `docs/features/<NNN-slug>/spec.md`. You take the same steps as
 - `## Why` links the spec.
 - `## What changed` includes every small choice the spec left open.
 - `## Verification` has one line per `Done when` line with its evidence.
-- With a UI section, add `## UI` in place of the draft's `## Wireframes`: per screen a table with one column per screen size, one row for the wireframe (or before), one per built state. Links are absolute and pinned to the commit: `https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`. It doesn't count towards the 40 lines.
+- With a UI section, add `## UI` in place of the draft's `## Wireframes`: per screen a table with one column per screen size, for each state one row for the wireframe (or before) and one for the built screen. Links are absolute and pinned to the commit: `https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`. It doesn't count towards the 40 lines. After every edit of the body, check that the pictures arrived, as step 6 of `harness:wireframe` describes.
