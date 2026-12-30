@@ -20,7 +20,7 @@ Bạn gõ `/harness:next <yêu cầu>`. Agent chọn một trong hai làn:
 
 ```
 Auto:                                        code → agent khác kiểm tra → PR → bạn merge
-Full: hỏi bạn → spec → (wireframe) → bạn duyệt → code → agent khác kiểm tra → PR → bạn merge
+Full: hỏi bạn → spec → (wireframe) → bạn duyệt → từng phần một: code → agent khác kiểm tra → PR → bạn merge
 ```
 
 Hai làn chỉ khác nhau ở phần trước khi code: **có điều gì bạn phải chốt trước không?** Khớp một trong các tiêu chí sau là đi Full, còn lại đi Auto:
@@ -50,9 +50,11 @@ Việc này phải lưu dữ liệu mới, nên đi Full.
 1. **Hỏi.** Agent chỉ hỏi những điều chọn sai thì tốn công sửa, tối đa 5 câu mỗi vòng, câu nào cũng có đáp án khuyên dùng. Project chưa có code thì luôn hỏi tech stack; có màn hình đầu tiên thì luôn hỏi dùng trên máy tính hay điện thoại.
 2. **Spec nửa trang.** Nó tạo branch `feature/001-<tên>`, viết `spec.md` và mở draft PR. Spec có bốn mục: Problem, Decisions, Done when, Out of scope. Nếu lưu dữ liệu, có thêm mục Data ghi từng trường để bạn chốt. Mỗi dòng Done when là một kết quả bạn thấy được, kèm cách kiểm tra.
 3. **Wireframe**, chỉ khi có màn hình mới hoặc đổi bố cục. Agent vẽ màn hình bằng hộp xám, ở đúng các cỡ màn hình bạn đã chọn (điện thoại, máy tính hoặc cả hai, ghi ở `docs/design.md`), mỗi trạng thái (có dữ liệu, trống, lỗi) một ảnh. Mỗi khối được đánh số kèm một câu nói nó để làm gì, và agent hỏi bạn bỏ được khối nào. Nếu project chưa chọn phong cách, nó vẽ thêm ba mẫu màu và chữ A, B, C để bạn chọn.
-4. **⛔ Gate A: bạn duyệt.** Comment vào dòng nào muốn sửa, hoặc nói "approved" trong chat hay trên PR. Trước đó chưa có dòng code nào.
-5. **Code.** Mỗi dòng Done when là một commit. Từ đây các bước giống làn Auto: agent khác kiểm tra, rồi PR chuyển sang ready. Nếu có màn hình, ảnh thật được đặt cạnh wireframe.
-6. **⛔ Gate B: bạn merge.**
+4. **⛔ Gate A: bạn duyệt.** Comment vào dòng nào muốn sửa, hoặc nói "approved" trong chat hay trên PR. Khi bạn duyệt, agent merge PR spec đó. Trước lúc này chưa có dòng code nào.
+5. **Code từng dòng.** Mỗi dòng Done when là một PR nhỏ trên branch riêng, `build/001-<tên>/t1`, `t2`…, merge xong app vẫn chạy được. Các bước giống làn Auto. Nếu có màn hình, ảnh thật được đặt cạnh wireframe.
+6. **⛔ Gate B: bạn merge từng PR.** Merge xong t1 thì t2 mới bắt đầu, từ `master` mới nhất. Dòng nào chờ bạn thì được bỏ qua tới khi ticket của nó đóng.
+
+**Cách merge:** luôn chọn **Squash and merge** rồi xoá branch, để mỗi PR là một commit. Agent không xếp PR chồng lên nhau: việc cần một PR đang chờ thì đợi, agent làm việc khác không liên quan, hoặc dừng nếu không có.
 
 ### Khi bạn comment trên PR
 
@@ -84,7 +86,7 @@ Ticket nói rõ đây là gì, làm từng bước thế nào và trả lời ra
 
 Đừng nhầm: **làn Auto** là làm một việc không cần spec; **`/next auto`** là chạy liên tục.
 
-**Nhiều việc có thể mở cùng lúc**, mỗi việc một branch và một PR. `/next` ưu tiên theo thứ tự: comment của bạn, việc đang dở, ticket sẵn sàng cũ nhất, rồi mới tới những gì chờ bạn. Khi có 3 PR chờ bạn, nó ngừng lấy ticket mới.
+**Nhiều việc có thể mở cùng lúc**, `/next` ưu tiên theo thứ tự: comment của bạn, việc đang dở, ticket sẵn sàng cũ nhất, rồi mới tới những gì chờ bạn. Khi có 3 PR chờ bạn, nó ngừng lấy ticket mới.
 
 **Agent dừng lại chờ bạn khi:**
 - tới Gate A hoặc Gate B;

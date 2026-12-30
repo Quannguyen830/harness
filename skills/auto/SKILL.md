@@ -5,7 +5,7 @@ description: Harness gear Auto. Build one change, from Quan's request (Auto lane
 
 # Auto
 
-You own this change up to a checked PR. **With an approved spec (branch `feature/…`), read [approved-spec.md](approved-spec.md) first:** it says where the steps below differ. Reversible work goes ahead without asking; Quan corrects the result, not the plan.
+You own this change up to a checked PR. **With an approved spec (branch `build/…`), read [approved-spec.md](approved-spec.md) first:** it says where the steps below differ. Reversible work goes ahead without asking; Quan corrects the result, not the plan.
 
 ## 1. Check the request, then say what you will do
 
@@ -69,4 +69,4 @@ Fetch, and rebase onto `origin/master` if it moved (verify again; check again on
 
 End the body with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 
-Quan merges. Tell him in chat what changed, the proof (with before and after images for a screen), the choices you made, and the links to the PR and the ticket.
+Quan merges, with **Squash and merge**, so that one PR is one commit on `master`. **Never stack PRs:** work that needs a PR still waiting for him waits too. Write `Depends on #<n>` in its ticket and take other work, or stop when there is none. Tell him in chat what changed, the proof (with before and after images for a screen), the choices you made, and the links to the PR and the ticket.

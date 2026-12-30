@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decide, featureStep, sortTickets, ticketOf, parseTasks, parseStatus, feedbackItems, unanswered, lastHarnessReplyAt } from '../scripts/lib/state.mjs';
+import { decide, dependsOn, featureStep, lineOf, sortTickets, ticketOf, waitingLines, parseTasks, parseStatus, feedbackItems, unanswered, lastHarnessReplyAt } from '../scripts/lib/state.mjs';
 
 const spec = (status, tasks, extra = '') => `# Spec\n> Status: ${status}\n\n## Done when\n${tasks.join('\n')}\n${extra}`;
 const pr = (over = {}) => ({ number: 7, url: 'https://x/pull/7', isDraft: true, unansweredAt: null, ...over });
@@ -25,11 +25,67 @@ test('featureStep walks one feature through its life', () => {
   assert.equal(featureStep(feature({ spec: spec('asking', ['- [ ] T1: <result>']) })).step, 'ask');
   assert.match(featureStep(feature({ spec: spec('draft', ['- [ ] T1: a']) })).reason, /no draft PR/);
   assert.equal(featureStep(feature({ spec: spec('draft', ['- [ ] T1: a']), pr: pr() })).step, 'gate-a');
-  const s = featureStep(feature({ spec: spec('approved', ['- [x] T1: a', '- [ ] T2: b', '- [ ] T3: c']), pr: pr() }));
-  assert.equal(s.step, 'build');
-  assert.match(s.reason, /T2: b/, 'it goes on from the first unticked line');
-  assert.match(featureStep(feature({ spec: spec('approved', ['- [x] T1: a']), pr: pr() })).reason, /have it checked/);
-  assert.equal(featureStep(feature({ spec: spec('approved', ['- [x] T1: a']), pr: pr({ isDraft: false }) })).step, 'gate-b');
+  const merge = featureStep(feature({ spec: spec('approved', ['- [ ] T1: a']), pr: pr() }));
+  assert.equal(merge.step, 'spec');
+  assert.match(merge.reason, /merge its PR #7/, 'no line is built before the spec is on master');
+});
+
+const onMaster = (tasks, over = {}) => ({ dir: '001-streaks', onMaster: true, spec: spec('approved', tasks), builds: [], waits: {}, pr: null, ...over });
+const build = (line, p, branch = `build/001-streaks/${line.toLowerCase()}`) => ({ line, branch, pr: p });
+
+test('lineOf reads the feature and the line from a build branch', () => {
+  assert.deepEqual(lineOf('build/001-streaks/t2'), { dir: '001-streaks', line: 'T2' });
+  assert.deepEqual(lineOf('build/001-streaks/t12-2'), { dir: '001-streaks', line: 'T12' });
+  assert.equal(lineOf('feature/001-streaks'), null);
+  assert.equal(lineOf('build/001-streaks'), null);
+});
+
+test('an approved feature builds one line at a time, each merged before the next', () => {
+  const tasks = ['- [x] T1: a', '- [ ] T2: b', '- [ ] T3: c'];
+  const fresh = featureStep(onMaster(tasks));
+  assert.deepEqual([fresh.step, fresh.line, fresh.start, fresh.branch], ['build', 'T2', 'build/001-streaks/t2', undefined]);
+  const at = (p) => featureStep(onMaster(tasks, { builds: [build('T1', pr({ state: 'MERGED' })), build('T2', p)] }));
+  assert.match(at(null).reason, /no PR yet: finish T2/);
+  assert.equal(at(null).branch, 'build/001-streaks/t2');
+  assert.equal(at(pr({ unansweredAt: '2026-12-30' })).step, 'feedback');
+  assert.match(at(pr()).reason, /still a draft/);
+  assert.match(at(pr({ isDraft: false, conflicting: true })).reason, /conflicts with master/);
+  assert.equal(at(pr({ isDraft: false })).step, 'gate-b', 'T3 does not start while the PR of T2 waits');
+  assert.equal(featureStep(onMaster(tasks, { builds: [{ ...build('T2', null), spec: '> QUESTION (T2): ?' }] })).step, 'question');
+  assert.equal(featureStep(onMaster(['- [x] T1: a'])), null, 'every line is merged: nothing is left');
+});
+
+test('a line whose PR was closed goes to Quan; one merged without a tick gets a new branch', () => {
+  const tasks = ['- [ ] T1: a'];
+  const closed = featureStep(onMaster(tasks, { builds: [build('T1', pr({ state: 'CLOSED' }))] }));
+  assert.deepEqual([closed.step, closed.line], ['question', 'T1']);
+  const merged = featureStep(onMaster(tasks, { builds: [build('T1', pr({ state: 'MERGED' }))] }));
+  assert.deepEqual([merged.step, merged.start], ['build', 'build/001-streaks/t1-2']);
+  const again = featureStep(onMaster(tasks, { builds: [build('T1', pr({ state: 'CLOSED' })), build('T1', null, 'build/001-streaks/t1-2')] }));
+  assert.deepEqual([again.step, again.branch], ['build', 'build/001-streaks/t1-2'], 'the second try is found');
+});
+
+test('a line that waits for Quan is skipped while its ticket is open', () => {
+  const waits = waitingLines([
+    { number: 13, labels: ['needs-quan'], body: '**Waiting for Quan:** read them.\n\nSpec line: 001-streaks/T1\n' },
+    { number: 14, labels: ['feature', 'ready-for-agent'], body: 'Spec line: 001-streaks/T2' },
+  ]);
+  assert.deepEqual(waits, { '001-streaks': { T1: 13 } });
+  const tasks = ['- [ ] T1: a', '- [ ] T2: b'];
+  assert.equal(featureStep(onMaster(tasks, { waits: waits['001-streaks'] })).line, 'T2');
+  const only = onMaster(tasks.slice(0, 1), { waits: waits['001-streaks'] });
+  assert.equal(featureStep(only), null);
+  assert.equal(decide(base({ features: [only] })).step, 'idle', 'it is no work, so /next auto does not loop on it');
+});
+
+test('a ticket waits for the PR or ticket it depends on', () => {
+  assert.deepEqual(dependsOn('Depends on #7 and #9\n\nSee #3.'), [7, 9]);
+  assert.deepEqual(dependsOn('It depends on nothing. #3'), []);
+  const ready = (number, body) => ({ number, title: 't', url: 'u', labels: ['feature', 'ready-for-agent'], body });
+  const r = sortTickets([ready(1, 'Depends on #7'), ready(2, 'Depends on #1'), ready(3, 'Depends on #8'), ready(4)], [], [], [7]);
+  assert.deepEqual(r.ready.map((t) => t.number), [3, 4], '#8 is merged or closed');
+  assert.deepEqual(r.waiting.map((t) => t.issue), [1, 2]);
+  assert.match(r.waiting[0].reason, /Depends on #7/);
 });
 
 test('wireframes pending: drawn after the draft PR opens, before Gate A, even after approval', () => {
@@ -58,7 +114,7 @@ test('decide: init, idea, idle', () => {
 
 test('decide: work before needs-Quan, oldest feature first, waiting list', () => {
   const atGateA = feature({ dir: '001-a', branch: 'feature/001-a', spec: spec('draft', ['- [ ] T1: a']), pr: pr({ number: 1 }) });
-  const working = feature({ dir: '002-b', branch: 'feature/002-b', spec: spec('approved', ['- [ ] T1: a']), pr: pr({ number: 2 }) });
+  const working = feature({ dir: '002-b', onMaster: true, builds: [], branch: undefined, spec: spec('approved', ['- [ ] T1: a']) });
   const grilling = feature({ dir: '003-c', branch: 'feature/003-c', spec: spec('asking', []) });
   const r = decide(base({ features: [atGateA, working, grilling] }));
   assert.deepEqual([r.step, r.feature, r.kind], ['build', '002-b', 'work']);
@@ -89,12 +145,6 @@ test('feedback helpers: harness replies close earlier comments', () => {
   assert.deepEqual(feedbackItems(p, inline).map((i) => i.kind), ['comment', 'review:COMMENTED', 'comment', 'inline']);
   assert.equal(lastHarnessReplyAt(p, inline), '2026-01-02');
   assert.deepEqual(unanswered(p, inline).map((i) => i.body), ['rename it', 'looks good', 'off by one']);
-});
-
-test('a ready PR that conflicts with master goes back to the build step', () => {
-  const s = featureStep(feature({ spec: spec('approved', ['- [x] T1: a']), pr: pr({ isDraft: false, conflicting: true }) }));
-  assert.equal(s.step, 'build');
-  assert.match(s.reason, /conflicts with master/);
 });
 
 test('decide: blocked when GitHub could not be read, instead of guessing', () => {

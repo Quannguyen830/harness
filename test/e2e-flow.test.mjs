@@ -1,5 +1,5 @@
 // End-to-end walk through the deterministic layer of workflow v2 on a real git repo:
-// one branch + one PR per feature, two features open at once, verify hook on task commits.
+// the spec in one PR, then one PR per line, two features open at once, verify hook on task commits.
 // GitHub is simulated by injecting PRs; the LLM steps are performed by the test itself.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -98,9 +98,21 @@ test('workflow v2 on a real repo: feature branch, draft PR, two features, merge'
   commitAll(root, 'docs(001): approve spec');
   prs.get(f1.branch).unansweredAt = null; // the [harness] reply was posted
 
-  // build: work beats needs-Quan; T1 then T2 as commits on the same branch
+  // approved: its PR is merged first, then lines are built from master
+  assert.deepEqual([state().step, state().kind], ['spec', 'work']);
+  const squash = (branch, number, title) => {
+    git(root, 'checkout', '-q', 'master');
+    git(root, 'merge', '-q', '--squash', branch);
+    git(root, 'commit', '-q', '-m', `${title} (#${number})`);
+    prs.get(branch).state = 'MERGED';
+  };
+  squash(f1.branch, 1, 'feat(001): spec');
+  assert.equal(state().feature, '001-word-count-cli', 'its old branch, still here, does not confuse the state');
+
+  // build: work beats needs-Quan; T1 and T2 each on a branch and a PR of their own
   s = state();
-  assert.deepEqual([s.step, s.feature, s.kind], ['build', '001-word-count-cli', 'work']);
+  assert.deepEqual([s.step, s.feature, s.kind, s.line, s.start], ['build', '001-word-count-cli', 'work', 'T1', 'build/001-word-count-cli/t1']);
+  git(root, 'checkout', '-q', '-b', s.start);
   assert.ok(s.waiting.some((w) => w.feature === '002-export-csv' && w.step === 'ask'));
   write(root, 'count.js', 'export const count = (t) => t.split(/\\s+/).filter(Boolean).length;\n');
   write(root, 'count.test.js', "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { count } from './count.js';\ntest('A1', () => assert.equal(count('a b  c'), 2));\n");
@@ -110,28 +122,31 @@ test('workflow v2 on a real repo: feature branch, draft PR, two features, merge'
   assert.equal(fireHook(root), null, 'green tests let the agent stop');
   write(root, specPath, read(root, specPath).replace('- [ ] T1:', '- [x] T1:'));
   commitAll(root, 'feat(001/T1): count words in a file');
-  assert.match(state().reason, /T2/);
+  assert.deepEqual([state().step, state().branch], ['build', 'build/001-word-count-cli/t1']);
+  const open = (number, branch) => prs.set(branch, { number, url: `u/${number}`, headRefName: branch, state: 'OPEN', isDraft: false, unansweredAt: null });
+  open(2, 'build/001-word-count-cli/t1');
+  s = state();
+  assert.deepEqual([s.step, s.feature], ['ask', '002-export-csv'], 'T2 waits for the merge of T1');
+  assert.ok(s.waiting.some((w) => w.step === 'gate-b' && w.pr === 'u/2'));
+  squash('build/001-word-count-cli/t1', 2, 'feat(001/T1): count words in a file');
+  s = state();
+  assert.deepEqual([s.line, s.start], ['T2', 'build/001-word-count-cli/t2']);
+  git(root, 'checkout', '-q', '-b', s.start);
   write(root, 'docs/product.md', '# Product\n\nA CLI that counts words in a file.\n');
   write(root, specPath, read(root, specPath).replace('- [ ] T2:', '- [x] T2:'));
   commitAll(root, 'feat(001/T2): error on missing file');
 
-  // all ticked, still a draft → check it; then ready → Gate B
-  assert.match(state().reason, /have it checked/);
-  prs.get(f1.branch).isDraft = false;
-  s = state();
-  assert.deepEqual([s.step, s.feature], ['ask', '002-export-csv'], 'needs-Quan steps: ask ranks before gate-b');
-  assert.ok(s.waiting.some((w) => w.step === 'gate-b'));
+  const t2 = 'build/001-word-count-cli/t2';
+  open(3, t2);
 
   // a comment on the ready PR → feedback → Quan merges
-  prs.get(f1.branch).unansweredAt = '2026-11-18T12:00:00Z';
-  assert.equal(state().step, 'feedback');
-  prs.get(f1.branch).unansweredAt = null;
-  git(root, 'checkout', '-q', 'master');
-  git(root, 'merge', '-q', '--no-ff', f1.branch, '-m', 'feat(001): word count CLI (#1)');
-  prs.get(f1.branch).state = 'MERGED';
+  prs.get(t2).unansweredAt = '2026-11-18T12:00:00Z';
+  assert.deepEqual([state().step, state().branch], ['feedback', t2]);
+  prs.get(t2).unansweredAt = null;
+  squash(t2, 3, 'feat(001/T2): error on missing file');
 
   // feature 1 is gone from the open list; standing on its branch triggers a cleanup hint
-  git(root, 'checkout', '-q', f1.branch);
+  git(root, 'checkout', '-q', t2);
   s = state();
   assert.deepEqual([s.step, s.feature], ['ask', '002-export-csv']);
   assert.match(s.cleanup, /already merged/);
