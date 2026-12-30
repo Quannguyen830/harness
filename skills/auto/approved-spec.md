@@ -6,7 +6,8 @@ Quan has approved `docs/features/<NNN-slug>/spec.md`, and it is on `master`. Eac
 
 **Step 2, build.**
 
-- Branch `build/<NNN-slug>/t<n>` from the latest `origin/master` (the `start` from `/next`), or go on with the one that exists. Push it right away.
+- Branch `build/<NNN-slug>/t<n>` from the latest `origin/master` (the `start` from `/next`), or go on with the one that exists. Start a new one with an empty commit and push it right away, so that other sessions see the line is taken: `git commit --allow-empty -m "chore(<NNN>/T<n>): start"`.
+- The feature's lines belong to this session, one after another. When Quan has merged one, build the next here.
 - Build the line and nothing of the next ones. Merged on its own, it leaves the app working: nothing half-built is in the user's way. Run the check the line names first.
 - Commit as `feat(<NNN>/T<n>): <what it does>` (or `fix`, `refactor`), with code, tests and docs, and tick the line `- [x]`. Push after each commit, so that another session can go on from there.
 - Stop and ask also when the work needs a change to a decision, a `Done when` line, a stored field in `## Data` or the scope. Up to 3 questions go in chat; more go as `> QUESTION` blocks under the spec section they concern.

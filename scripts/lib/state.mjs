@@ -14,6 +14,7 @@ export const BUILD_BRANCH = 'build/';
 export const AUTO_BRANCH = 'auto/';
 export const TICKET_TYPES = ['feature', 'bug-fix', 'refactoring', 'full'];
 export const MAX_WAITING_PRS = 3;
+export const RECENT_MINUTES = 60; // a branch with a commit this fresh may still have a session at work on it
 export const isWorkBranch = (name) => [FEATURE_BRANCH, BUILD_BRANCH, AUTO_BRANCH].some((p) => (name ?? '').startsWith(p));
 
 export function parseStatus(text) {
@@ -66,7 +67,7 @@ function buildStep({ dir, spec, builds = [], waits = {} }) {
   const [open] = builds.filter((b) => !b.pr || b.pr.state !== 'MERGED' && b.pr.state !== 'CLOSED');
   if (open) {
     const { line, branch, pr } = open;
-    const at = { line, branch, pr: pr ?? undefined };
+    const at = { line, branch, pr: pr ?? undefined, lastCommitAt: open.lastCommitAt };
     if (!pr?.unansweredAt && QUESTION_RE.test(open.spec ?? '')) return { step: 'question', ...at, reason: `A > QUESTION block about ${line} is waiting for Quan.` };
     if (!pr) return { step: 'build', ...at, reason: `${branch} has no PR yet: finish ${line}, have it checked and open the PR.` };
     if (pr.unansweredAt) return { step: 'feedback', ...at, reason: `PR #${pr.number} has a comment without a [harness] reply.` };
@@ -153,10 +154,29 @@ export function sortTickets(tickets, startedBranches, openBranches, unmergedPrs 
   return { ready, waiting };
 }
 
+/** One step per open piece of work, oldest first. `recentCommit` marks a branch that another session may still be working on. */
+function stepsOf(facts) {
+  const now = facts.now ?? Date.now();
+  return (facts.features ?? []).flatMap((f, i) => {
+    const s = featureStep(f);
+    if (!s) return [];
+    const { lastCommitAt, ...step } = { feature: f.dir, branch: f.branch, playbook: f.playbook, request: f.request, pr: f.pr ?? undefined, lastCommitAt: f.lastCommitAt, ...s, order: i };
+    const minutes = lastCommitAt ? Math.max(0, Math.floor((now - lastCommitAt) / 60000)) : Infinity;
+    return [minutes < RECENT_MINUTES ? { ...step, recentCommit: `${minutes} min ago` } : step];
+  });
+}
+
+/** `{ busy }`: the other work that a session seems to be doing right now, or `{}`. One piece at a time per project. */
+function busyWith(steps, chosen) {
+  const busy = steps.filter((s) => s !== chosen && s.recentCommit && WORK.includes(s.step)).map(({ feature, branch, recentCommit }) => ({ feature, branch, recentCommit }));
+  return busy.length ? { busy } : {};
+}
+
 /**
  * facts = {
  *   harnessProject, idea, branch, otherDocs: [text],
- *   features: [feature] (open features only, oldest first),
+ *   features: [feature] (open features only, oldest first; lastCommitAt = when the branch got its own last commit, in ms),
+ *   now: ms (default: the clock),
  *   tickets: { ready: [ticket], waiting: [item] } (Quan's open issues, see sortTickets),
  *   staleBranch: string|null (current branch is a merged/closed feature branch),
  *   ghError: string|null (GitHub could not be read, so PR state is unknown)
@@ -166,9 +186,10 @@ export function decide(facts) {
   if (!facts.harnessProject) {
     return { step: 'init', reason: 'No harness.json here. Run scripts/init-project.mjs in this repo first.' };
   }
-  const cleanup = facts.staleBranch ? `You are on ${facts.staleBranch}, which is already merged or closed: run "git checkout master" and "git pull" first.` : undefined;
+  const cleanup = facts.staleBranch ? `You are on ${facts.staleBranch}, which is already merged or closed: run "git checkout master" and "git pull" first (in a worktree: "git switch --detach origin/master").` : undefined;
   const withCleanup = (r) => (cleanup ? { ...r, cleanup } : r);
-  if (facts.idea) return withCleanup({ step: 'route', reason: 'New request: pick its row in the table.', idea: facts.idea });
+  const steps = stepsOf(facts);
+  if (facts.idea) return withCleanup({ step: 'route', reason: 'New request: pick its row in the table.', idea: facts.idea, ...busyWith(steps) });
 
   if (facts.ghError) {
     return withCleanup({ step: 'blocked', kind: 'blocked', reason: `GitHub could not be read (${facts.ghError}). PR state is unknown, so no step is safe: check "gh auth status" and the network, then rerun /next.` });
@@ -176,10 +197,6 @@ export function decide(facts) {
   if ((facts.otherDocs ?? []).some((d) => QUESTION_RE.test(d))) {
     return withCleanup({ step: 'question', reason: 'A > QUESTION block in docs/product.md or docs/decisions.md is waiting for Quan.' });
   }
-  const steps = (facts.features ?? []).flatMap((f, i) => {
-    const s = featureStep(f);
-    return s ? [{ feature: f.dir, branch: f.branch, playbook: f.playbook, request: f.request, pr: f.pr ?? undefined, ...s, order: i }] : [];
-  });
   const tickets = facts.tickets ?? { ready: [], waiting: [] };
   const [ticket] = tickets.ready;
   const prsWaiting = steps.filter((s) => s.pr && NEEDS_QUAN.includes(s.step)).length;
@@ -198,7 +215,7 @@ export function decide(facts) {
   steps.sort((a, b) => RANK.indexOf(a.step) - RANK.indexOf(b.step) || a.order - b.order);
   const [chosen] = steps;
   const waiting = [...steps.filter((s) => s !== chosen && NEEDS_QUAN.includes(s.step)).map(toWaiting), ...tickets.waiting];
-  const { order, ...result } = chosen;
+  const { order, ...result } = { ...chosen, ...busyWith(steps, chosen) };
   if (waiting.length) result.waiting = waiting;
   result.kind = WORK.includes(chosen.step) ? 'work' : 'needs-quan';
   if (ticket && result.kind === 'needs-quan') result.reason += ` The backlog is paused (${tickets.ready.length} ready): ${prsWaiting} PRs wait for Quan, the limit is ${MAX_WAITING_PRS}.`;
@@ -337,6 +354,13 @@ function readFromBranch(root, branch, rel, current) {
   return null;
 }
 
+/** When a branch got its own last commit, in ms: commits that are already on master don't count. */
+function lastCommitAt(root, branch) {
+  const bases = ['origin/master', 'master'].filter((b) => tryGit(root, ['rev-parse', '--verify', '-q', b]) !== null);
+  const times = [branch, `origin/${branch}`].map((ref) => Number(tryGit(root, ['log', '-1', '--format=%ct', ref, '--not', ...bases, '--']) ?? 0));
+  return Math.max(...times) * 1000 || undefined;
+}
+
 /** How an `auto/<playbook>/<slug>` branch was started: the playbook from its name, Quan's request from its first commit. */
 function autoStart(root, branch) {
   const [playbook, slug] = branch.slice(AUTO_BRANCH.length).split('/');
@@ -368,7 +392,7 @@ export function collectFacts(root, { idea = null, github = collectGitHub, issues
     if (!at) continue;
     const pr = openPr.get(branch) ?? prs.filter((p) => p.headRefName === branch).sort((a, b) => b.number - a.number)[0] ?? null;
     const spec = pr && pr.state !== 'OPEN' ? null : readFromBranch(root, branch, `docs/features/${at.dir}/spec.md`, facts.branch);
-    builds.set(at.dir, [...(builds.get(at.dir) ?? []), { line: at.line, branch, pr, spec }]);
+    builds.set(at.dir, [...(builds.get(at.dir) ?? []), { line: at.line, branch, pr, spec, lastCommitAt: pr && pr.state !== 'OPEN' ? undefined : lastCommitAt(root, branch) }]);
   }
   for (const [dir, spec] of approved) {
     if (['done', 'dropped'].includes(parseStatus(spec))) continue;
@@ -377,7 +401,7 @@ export function collectFacts(root, { idea = null, github = collectGitHub, issues
   for (const branch of [...branches].sort()) {
     if (closed.has(branch) && !openPr.has(branch)) continue;
     if (branch.startsWith(AUTO_BRANCH)) {
-      facts.features.push({ dir: branch.slice(AUTO_BRANCH.length), branch, spec: null, pr: openPr.get(branch) ?? null, ...autoStart(root, branch) });
+      facts.features.push({ dir: branch.slice(AUTO_BRANCH.length), branch, spec: null, pr: openPr.get(branch) ?? null, lastCommitAt: lastCommitAt(root, branch), ...autoStart(root, branch) });
       continue;
     }
     if (branch.startsWith(BUILD_BRANCH)) continue;
@@ -387,6 +411,7 @@ export function collectFacts(root, { idea = null, github = collectGitHub, issues
     facts.features.push({
       dir, branch, spec, ...specMeta(spec),
       pr: openPr.get(branch) ?? null,
+      lastCommitAt: lastCommitAt(root, branch),
     });
   }
   facts.tickets = sortTickets(tickets, [...branches, ...prs.map((p) => p.headRefName)], facts.features.map((f) => f.branch), prs.filter((p) => p.state !== 'MERGED').map((p) => p.number));

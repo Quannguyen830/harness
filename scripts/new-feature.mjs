@@ -36,12 +36,12 @@ export function existingFeatures(root) {
 }
 
 export function createFeature(root, idea, { slug, playbook = 'feature', date = new Date().toISOString().slice(0, 10), templateDir, branch = false } = {}) {
+  if (branch) tryGit(root, ['fetch', '-q', 'origin']);
   const dir = `${nextNumber(existingFeatures(root))}-${slug ?? slugify(idea)}`;
   if (branch) {
-    const base = tryGit(root, ['rev-parse', '--verify', '--quiet', 'master']) ? 'master' : 'main';
-    execFileSync('git', ['checkout', '-q', base], { cwd: root, stdio: 'ignore' });
-    if (tryGit(root, ['remote'])) tryGit(root, ['pull', '-q', '--ff-only']);
-    execFileSync('git', ['checkout', '-q', '-b', `feature/${dir}`], { cwd: root, stdio: 'ignore' });
+    // Never check out master itself: in a worktree it is taken by the main folder.
+    const base = ['origin/master', 'origin/main', 'master', 'main'].find((b) => tryGit(root, ['rev-parse', '--verify', '--quiet', b]));
+    execFileSync('git', ['checkout', '-q', '--no-track', '-b', `feature/${dir}`, base], { cwd: root, stdio: 'ignore' });
   }
   const target = path.join(root, 'docs', 'features', dir);
   fs.mkdirSync(target, { recursive: true });

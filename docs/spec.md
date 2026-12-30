@@ -156,6 +156,14 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 
 `/next` switches to the right branch itself (pulling it first) before running a step.
 
+**Sessions (D49).** Quan can give work in any session; the agent starts **one session per ticket or feature**, in its own worktree, and gives him the link.
+
+- A feature's session writes the spec and then builds its lines in order. It uses a subagent only for the independent check.
+- **One piece of work at a time in a project.** Different projects can run in parallel.
+- **What is taken is read from the branch:** each new branch is pushed at once with a first commit. When a branch had a commit within the last hour (`recentCommit`), another session asks Quan before continuing it; when other work seems to be running (`busy`), nothing new is started.
+- Nothing is kept in a session that isn't in its branch, PR or ticket, so any session can take over when one is gone.
+- In a terminal, where an agent can't start sessions, the work is done in the session Quan is in.
+
 ### 4.3 Gears
 
 | Gear | Triggered when | Input | Output | Stops when |
@@ -542,6 +550,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D46 | **One small PR per `Done when` line, merged before the next starts; never a stack; squash merge.** Replaces D15. In the first real project one PR of 96 files was too large to review, and splitting it into a stack broke when its first PR was squash-merged. Approving the spec merges it, so every line starts from `master`. The way not taken: a stack with merge commits, which keeps building while PRs wait but fills the history. The price: the agent waits for Quan between lines. | 2026-12-30 |
 | D47 | **Quan uses one part before the rest is built** (§4.6). In the first real project he approved the pictures, and only on first use saw that the exercises lacked context, after ten of them and every screen were built. The way not taken: a clickable draft at Gate A, which is thrown away and still isn't the real app. Only for new screens and bulk content, where being wrong is repeated many times. | 2026-12-30 |
 | D48 | **Waiting PR comments are named at session start, and "approved" is the go-ahead to build.** In the first real project comments were only picked up once Quan said so in chat. No watching between sessions: it works only while the session that opened the PR lives. PR comments by strangers no longer reach an agent, as for issues (D35). | 2026-12-30 |
+| D49 | **One session per ticket or feature, in its own worktree, one at a time per project** (§4.2). In the first real project everything ended up in one session, and in a test two sessions fixed the same PR comment and one threw its work away. The last commit of a pushed branch shows that it is taken, because it needs no lock that a dead session would leave behind. The price: a session that goes quiet for an hour looks finished. | 2026-12-30 |
 
 Still open:
 
