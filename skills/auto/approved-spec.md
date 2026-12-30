@@ -9,7 +9,7 @@ Quan has approved `docs/features/<NNN-slug>/spec.md`. You take the same steps as
 - You are on `feature/<NNN-slug>`, which already has its draft PR. Never start another branch.
 - The `Done when` lines are the units, in order. Start at the first unticked one. Each is one commit, `feat(<NNN>/T<n>): <what it does>` (or `fix`, `refactor`), with its code, tests, docs and the line ticked `- [x]`; run the check the line names first. Push after each, so that another session can go on from there.
 - Stop and ask also when the work needs a change to a decision, a `Done when` line, a stored field in `## Data` or the scope. Up to 3 questions go in chat; more go as `> QUESTION` blocks under the spec section they concern.
-- **A line with `(screens: …)`:** build the screen to its wireframe (layout, content, states, numbered notes) and to `docs/design.md`'s Visual direction, whose tokens you use as they are. If that says _Not chosen yet_, stop and ask. Capture every state at both widths with `node "${CLAUDE_PLUGIN_ROOT}/scripts/screenshot.mjs" <url> <prefix>` (or the Playwright MCP when a state needs clicks), filled with the wireframe's own sample content, and compare the images with the wireframe note by note.
+- **A line with `(screens: …)`:** build the screen to its wireframe (layout, content, states, numbered notes) and to `docs/design.md`'s Visual direction, whose tokens you use as they are. If that says _Not chosen yet_, stop and ask. Capture every state at each screen size `docs/design.md` names, with `node "${CLAUDE_PLUGIN_ROOT}/scripts/screenshot.mjs" <url> <prefix>` (or the Playwright MCP when a state needs clicks), filled with the wireframe's own sample content, and compare the images with the wireframe note by note.
 
 **Before step 3, with a UI section:** commit the final captures as `docs/features/<NNN-slug>/screenshots/<screen>-<state>`: `docs(<NNN>): screenshots`. For a **style** screen, also capture `master`'s version as `<screen>-before`.
 
@@ -21,4 +21,4 @@ Quan has approved `docs/features/<NNN-slug>/spec.md`. You take the same steps as
 - `## Why` links the spec.
 - `## What changed` includes every small choice the spec left open.
 - `## Verification` has one line per `Done when` line with its evidence.
-- With a UI section, add `## UI` in place of the draft's `## Wireframes`: per screen a table with columns Mobile and Desktop, one row for the wireframe (or before), one per built state. Links are absolute and pinned to the commit: `https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`. It doesn't count towards the 40 lines.
+- With a UI section, add `## UI` in place of the draft's `## Wireframes`: per screen a table with one column per screen size, one row for the wireframe (or before), one per built state. Links are absolute and pinned to the commit: `https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`. It doesn't count towards the 40 lines.

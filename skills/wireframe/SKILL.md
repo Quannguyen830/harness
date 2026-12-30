@@ -1,6 +1,6 @@
 ---
 name: wireframe
-description: Harness gear Wireframe. Draw a low-fidelity HTML wireframe, rendered to mobile and desktop PNGs, for every new or layout screen in a feature spec's UI section, so Quan approves the UI at Gate A before code. Use when /next picks the wireframe step.
+description: Harness gear Wireframe. Draw a low-fidelity HTML wireframe, rendered to a PNG per screen size, for every new or layout screen in a feature spec's UI section, so Quan approves the UI at Gate A before code. Use when /next picks the wireframe step.
 ---
 
 # Wireframe
@@ -11,6 +11,8 @@ The spec is on the draft PR with `> Wireframes: pending`. Draw one wireframe per
 
 You are on `feature/<NNN-slug>`, pulled. Read the whole spec (the UI section, the decisions, the `Done when` lines that name each screen), `docs/design.md` if it exists, and `docs/product.md`. Read [example.html](example.html): it is the fidelity and style every wireframe matches.
 
+**Screen sizes:** `docs/design.md` names the sizes the app is built for in its `> Screen sizes:` line: `mobile` (390px wide), `desktop` (1280px wide) or both. Draw, render and show only those. If the file or the line is missing, add it now (the file comes from `${CLAUDE_PLUGIN_ROOT}/templates/design.md`, with `{{name}}` replaced by the project name) with the sizes the spec or `docs/decisions.md` names; name both when neither says.
+
 ## 2. Draw each screen
 
 For every `### Screen \`<screen>\` — new` or `— layout` block, write `docs/features/<NNN-slug>/wireframes/<screen>.html`:
@@ -18,7 +20,7 @@ For every `### Screen \`<screen>\` — new` or `— layout` block, write `docs/f
 - **Low fidelity:** grey boxes, borders, placeholder bars for images and secondary text; one system font; no colour except the red number badges. Copy example.html's CSS and change only the layout.
 - **Real content:** real labels, button text and sample data from the spec's domain, so Quan judges the actual screen.
 - **Every state** the spec names (empty, loading, error, has data, ...) side by side, each labelled `State: <name>`.
-- **Responsive:** one file that lays out for both 390px and 1280px wide; show what appears or hides at each.
+- **Responsive:** one file that lays out at every screen size of the app; show what appears or hides at each.
 - **Numbered badges** on the parts Quan should look at, matching the notes you write in step 4. For a `layout` screen, number only what changes.
 
 ## 2b. Style tiles (only while the visual direction is not chosen)
@@ -27,19 +29,19 @@ If `docs/design.md` is missing or its Visual direction still says _Not chosen ye
 
 1. Call the Skill tool with `harness:frontend-design` and work out **3 directions that differ at a glance** (palette, type, density), each fitting `docs/product.md` and Quan's answers on feel, and each obeying `docs/decisions.md` (a project that allows no external dependencies gets system fonts, not web fonts). Pick the one you recommend.
 2. For each direction `a`, `b`, `c`, write `docs/features/<NNN-slug>/wireframes/style-tile-<x>.html`: one page in full colour with its name, the palette as named swatches (hex values), the type scale with real text, and the project's basic parts (button, input, a card or list row, an error message), using real content from this feature's screens. It is a sample sheet, not a screen.
-3. Write the recommended direction's tokens into `docs/design.md`'s Visual direction (create the file from `${CLAUDE_PLUGIN_ROOT}/templates/design.md` if needed), so approving without a pick keeps it.
+3. Write the recommended direction's tokens into `docs/design.md`'s Visual direction, so approving without a pick keeps it.
 
-Render each in step 3 like a screen (prefix `wireframes/style-tile-<x>`). In step 4, put a `### Style tiles` block at the top of the UI section: one table row per tile (`A — <name>`, mobile, desktop), then `Recommended: <x> — <why, one line>`, then one line per tile saying in plain words what it feels like. Quan picks by commenting the letter; approving without one takes the recommendation.
+Render each in step 3 like a screen (prefix `wireframes/style-tile-<x>`). In step 4, put a `### Style tiles` block at the top of the UI section: one table row per tile (`A — <name>`, one picture per screen size), then `Recommended: <x> — <why, one line>`, then one line per tile saying in plain words what it feels like. Quan picks by commenting the letter; approving without one takes the recommendation.
 
 ## 3. Render
 
-For each file run `node "${CLAUDE_PLUGIN_ROOT}/scripts/screenshot.mjs" docs/features/<NNN-slug>/wireframes/<screen>.html docs/features/<NNN-slug>/wireframes/<screen>`. It writes `<screen>-mobile.png` and `<screen>-desktop.png`. Open both images and check them yourself: nothing clipped or overlapping, every badge visible, every state present. Fix the HTML and render again until they are clean.
+For each file run `node "${CLAUDE_PLUGIN_ROOT}/scripts/screenshot.mjs" docs/features/<NNN-slug>/wireframes/<screen>.html docs/features/<NNN-slug>/wireframes/<screen>`. It writes `<screen>-<size>.png` for each screen size. Open every image and check them yourself: nothing clipped or overlapping, every badge visible, every state present. Fix the HTML and render again until they are clean.
 
 For a **layout** screen, also capture the screen as it is today, from the running app: start it with the command in the project's `CLAUDE.md` or `package.json`, then run the same script on the screen's URL with the prefix `wireframes/<screen>-before`. If the app can't be started or the screen can't be reached by URL, stop and ask.
 
 ## 4. Show it in the spec
 
-Under each screen's block in the spec, below its description, add:
+Under each screen's block in the spec, below its description, add this, with one column per screen size:
 
 ```markdown
 | Mobile | Desktop |
@@ -56,7 +58,7 @@ For a layout screen, put a `Before` row with the `-before` images above the wire
 
 ## 5. Register the screens
 
-Create `docs/design.md` from `${CLAUDE_PLUGIN_ROOT}/templates/design.md` if it doesn't exist (replace `{{name}}` with the project name). Under `## Screens`, add each new screen and point each drawn screen's wireframe link at this feature.
+Under `## Screens` in `docs/design.md`, add each new screen and point each drawn screen's wireframe link at this feature.
 
 ## 6. Check, commit, stop at Gate A
 
