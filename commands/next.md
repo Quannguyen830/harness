@@ -56,7 +56,7 @@ For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the p
 |---|---|---|
 | `data` | It adds or changes the shape of stored data: a table, a schema, a saved file, browser storage | Reading data that is already there |
 | `api` | It adds an API that other systems call, or changes one so that its callers break | A new optional CLI flag; a function only this repo calls |
-| `costly-choice` | Two or more ways are reasonable, Quan would care which, and undoing the wrong one takes more than one small commit | A detail with a sensible default: wording, a format, a limit |
+| `costly-choice` | Two or more ways are reasonable, Quan would care which, and undoing the wrong one takes more than one small commit. The stack of a project without code is always one | A detail with a sensible default: wording, a format, a limit |
 | `unclear-done` | You can't name the test, command or look that shows it is done without guessing what Quan wants | A detail is missing but the result is clear |
 | `asked` | Quan says "full" | |
 
