@@ -203,6 +203,7 @@ docs/
 - **Branches:** `feature/<NNN-slug>` for the spec, `build/<NNN-slug>/t<n>` for line T`<n>`. That name is how `/next` finds the parts of a feature. The prefix differs because git can't hold `feature/001-x` and `feature/001-x/t1` side by side.
 - They are built in the order they are written, each after the merge of the one before.
 - **A line only Quan can finish** is held by its `needs-quan` ticket, through `Spec line: <NNN-slug>/T<n>` in the ticket. `/next` skips it while the ticket is open and goes on with the next line.
+- **Try one part early (D47):** when a feature brings a new screen, or content made in bulk, its first line is a small part Quan can really use, marked `(try)`, such as one exercise out of ten. With its PR the agent opens a `needs-quan` ticket that says how to try it; `Try first: <NNN-slug>` in the ticket holds every other line. Quan agrees and the build goes on, or he wants changes, and that part is changed and tried again. `check-spec` asks for the mark when there is a new screen; content in bulk is the agent's to spot.
 - A feature Quan gives up on gets `> Status: dropped`.
 
 ### 4.7 Stop-and-ask rule
@@ -297,6 +298,7 @@ The skill comes from Matt's `triage`. His five states serve a project where stra
 **What waits for Quan gets a ticket too (D45), and the agent opens it without being asked:**
 
 - one for each task only he can do, such as judging content or adding a key;
+- one for the first part of a feature he should try before the rest is built (§4.6);
 - at most one per PR, for the choices the agent made alone that he would notice or might want otherwise. Details only a reader of the code would see stay in the PR body.
 
 Each stands on its own: what it is, what to do step by step, how to answer, and for a choice how to change it. The PR and the chat link it, and an existing ticket is updated instead of duplicated. It carries `needs-quan` and no type, because there is nothing to build yet. He can merge before answering. Once everything is answered the ticket closes, or becomes `ready-for-agent` when a merged choice has to change. The format is in `skills/triage/waiting-for-quan.md`.
@@ -537,6 +539,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D44 | **Every project with something to run has a walkthrough for Quan** (§4.5). In the first real project code shipped faster than he could follow. That project then kept one through a line in its own `CLAUDE.md`; now the harness does it everywhere. Present only and at most 150 lines, as in D40. | 2026-12-30 |
 | D45 | **What waits for Quan gets its own ticket, unasked** (§4.12). In the first real project he couldn't tell what needed him: his tasks were codes in a spec ("T6"), and choices the agent made alone were buried in merged PRs. Only choices he would notice get a ticket, since one for every PR would soon go unread. The price is a longer issue list. | 2026-12-30 |
 | D46 | **One small PR per `Done when` line, merged before the next starts; never a stack; squash merge.** Replaces D15. In the first real project one PR of 96 files was too large to review, and splitting it into a stack broke when its first PR was squash-merged. Approving the spec merges it, so every line starts from `master`. The way not taken: a stack with merge commits, which keeps building while PRs wait but fills the history. The price: the agent waits for Quan between lines. | 2026-12-30 |
+| D47 | **Quan uses one part before the rest is built** (§4.6). In the first real project he approved the pictures, and only on first use saw that the exercises lacked context, after ten of them and every screen were built. The way not taken: a clickable draft at Gate A, which is thrown away and still isn't the real app. Only for new screens and bulk content, where being wrong is repeated many times. | 2026-12-30 |
 
 Still open:
 

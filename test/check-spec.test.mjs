@@ -67,7 +67,7 @@ test('a spec whose choices are still open is not ready for Gate A', () => {
 const ui = (state, blocks) => good
   .replace('> Status: draft', `> Status: draft${state ? `\n> Wireframes: ${state}` : ''}`)
   .replace('## Out of scope', `## UI\n${blocks}\n## Out of scope`)
-  .replace('streak → `npm test`', 'streak → `npm test` (screens: habit-list)')
+  .replace('streak → `npm test`', 'streak → `npm test` (try) (screens: habit-list)')
   .replace('resets it → `npm test`', 'resets it → `npm test` (screens: settings)');
 const drawnNew = '### Screen `habit-list` — new\n| ![m](wireframes/habit-list-mobile.png) | ![d](wireframes/habit-list-desktop.png) |\nSource: [h](wireframes/habit-list.html)\n1. Header\n';
 
@@ -108,4 +108,14 @@ test('bad screen names, kinds and task links are reported', () => {
   assert.ok(problems.includes('T1 names unknown screen habit-list'));
   assert.ok(checkSpec(good.replace('resets it → `npm test`', 'resets it → `npm test` (screens: x)')).some((p) => p.includes('no "## UI" section')));
   assert.ok(checkSpec(ui('done', `${drawnNew}### Screen \`settings\` — style\ny\n`).replace(' (screens: settings)', '')).includes('screen settings is built by no task (add "(screens: settings)" to a task)'));
+});
+
+test('a feature with a new screen starts with a part Quan can try', () => {
+  const screens = '### Screen `habit-list` — new\nx\n### Screen `settings` — style\ny\n';
+  const problem = (text) => checkSpec(text).filter((p) => p.includes('(try)'));
+  assert.deepEqual(problem(ui('pending', screens)), []);
+  assert.match(problem(ui('pending', screens).replace(' (try)', ''))[0], /^T1 must be a small part Quan can use/);
+  assert.deepEqual(problem(ui('pending', screens.replace('— new', '— layout')).replace(' (try)', '')), [], 'a changed screen does not need it');
+  assert.deepEqual(problem(good), [], 'neither does a feature without screens');
+  assert.match(problem(good.replace('resets it →', 'resets it (try) →'))[0], /only the first/);
 });

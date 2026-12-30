@@ -28,7 +28,8 @@ export function parseTasks(text) {
     tasks.push({
       id: m[2],
       done: m[1].toLowerCase() === 'x',
-      title: m[3].replace(/\s*\((covers|after|screens):[^)]*\)/g, '').trim(),
+      title: m[3].replace(/\s*\((covers|after|screens):[^)]*\)|\s*\(try\)/g, '').trim(),
+      tryout: /\(try\)/.test(m[3]),
       screens: m[3].match(/\(screens:\s*([^)]*)\)/)?.[1]?.split(/[,\s]+/).filter(Boolean) ?? [],
     });
   }
@@ -74,7 +75,7 @@ function buildStep({ dir, spec, builds = [], waits = {} }) {
     return { step: 'gate-b', ...at, reason: `PR #${pr.number} (${line}) is ready for Quan to merge; the next line starts after that.` };
   }
   const next = parseTasks(spec).find((t) => !t.done && !waits[t.id]);
-  if (!next) return null; // finished, or only lines left that wait for a ticket
+  if (!next || waits.all) return null; // finished, or what is left waits for a ticket
   const tries = builds.filter((b) => b.line === next.id);
   const last = tries.sort((a, b) => b.pr.number - a.pr.number)[0]?.pr;
   if (last?.state === 'CLOSED') return { step: 'question', line: next.id, pr: last, reason: `PR #${last.number} for ${next.id} was closed without a merge: ask Quan what was wrong before building it again.` };
@@ -85,7 +86,7 @@ function buildStep({ dir, spec, builds = [], waits = {} }) {
 /**
  * feature = { dir, branch, spec, pr: { number, url, isDraft, conflicting, unansweredAt } | null }
  * An Auto change has the same shape with a branch under `auto/` and no spec.
- * An approved feature is { dir, spec, onMaster: true, builds: [{ line, branch, pr, spec }], waits: { T6: <ticket> } }.
+ * An approved feature is { dir, spec, onMaster: true, builds: [{ line, branch, pr, spec }], waits: { T6: <ticket>, all: <ticket> } }.
  * returns { step, reason, ... }, or null when an approved feature leaves nothing to do
  */
 export function featureStep(f) {
@@ -113,11 +114,15 @@ export function dependsOn(body) {
   return [...(body ?? '').matchAll(/^\W*Depends on\b(.*)$/gim)].flatMap((m) => [...m[1].matchAll(/#(\d+)/g)].map((n) => Number(n[1])));
 }
 
-/** Spec lines that wait for Quan: { <dir>: { T6: <ticket number> } }, from the `Spec line: <dir>/T<n>` line of open needs-quan tickets. */
+/**
+ * Spec lines that wait for Quan: { <dir>: { T6: <ticket number> } }, from the `Spec line: <dir>/T<n>` line of open needs-quan tickets.
+ * `Try first: <dir>` holds every line that is left, as `all`, until Quan has tried the first part.
+ */
 export function waitingLines(tickets) {
   const out = {};
   for (const t of tickets.filter((x) => x.labels.includes('needs-quan'))) {
     for (const [, dir, line] of (t.body ?? '').matchAll(/^\W*Spec line:\W*([\w-]+)\/(T\d+)\b/gim)) (out[dir] ??= {})[line.toUpperCase()] = t.number;
+    for (const [, dir] of (t.body ?? '').matchAll(/^\W*Try first:\W*([\w-]+)/gim)) (out[dir] ??= {}).all = t.number;
   }
   return out;
 }
