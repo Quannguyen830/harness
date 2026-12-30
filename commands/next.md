@@ -37,7 +37,7 @@ For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the p
 | `init` | Offer to run `node "${CLAUDE_PLUGIN_ROOT}/scripts/init-project.mjs"` here. Stop. |
 | `blocked` | Tell Quan the `reason` (GitHub could not be read). Do not guess a step or rerun in a loop. Stop. |
 | `idle` | Say no feature is open and ask for the next idea. Stop. |
-| `question` | Show the open question(s) with options and your default. Stop. |
+| `question` | Show the open question(s) with options and your default. Stop. If a line's PR was closed, build it again only when Quan says so, on the branch named in `start`. |
 | `route` | A new request: choose its playbook and lane below, then start it. |
 | `auto` | Call the Skill tool with `harness:auto` to finish that branch; pass the `playbook` and `request` from the JSON. |
 | `ticket` | Work on ticket `#<issue>`: call the Skill tool with `harness:auto`; pass the `issue` and its `playbook`. The label already made the choice, so don't choose again. |

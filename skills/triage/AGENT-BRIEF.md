@@ -32,7 +32,7 @@ Say what is out of scope, so the agent doesn't gold-plate or guess about neighbo
 
 ### Name what it waits for
 
-Work that needs another PR or ticket to be merged first says so on a line of its own: `Depends on #<n>`. `/next` leaves the ticket alone until that one is merged or closed.
+Work that needs another PR or ticket to be merged first says so on a line of its own: `Depends on #<n>`. `/next` leaves the ticket alone until that PR is merged or that ticket is closed. When a PR is closed without a merge, ask Quan whether the work still makes sense, then change or remove the line.
 
 ## Template
 

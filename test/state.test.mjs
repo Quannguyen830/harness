@@ -58,7 +58,8 @@ test('an approved feature builds one line at a time, each merged before the next
 test('a line whose PR was closed goes to Quan; one merged without a tick gets a new branch', () => {
   const tasks = ['- [ ] T1: a'];
   const closed = featureStep(onMaster(tasks, { builds: [build('T1', pr({ state: 'CLOSED' }))] }));
-  assert.deepEqual([closed.step, closed.line], ['question', 'T1']);
+  assert.deepEqual([closed.step, closed.line, closed.start], ['question', 'T1', 'build/001-streaks/t1-2']);
+  assert.equal(featureStep(onMaster(tasks, { waits: { all: 15 }, builds: [build('T1', pr({ state: 'CLOSED' }))] })).step, 'question', 'also while its ticket to try it is open');
   const merged = featureStep(onMaster(tasks, { builds: [build('T1', pr({ state: 'MERGED' }))] }));
   assert.deepEqual([merged.step, merged.start], ['build', 'build/001-streaks/t1-2']);
   const again = featureStep(onMaster(tasks, { builds: [build('T1', pr({ state: 'CLOSED' })), build('T1', null, 'build/001-streaks/t1-2')] }));

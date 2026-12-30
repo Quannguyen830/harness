@@ -6,7 +6,7 @@ Quan has approved `docs/features/<NNN-slug>/spec.md`, and it is on `master`. Eac
 
 **Step 2, build.**
 
-- Branch `build/<NNN-slug>/t<n>` from the latest `origin/master` (the `start` from `/next`), or go on with the one that exists. Start a new one with an empty commit and push it right away, so that other sessions see the line is taken: `git commit --allow-empty -m "chore(<NNN>/T<n>): start"`.
+- Branch `build/<NNN-slug>/t<n>` from the latest `origin/master` (the `start` from `/next`), or go on with the one that exists. A branch whose PR was merged or closed is finished: another try gets the next free number, `t<n>-2`, then `t<n>-3`. Start a new one with an empty commit and push it right away, so that other sessions see the line is taken: `git commit --allow-empty -m "chore(<NNN>/T<n>): start"`.
 - The feature's lines belong to this session, one after another. When Quan has merged one, build the next here.
 - Build the line and nothing of the next ones. Merged on its own, it leaves the app working: nothing half-built is in the user's way. Run the check the line names first.
 - Commit as `feat(<NNN>/T<n>): <what it does>` (or `fix`, `refactor`), with code, tests and docs, and tick the line `- [x]`. Push after each commit, so that another session can go on from there.

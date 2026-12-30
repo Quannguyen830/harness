@@ -76,11 +76,12 @@ function buildStep({ dir, spec, builds = [], waits = {} }) {
     return { step: 'gate-b', ...at, reason: `PR #${pr.number} (${line}) is ready for Quan to merge; the next line starts after that.` };
   }
   const next = parseTasks(spec).find((t) => !t.done && !waits[t.id]);
-  if (!next || waits.all) return null; // finished, or what is left waits for a ticket
+  if (!next) return null; // finished, or what is left waits for a ticket
   const tries = builds.filter((b) => b.line === next.id);
   const last = tries.sort((a, b) => b.pr.number - a.pr.number)[0]?.pr;
-  if (last?.state === 'CLOSED') return { step: 'question', line: next.id, pr: last, reason: `PR #${last.number} for ${next.id} was closed without a merge: ask Quan what was wrong before building it again.` };
   const start = `${BUILD_BRANCH}${dir}/${next.id.toLowerCase()}${tries.length ? `-${tries.length + 1}` : ''}`;
+  if (last?.state === 'CLOSED') return { step: 'question', line: next.id, start, pr: last, reason: `PR #${last.number} for ${next.id} was closed without a merge: ask Quan what was wrong before building it again.` };
+  if (waits.all) return null; // Quan is trying the first part
   return { step: 'build', line: next.id, start, reason: `Spec approved; the next line to build is ${next.id}: ${next.title}${last ? ` (PR #${last.number} was merged without ticking it)` : ''}` };
 }
 
@@ -148,7 +149,7 @@ export function sortTickets(tickets, startedBranches, openBranches, unmergedPrs 
     if (needsQuan) wait(types.includes('full') ? 'Full lane: Quan has to settle it first.' : 'Labelled needs-quan: the issue says what is missing.');
     else if (types.length !== 1 || types[0] === 'full') wait('Labels are wrong: ready-for-agent needs exactly one of feature, bug-fix, refactoring.');
     else if (started.has(t.number)) wait('Its PR was closed or merged, but the ticket is still open.');
-    else if (blocker) wait(`Depends on #${blocker}, which is not merged or closed yet.`);
+    else if (blocker) wait(`Depends on #${blocker}, which is still open or was closed without a merge.`);
     else ready.push({ ...t, playbook: types[0] });
   }
   return { ready, waiting };
@@ -295,13 +296,13 @@ export function fetchPrsWithComments(root, { timeout = 8000 } = {}) {
   return prsWithComments(JSON.parse(out).data);
 }
 
-/** All PRs from feature, build and auto branches, normalised: { number, url, headRefName, state, isDraft, conflicting, unansweredAt }. */
+/** All of Quan's PRs, normalised; a stranger's PR is none of ours, whatever its branch is called. Comments are read on work branches only: { number, url, headRefName, state, isDraft, conflicting, unansweredAt }. */
 export function collectGitHub(root) {
-  const prs = JSON.parse(gh(root, ['pr', 'list', '--state', 'all', '--limit', '200', '--json', PR_FIELDS]))
-    .filter((p) => isWorkBranch(p.headRefName));
-  const login = prs.some((p) => p.state === 'OPEN') ? viewerLogin(root) : null;
+  const prs = JSON.parse(gh(root, ['pr', 'list', '--state', 'all', '--author', '@me', '--limit', '200', '--json', PR_FIELDS]));
+  const live = (p) => p.state === 'OPEN' && isWorkBranch(p.headRefName);
+  const login = prs.some(live) ? viewerLogin(root) : null;
   return prs.map((p) => {
-    const open = p.state === 'OPEN' ? unanswered(...writtenBy(login, p, inlineComments(root, p.number))) : [];
+    const open = live(p) ? unanswered(...writtenBy(login, p, inlineComments(root, p.number))) : [];
     return { number: p.number, url: p.url, title: p.title, headRefName: p.headRefName, state: p.state, isDraft: p.isDraft, conflicting: p.mergeable === 'CONFLICTING', unansweredAt: open.at(-1)?.at ?? null };
   });
 }
@@ -383,7 +384,7 @@ export function collectFacts(root, { idea = null, github = collectGitHub, issues
   const openPr = new Map(prs.filter((p) => p.state === 'OPEN').map((p) => [p.headRefName, p]));
   if (isWorkBranch(facts.branch) && closed.has(facts.branch) && !openPr.has(facts.branch)) facts.staleBranch = facts.branch;
 
-  const branches = new Set([...workBranches(root), ...openPr.keys()]);
+  const branches = new Set([...workBranches(root), ...[...openPr.keys()].filter(isWorkBranch)]);
   const approved = featuresOnMaster(root);
   const waits = waitingLines(tickets);
   const builds = new Map(); // dir → every branch that builds one of its lines, its PR open or closed

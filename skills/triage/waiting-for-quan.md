@@ -42,6 +42,6 @@ The `Spec line:` line is only for a task from a spec: `/next` reads it, and skip
 
 Record each answer in the body, so that what is still open stays visible.
 
-- **A part to try:** if he agrees, close the ticket and go on with the next line. If he wants changes, keep it open: change the spec first, the later lines too when his answer reaches them, then the part, in one PR on `build/<NNN-slug>/t1-2`, and ask him to try again.
+- **A part to try:** if he agrees, close the ticket and go on with the next line. If he wants changes, keep it open: change the spec first, the later lines too when his answer reaches them, then the part, in one PR on `build/<NNN-slug>/t1-2` (`t1-3` for a third round: `/next` doesn't see new work on a branch whose PR was merged), and ask him to try again.
 - **Everything is answered and nothing has to change:** comment what he said, then `gh issue close <n>`. `/next` then picks up the `Done when` line of a task from a spec, and its PR ticks it.
 - **Something has to change:** if the PR is still open, change it there as `harness:feedback` does, then close the ticket. If it is merged, turn the ticket into work once everything is answered: add the brief ([AGENT-BRIEF.md](AGENT-BRIEF.md)), the type label and the `Lane:` line, and swap `needs-quan` for `ready-for-agent`. The PR that makes the change closes it.
