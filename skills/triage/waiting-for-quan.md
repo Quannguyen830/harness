@@ -6,6 +6,8 @@ Open one without being asked, in three cases:
 - **Choices you made alone in a PR** that he hasn't confirmed. One ticket per PR, listing them all. A choice counts when he would notice it while using the app, or could have a reason to want it otherwise: wording, a limit, what is shown first, a paid model. Choices only a reader of the code would see stay in the PR body. No such choice, no ticket.
 - **A part to try:** the PR of a spec line marked `(try)`. It holds the rest of the feature until Quan agrees. List the choices of that PR in it too, instead of in a second ticket.
 
+A PR that Quan reviews before the merge gets no ticket for that: it carries the label itself, and its body says why.
+
 Quan reads it weeks later, without this chat or the spec open. Write it in plain English, and describe the task in full wherever you name a code such as "T6". Leave out keys and private details: a public repo's issues are public.
 
 ## Open or update

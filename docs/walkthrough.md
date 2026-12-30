@@ -6,21 +6,19 @@
 
 ## 1. Harness là gì
 
-Khi nhờ Claude làm phần mềm, có ba chỗ hay hỏng: Claude hiểu sai ý bạn, làm xong mà bạn không biết đúng hay sai, và mỗi project lại dùng một bộ công cụ khác nhau.
+Khi nhờ Claude làm phần mềm, có ba chỗ hay hỏng: Claude hiểu sai ý bạn, làm xong mà bạn không biết đúng hay sai, và mỗi project lại dùng một bộ công cụ khác nhau. Harness là một plugin của Claude Code, cài một lần cho cả máy. Nó sửa ba chỗ đó bằng một quy trình chung cho mọi project:
 
-Harness là một plugin của Claude Code, cài một lần cho cả máy. Nó sửa ba chỗ đó bằng một quy trình chung cho mọi project:
-
-- **Bạn quyết định làm gì**, và là người duy nhất merge.
+- **Bạn quyết định làm gì**, và duyệt những thay đổi mà làm sai thì khó sửa.
 - **Agent quyết định làm thế nào**, và chỉ hỏi khi thật sự cần bạn.
-- **Một agent khác kiểm tra** code trước khi PR tới tay bạn.
+- **Một agent khác kiểm tra** code trước khi merge.
 
 ## 2. Một việc đi từ đầu đến cuối
 
-Bạn gõ `/harness:next <yêu cầu>`. Agent chọn một trong hai làn:
+Bạn gõ `/harness:next <yêu cầu>`. Agent tự chọn loại việc (**playbook**: tính năng, sửa bug, refactor, tìm hiểu, làm thử), tức là cách làm, rồi chọn một trong hai làn:
 
 ```
-Auto:                                        code → agent khác kiểm tra → PR → bạn merge
-Full: hỏi bạn → spec → (wireframe) → bạn duyệt → từng phần một: code → agent khác kiểm tra → PR → bạn merge
+Auto:                                        code → agent khác kiểm tra → PR → merge
+Full: hỏi bạn → spec → (wireframe) → bạn duyệt → từng phần một: code → agent khác kiểm tra → PR → merge
 ```
 
 Hai làn chỉ khác nhau ở phần trước khi code: **có điều gì bạn phải chốt trước không?** Khớp một trong các tiêu chí sau là đi Full, còn lại đi Auto:
@@ -39,9 +37,9 @@ Hai làn chỉ khác nhau ở phần trước khi code: **có điều gì bạn 
 2. Nó so yêu cầu với `docs/decisions.md` và `docs/product.md`. Nếu trái với điều bạn đã quyết, nó hỏi bạn một câu trước khi code.
 3. Nó tạo branch `auto/bug-fix/<tên>`, sửa bug, viết test và chạy test.
 4. Một agent mới, không viết code đó, dùng thử như người dùng thật rồi kết luận:
-   - `FAIL`: sửa rồi kiểm tra lại phần vừa sửa. Sau ba vòng không đạt thì dừng để hỏi bạn.
+   - `FAIL`: sửa rồi kiểm tra lại phần vừa sửa. Sau ba vòng không đạt thì PR chờ bạn, kèm phần còn hỏng.
    - `PASS`: dừng sửa. Ghi chú nhỏ, nếu có, được đưa vào PR để bạn quyết.
-5. Nó mở PR gồm lý do, thay đổi, bằng chứng và cách quay lại. **Bạn đọc rồi merge.**
+5. Nó mở PR gồm lý do, thay đổi, bằng chứng và cách quay lại, rồi tự merge. Loại PR cần bạn duyệt thì nó chờ (bảng bên dưới).
 
 ### Ví dụ làn Full: "đánh dấu thói quen mỗi ngày và xem chuỗi ngày"
 
@@ -52,10 +50,18 @@ Việc này phải lưu dữ liệu mới, nên đi Full.
 3. **Wireframe**, chỉ khi có màn hình mới hoặc đổi bố cục. Agent vẽ màn hình bằng hộp xám, ở đúng các cỡ màn hình bạn đã chọn (điện thoại, máy tính hoặc cả hai, ghi ở `docs/design.md`), mỗi trạng thái (có dữ liệu, trống, lỗi) một ảnh. Mỗi khối được đánh số kèm một câu nói nó để làm gì, và agent hỏi bạn bỏ được khối nào. Nếu project chưa chọn phong cách, nó vẽ thêm ba mẫu màu và chữ A, B, C để bạn chọn.
 4. **⛔ Gate A: bạn duyệt.** Comment vào dòng nào muốn sửa, hoặc nói "approved" trong chat hay trên PR. Khi bạn duyệt, agent merge PR spec đó rồi code luôn, bạn không phải nhắc. Trước lúc này chưa có dòng code nào.
 5. **Code từng dòng.** Mỗi dòng Done when là một PR nhỏ trên branch riêng, `build/001-<tên>/t1`, `t2`…, merge xong app vẫn chạy được. Các bước giống làn Auto. Nếu có màn hình, ảnh thật được đặt cạnh wireframe.
-6. **⛔ Gate B: bạn merge từng PR.** Merge xong t1 thì t2 mới bắt đầu, từ `master` mới nhất. Dòng nào chờ bạn thì được bỏ qua tới khi ticket của nó đóng.
+6. **Merge từng PR.** Merge xong t1 thì t2 bắt đầu ngay, từ `master` mới nhất. Dòng nào chờ bạn thì được bỏ qua tới khi ticket của nó đóng.
 7. **Dùng thử sớm.** Tính năng có màn hình mới hoặc nội dung làm hàng loạt thì t1 là một phần nhỏ dùng được, ví dụ một bài tập. Agent mở ticket chỉ cách thử rồi chờ. Bạn đồng ý thì nó làm tiếp; muốn sửa thì nó sửa phần đó và mời bạn thử lại.
 
-**Cách merge:** luôn chọn **Squash and merge** rồi xoá branch, để mỗi PR là một commit. Agent không xếp PR chồng lên nhau: việc cần một PR đang chờ thì đợi, agent làm việc khác không liên quan, hoặc dừng nếu không có.
+### PR nào chờ bạn duyệt
+
+| Mức | Loại thay đổi | Chuyện gì xảy ra |
+|---|---|---|
+| **⛔ Gate B: duyệt trước** | Đổi hoặc xoá dữ liệu đã lưu; đăng nhập, quyền, secret; tiền; deploy hay gửi ra ngoài; API hệ thống khác dùng mà spec chưa chốt; lựa chọn khó sửa mà chưa ai chốt; chưa kiểm tra được | PR gắn nhãn `needs-quan`. Đầu PR ghi vì sao cần bạn, chỗ cần đọc kỹ, sai thì hỏng gì. Bạn merge, hoặc nói "merge đi" |
+| **Merge trước, xem sau** | Đổi màn hình, hành vi; agent tự chọn điều dễ sửa | Agent merge |
+| **Không cần xem** | Không thuộc loại nào ở trên | Agent merge |
+
+Mức được xếp sau khi code xong, theo thứ code đụng tới, không theo loại việc: sửa một bug chữ thì tự merge, sửa bug đăng nhập thì chờ bạn. Agent viết code và agent kiểm tra xếp mức riêng, lấy mức cao hơn; không chắc thì chờ bạn. Script `merge-pr` chỉ merge khi đúng bản code đã được kiểm tra và test xanh trên `master` mới nhất. Mỗi PR thành một commit, muốn bỏ thì revert. Agent không xếp PR chồng lên nhau: việc cần một PR đang chờ thì cũng chờ. Riêng repo harness, mọi PR đều do bạn merge.
 
 ### Khi bạn comment trên PR
 
@@ -67,10 +73,7 @@ Mở `docs/walkthrough.md` trong project đó. File này viết cho bạn, bằn
 
 ### Khi có gì chờ bạn
 
-Agent tự mở một GitHub issue gắn nhãn `needs-quan`, và đưa link trong PR và trong chat. Có hai loại:
-
-- **Việc chỉ bạn làm được**, như đọc duyệt nội dung hay thêm API key: mỗi việc một ticket.
-- **Những gì agent tự chọn** mà bạn sẽ để ý hoặc có thể muốn khác: mỗi PR nhiều nhất một ticket. Bạn cứ merge trước, trả lời sau.
+Agent tự mở một GitHub issue gắn nhãn `needs-quan`, và đưa link trong PR và trong chat. Có hai loại: **việc chỉ bạn làm được**, như đọc duyệt nội dung hay thêm API key, mỗi việc một ticket; và **những gì agent tự chọn** mà bạn sẽ để ý hoặc có thể muốn khác, mỗi PR nhiều nhất một ticket. PR vẫn được merge, bạn trả lời sau.
 
 Ticket nói rõ đây là gì, làm từng bước thế nào và trả lời ra sao. Bạn trả lời trong chat; nếu comment trên issue thì nhắn agent một câu, vì nó không tự thấy. Trả lời hết thì ticket đóng, hoặc thành việc sẵn sàng làm nếu bạn muốn đổi thứ đã merge.
 
@@ -80,20 +83,18 @@ Ticket nói rõ đây là gì, làm từng bước thế nào và trả lời ra
 |---|---|
 | `/harness:next <yêu cầu>` | Bắt đầu việc mới |
 | `/harness:next` | Làm đúng một bước tiếp theo rồi dừng |
-| `/harness:next auto` | Làm liên tục tới khi cần bạn |
+| `/harness:next auto` | Làm liên tục tới khi cần bạn (khác với **làn Auto**, là làm một việc không cần spec) |
 | "thêm vào backlog: X" | Ghi X thành GitHub issue, chưa code |
 | "backlog có gì?" | Liệt kê việc chờ bạn và việc sẵn sàng làm |
 | "làm #12" | Làm ngay ticket đó |
 
-Đừng nhầm: **làn Auto** là làm một việc không cần spec; **`/next auto`** là chạy liên tục.
-
 **Mỗi ticket hoặc tính năng có một phiên riêng.** Bạn giao việc ở phiên nào cũng được, agent tự mở phiên mới trong thư mục riêng (worktree) và đưa link. Trong một project mỗi lúc chỉ chạy một việc; các project khác nhau thì chạy song song được. Branch vừa có commit trong một giờ qua thì phiên khác phải hỏi bạn trước khi làm tiếp. `/next` ưu tiên: comment của bạn, việc đang dở, ticket sẵn sàng cũ nhất, rồi mới tới những gì chờ bạn. Khi có 3 PR chờ bạn, nó ngừng lấy ticket mới.
 
 **Agent dừng lại chờ bạn khi:**
-- tới Gate A hoặc Gate B;
+- tới Gate A, hoặc PR thuộc loại phải duyệt trước;
 - sắp làm điều mà revert không cứu được: xoá dữ liệu, gửi ra ngoài, deploy, quyền, tiền;
 - gặp lựa chọn chỉ bạn mới quyết được, hoặc phải đổi spec đã duyệt;
-- kiểm tra không đạt ba lần, hoặc không đọc được GitHub.
+- không đọc được GitHub.
 
 ## 4. Bên trong hoạt động ra sao
 
@@ -129,7 +130,7 @@ Hook mở phiên và hook test chỉ chạy trong **harness project**, tức rep
 | Vì sao `/next` chọn bước này | `scripts/lib/state.mjs`: hàm `featureStep` và `decide` |
 | Agent hỏi và viết spec thế nào | `skills/spec/SKILL.md`, `templates/spec.md` |
 | Agent code thế nào | `skills/auto/SKILL.md`, `playbooks/` cho từng loại việc |
-| Agent kiểm tra được dặn gì | `skills/auto/verifier.md` |
+| Agent kiểm tra được dặn gì, PR nào phải chờ bạn | `skills/auto/verifier.md`, `skills/auto/merging.md` |
 | Wireframe, comment, backlog | `skills/wireframe/`, `skills/feedback/`, `skills/triage/` |
 | Luật nạp vào mọi project | `templates/rules.md` |
 | Lệnh thường bị chặn nhầm | Thêm lệnh đó vào `hooks/safety/tests/false-blocks.test.cjs` trước, rồi sửa hook trong `hooks/safety/` |

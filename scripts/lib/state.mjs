@@ -43,17 +43,23 @@ export function isHarnessComment(body) {
 
 // ---------- per-feature and global decisions (pure) ----------
 
-const WORK = ['feedback', 'auto', 'build', 'wireframe', 'spec'];
-const NEEDS_QUAN = ['question', 'ask', 'gate-a', 'gate-b']; // gate-b: a checked PR of either lane
+const WORK = ['feedback', 'merge', 'auto', 'build', 'wireframe', 'spec'];
+const NEEDS_QUAN = ['question', 'ask', 'gate-a', 'gate-b']; // gate-b: a PR Quan reviews before the merge (label needs-quan)
 const RANK = [...WORK, ...NEEDS_QUAN];
 
 const toWaiting = ({ step, feature, reason, pr }) => ({ step, feature, reason, pr: pr?.url });
 
+/** A ready PR waits for Quan only when it is labelled needs-quan; any other one is the agent's to finish (skills/auto/merging.md). */
+const readyStep = (pr, line = '') => (pr.needsQuan
+  ? { step: 'gate-b', reason: `PR #${pr.number}${line} waits for Quan's review: its first lines say why.` }
+  : { step: 'merge', reason: `PR #${pr.number}${line} is ready: merge it, or label it needs-quan when Quan reviews it first.` });
+
 /** An `auto/` branch has no docs to read: its name, its first commit and its PR are its whole state. */
 function autoStep({ branch, pr }) {
   if (!pr) return { step: 'auto', reason: `${branch} has no PR yet: finish the work, have it checked and open the PR.` };
-  if (pr.conflicting) return { step: 'auto', reason: `PR #${pr.number} conflicts with master: rebase, check again and push before Quan merges.` };
-  return { step: 'gate-b', reason: `PR #${pr.number} (Auto) is ready for Quan to merge.` };
+  if (pr.isDraft) return { step: 'auto', reason: `PR #${pr.number} is still a draft: have it checked and mark it ready.` };
+  if (pr.conflicting) return { step: 'auto', reason: `PR #${pr.number} conflicts with master: rebase, check again and push.` };
+  return readyStep(pr);
 }
 
 /** `build/<dir>/t<n>` builds line T<n>; a second try gets a suffix (`t2-2`). Returns { dir, line } or null. */
@@ -72,8 +78,8 @@ function buildStep({ dir, spec, builds = [], waits = {} }) {
     if (!pr) return { step: 'build', ...at, reason: `${branch} has no PR yet: finish ${line}, have it checked and open the PR.` };
     if (pr.unansweredAt) return { step: 'feedback', ...at, reason: `PR #${pr.number} has a comment without a [harness] reply.` };
     if (pr.isDraft) return { step: 'build', ...at, reason: `PR #${pr.number} (${line}) is still a draft: have it checked and mark it ready.` };
-    if (pr.conflicting) return { step: 'build', ...at, reason: `PR #${pr.number} (${line}) conflicts with master: rebase, check again and push before Quan merges.` };
-    return { step: 'gate-b', ...at, reason: `PR #${pr.number} (${line}) is ready for Quan to merge; the next line starts after that.` };
+    if (pr.conflicting) return { step: 'build', ...at, reason: `PR #${pr.number} (${line}) conflicts with master: rebase, check again and push.` };
+    return { ...at, ...readyStep(pr, ` (${line})`) };
   }
   const next = parseTasks(spec).find((t) => !t.done && !waits[t.id]);
   if (!next) return null; // finished, or what is left waits for a ticket
@@ -86,7 +92,7 @@ function buildStep({ dir, spec, builds = [], waits = {} }) {
 }
 
 /**
- * feature = { dir, branch, spec, pr: { number, url, isDraft, conflicting, unansweredAt } | null }
+ * feature = { dir, branch, spec, pr: { number, url, isDraft, conflicting, needsQuan, unansweredAt } | null }
  * An Auto change has the same shape with a branch under `auto/` and no spec.
  * An approved feature is { dir, spec, onMaster: true, builds: [{ line, branch, pr, spec }], waits: { T6: <ticket>, all: <ticket> } }.
  * returns { step, reason, ... }, or null when an approved feature leaves nothing to do
@@ -270,7 +276,7 @@ const git = (root, args) => execFileSync('git', args, { cwd: root, encoding: 'ut
 const tryGit = (root, args) => { try { return git(root, args); } catch { return null; } };
 const gh = (root, args) => execFileSync('gh', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const readIf = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null);
-const PR_FIELDS = 'number,title,headRefName,url,state,isDraft,mergeable,reviews,comments';
+const PR_FIELDS = 'number,title,headRefName,url,state,isDraft,mergeable,labels,reviews,comments';
 
 function inlineComments(root, number) {
   const nameWithOwner = gh(root, ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner']).trim();
@@ -296,14 +302,14 @@ export function fetchPrsWithComments(root, { timeout = 8000 } = {}) {
   return prsWithComments(JSON.parse(out).data);
 }
 
-/** All of Quan's PRs, normalised; a stranger's PR is none of ours, whatever its branch is called. Comments are read on work branches only: { number, url, headRefName, state, isDraft, conflicting, unansweredAt }. */
+/** All of Quan's PRs, normalised; a stranger's PR is none of ours, whatever its branch is called. Comments are read on work branches only: { number, url, headRefName, state, isDraft, conflicting, needsQuan, unansweredAt }. */
 export function collectGitHub(root) {
   const prs = JSON.parse(gh(root, ['pr', 'list', '--state', 'all', '--author', '@me', '--limit', '200', '--json', PR_FIELDS]));
   const live = (p) => p.state === 'OPEN' && isWorkBranch(p.headRefName);
   const login = prs.some(live) ? viewerLogin(root) : null;
   return prs.map((p) => {
     const open = live(p) ? unanswered(...writtenBy(login, p, inlineComments(root, p.number))) : [];
-    return { number: p.number, url: p.url, title: p.title, headRefName: p.headRefName, state: p.state, isDraft: p.isDraft, conflicting: p.mergeable === 'CONFLICTING', unansweredAt: open.at(-1)?.at ?? null };
+    return { number: p.number, url: p.url, title: p.title, headRefName: p.headRefName, state: p.state, isDraft: p.isDraft, conflicting: p.mergeable === 'CONFLICTING', needsQuan: (p.labels ?? []).some((l) => l.name === 'needs-quan'), unansweredAt: open.at(-1)?.at ?? null };
   });
 }
 

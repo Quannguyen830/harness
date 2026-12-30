@@ -50,7 +50,8 @@ test('an approved feature builds one line at a time, each merged before the next
   assert.equal(at(pr({ unansweredAt: '2026-12-30' })).step, 'feedback');
   assert.match(at(pr()).reason, /still a draft/);
   assert.match(at(pr({ isDraft: false, conflicting: true })).reason, /conflicts with master/);
-  assert.equal(at(pr({ isDraft: false })).step, 'gate-b', 'T3 does not start while the PR of T2 waits');
+  assert.equal(at(pr({ isDraft: false, needsQuan: true })).step, 'gate-b', 'T3 does not start while the PR of T2 waits');
+  assert.deepEqual([at(pr({ isDraft: false })).step, at(pr({ isDraft: false })).branch], ['merge', 'build/001-streaks/t2'], 'without the label it is the agent who merges');
   assert.equal(featureStep(onMaster(tasks, { builds: [{ ...build('T2', null), spec: '> QUESTION (T2): ?' }] })).step, 'question');
   assert.equal(featureStep(onMaster(['- [x] T1: a'])), null, 'every line is merged: nothing is left');
 });
@@ -99,7 +100,7 @@ test('a branch with a commit in the last hour is marked, and other work that see
   assert.deepEqual(r.busy, [{ feature: 'feature/b', branch: 'auto/feature/b', recentCommit: '59 min ago' }], 'an hour is no longer recent');
   assert.equal(r.lastCommitAt, undefined);
   assert.equal(decide(base({ now, idea: 'x', features: [auto('a', 12)] })).busy.length, 1, 'a new request hears about it too');
-  assert.equal(decide(base({ now, idea: 'x', features: [auto('a', 12, pr({ isDraft: false }))] })).busy, undefined, 'a PR that waits for Quan is not running work');
+  assert.equal(decide(base({ now, idea: 'x', features: [auto('a', 12, pr({ isDraft: false, needsQuan: true }))] })).busy, undefined, 'a PR that waits for Quan is not running work');
   const line = decide(base({ now, features: [onMaster(['- [ ] T1: a'], { builds: [{ ...build('T1', null), lastCommitAt: ago(5) }] })] }));
   assert.equal(line.recentCommit, '5 min ago');
 });
@@ -203,8 +204,10 @@ test('an auto branch goes from no PR to ready to merge, without a spec', () => {
   assert.equal(featureStep(auto(null)).step, 'auto');
   assert.equal(featureStep(auto(pr({ isDraft: false, conflicting: true }))).step, 'auto');
   assert.equal(featureStep(auto(pr({ isDraft: false, unansweredAt: '2026-12-19' }))).step, 'feedback');
-  const ready = featureStep(auto(pr({ isDraft: false })));
-  assert.equal(ready.step, 'gate-b');
+  assert.equal(featureStep(auto(pr())).step, 'auto', 'a draft is not ready');
+  assert.equal(featureStep(auto(pr({ isDraft: false }))).step, 'merge');
+  assert.equal(featureStep(auto(pr({ isDraft: false, needsQuan: true }))).step, 'gate-b');
+  assert.equal(decide(base({ features: [auto(pr({ isDraft: false }))] })).kind, 'work', 'a PR nobody labelled is not left lying');
   const r = decide(base({ features: [auto(null), feature({ spec: spec('approved', ['- [ ] T1: a']), pr: pr() })] }));
   assert.deepEqual([r.step, r.branch, r.kind], ['auto', 'auto/bug-fix/label', 'work']);
 });
@@ -238,7 +241,7 @@ test('sortTickets: a needs-quan ticket without a type waits for Quan and is neve
 
 test('decide: a ticket comes after open work, before waiting for Quan, and pauses at 3 waiting PRs', () => {
   const tickets = sortTickets([ticket(5, 'bug-fix', 'ready-for-agent'), ticket(6, 'full', 'needs-quan')], [], []);
-  const atGate = (n) => feature({ dir: `a${n}`, branch: `auto/feature/a${n}`, pr: pr({ number: n, isDraft: false }) });
+  const atGate = (n) => feature({ dir: `a${n}`, branch: `auto/feature/a${n}`, pr: pr({ number: n, isDraft: false, needsQuan: true }) });
   const unfinished = feature({ dir: 'b', branch: 'auto/feature/b' });
   const r = decide(base({ tickets }));
   assert.deepEqual([r.step, r.kind, r.issue, r.playbook], ['ticket', 'work', 5, 'bug-fix']);

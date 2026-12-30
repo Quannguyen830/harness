@@ -65,7 +65,7 @@ Don't invent requirements Quan didn't settle, and leave no placeholders. Too lon
 
 ## When Quan approves
 
-His approval covers merging the spec PR, and nothing else: the PRs with code are his to merge.
+His approval covers merging the spec PR, and nothing else: PRs with code are merged as `harness:auto` says.
 
 1. Set `> Status: approved`; with style tiles, keep only the chosen one as `harness:feedback` describes. Commit `docs(<NNN>): approve spec` and push.
 2. `gh pr diff <number> --name-only` must list files under `docs/` only. If it lists anything else, stop and tell Quan.

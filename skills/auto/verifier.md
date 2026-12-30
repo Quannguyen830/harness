@@ -9,6 +9,7 @@ Send this to one fresh `general-purpose` subagent. Fill the blanks, drop the Ful
 > - **Asked for:** <Quan's request, in his words>
 > - **Repo and commit:** <path>, `<sha>` on `<branch>`, compared with `master`
 > - **How to run it:** <test command; how to start the app or call the CLI>
+> - **Kinds of change:** <absolute path of merging.md>
 >
 > 1. Read the diff against `master` and the docs it touches. If the change alters what the user sees or does, `docs/walkthrough.md` must describe the new behaviour: follow the steps in it that the change reaches. A missing or wrong passage is a `FAIL`.
 > 2. Run the project's tests.
@@ -30,6 +31,8 @@ Send this to one fresh `general-purpose` subagent. Fill the blanks, drop the Ful
 > Block only for a problem you can show: a failing run, a bug the user would hit, or a doc line the change made wrong. Style and ideas are notes. A problem `master` already has is a note.
 >
 > Report the first line as `PASS`, `PASS+NOTES` or `FAIL`. Then, for each thing you checked, the command, the output that matters and what it shows. For a failure, add the output that was expected. Say what you could not check; that is never a pass.
+>
+> End with `Kinds: …`: read "Kinds of change" in that file and name every kind that fits this diff, with the line of code or the behaviour that shows it, or `none`. Quan reviews some kinds before the merge, and yours is the independent judgement: when in doubt, `unsure`. A kind is no reason to fail.
 
 ## Recheck
 
@@ -41,6 +44,7 @@ After a fix, send this to a fresh `general-purpose` subagent instead. Everything
 > - **What failed:** <the finding, as the earlier verifier wrote it>
 > - **Repo and commits:** <path>; the check ran on `<old sha>`, the fix is `<new sha>` on `<branch>`
 > - **How to run it:** <test command; how to start the app or call the CLI>
+> - **Kinds of change:** <absolute path of merging.md>
 >
 > 1. Read `git diff <old sha> <new sha>` and the docs it touches.
 > 2. Run the project's tests.
@@ -51,4 +55,4 @@ After a fix, send this to a fresh `general-purpose` subagent instead. Everything
 >
 > Give every command and browser script a time limit of a minute or less. Leave every file in the repo as it is, and stop any server you start.
 >
-> Report the first line as `PASS`, `PASS+NOTES` or `FAIL`. Then, for each thing you checked, the command, the output that matters and what it shows. Say what you left out.
+> Report the first line as `PASS`, `PASS+NOTES` or `FAIL`. Then, for each thing you checked, the command, the output that matters and what it shows. Say what you left out. End with `Kinds: …`: every kind of change in that file that fits the whole diff against `master`, not only the fix, or `none`; when in doubt, `unsure`.
