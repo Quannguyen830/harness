@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseSizes, projectSizes } from './lib/screens.mjs';
 import { parseStatus, parseTasks, WIREFRAMES_RE } from './lib/state.mjs';
 
 const SECTIONS = ['Problem', 'Decisions', 'Done when', 'Out of scope'];
@@ -22,12 +23,12 @@ export function parseScreens(text) {
   });
 }
 
-// Style tiles (wireframe gear, D27): each linked tile has its three files, and one tile is recommended or chosen.
-function checkTiles(body, dir) {
+// Style tiles (wireframe gear, D27): each linked tile has its HTML and one picture per screen size, and one tile is recommended or chosen.
+function checkTiles(body, dir, sizes) {
   const problems = [];
   const letters = [...new Set([...body.matchAll(/wireframes\/style-tile-([a-z])[.-]/g)].map((m) => m[1]))];
   if (!letters.length) problems.push('style tiles: link at least one wireframes/style-tile-<x>.html');
-  for (const x of letters) for (const f of [`style-tile-${x}.html`, `style-tile-${x}-mobile.png`, `style-tile-${x}-desktop.png`]) {
+  for (const x of letters) for (const f of [`style-tile-${x}.html`, ...sizes.map((size) => `style-tile-${x}-${size}.png`)]) {
     if (!body.includes(`wireframes/${f}`)) problems.push(`style tiles do not link wireframes/${f}`);
     else if (dir && !fs.existsSync(path.join(dir, 'wireframes', f))) problems.push(`style tiles link wireframes/${f}, which does not exist`);
   }
@@ -38,7 +39,7 @@ function checkTiles(body, dir) {
 }
 
 // The UI section (wireframe gear, spec §4.3): screen names and kinds, task links, wireframe files.
-function checkUi(text, tasks, dir) {
+function checkUi(text, tasks, dir, sizes) {
   const problems = [];
   const blocks = parseScreens(text);
   const tile = blocks?.find((b) => b.tile);
@@ -66,10 +67,10 @@ function checkUi(text, tasks, dir) {
   if (state && !['pending', 'done'].includes(state)) problems.push(`"> Wireframes: ${state}" must be pending or done`);
   if (tile && !drawn.length) problems.push('style tiles need at least one new or layout screen (the wireframe gear draws them)');
   if (state === 'done') {
-    if (tile) problems.push(...checkTiles(tile.body, dir));
+    if (tile) problems.push(...checkTiles(tile.body, dir, sizes));
     for (const s of drawn) {
-      const files = [`${s.name}.html`, `${s.name}-mobile.png`, `${s.name}-desktop.png`];
-      if (s.kind === 'layout') files.push(`${s.name}-before-mobile.png`, `${s.name}-before-desktop.png`);
+      const files = [`${s.name}.html`, ...sizes.map((size) => `${s.name}-${size}.png`)];
+      if (s.kind === 'layout') files.push(...sizes.map((size) => `${s.name}-before-${size}.png`));
       for (const f of files) {
         if (!s.body.includes(`wireframes/${f}`)) problems.push(`screen ${s.name} does not link wireframes/${f}`);
         else if (dir && !fs.existsSync(path.join(dir, 'wireframes', f))) problems.push(`screen ${s.name} links wireframes/${f}, which does not exist`);
@@ -80,7 +81,7 @@ function checkUi(text, tasks, dir) {
   return problems;
 }
 
-export function checkSpec(text, { dir } = {}) {
+export function checkSpec(text, { dir, sizes = parseSizes(null) } = {}) {
   const problems = [];
   const visible = text.replace(/<!--[\s\S]*?-->/g, '');
   const sections = new Map(visible.split(/^## /m).slice(1).map((s) => { const i = s.indexOf('\n'); return [s.slice(0, i).trim(), s.slice(i + 1).trim()]; }));
@@ -104,14 +105,17 @@ export function checkSpec(text, { dir } = {}) {
     if (!/→\s*\S/.test(t.title)) problems.push(`${t.id} names no check (add "→ <test or command>")`);
   }
 
-  problems.push(...checkUi(text, tasks, dir));
+  problems.push(...checkUi(text, tasks, dir, sizes));
   return problems;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const file = process.argv[2];
   if (!file) { console.error('usage: check-spec.mjs <spec.md>'); process.exit(2); }
-  const problems = checkSpec(fs.readFileSync(file, 'utf8'), { dir: path.dirname(file) });
+  const dir = path.dirname(file);
+  let sizes;
+  try { sizes = projectSizes(dir); } catch (e) { console.error(`check-spec: ${e.message}`); process.exit(1); }
+  const problems = checkSpec(fs.readFileSync(file, 'utf8'), { dir, sizes });
   if (problems.length) {
     console.error(`check-spec: ${problems.length} problem(s) in ${file}`);
     for (const p of problems) console.error(`  ✗ ${p}`);

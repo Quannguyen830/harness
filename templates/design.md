@@ -2,6 +2,12 @@
 
 How {{name}} looks and which screens it has. Created by the first feature with a UI; every feature that adds or changes a screen updates it.
 
+> Screen sizes: mobile, desktop
+
+<!--
+The sizes this app is built for: mobile (390px wide), desktop (1280px wide) or both. Wireframes, screenshots and checks cover only these.
+-->
+
 ## Visual direction
 
 <!--

@@ -13,7 +13,7 @@ Send this to one fresh `general-purpose` subagent. Fill the blanks, drop the Ful
 > 1. Read the diff against `master` and the docs it touches.
 > 2. Run the project's tests.
 > 3. Run the change the way its user would: the real CLI, the real page in a browser (the Playwright tools, or a script that measures the page). Compare `master` with the commit where the old behaviour matters. Use a separate `git worktree` in a temporary folder for `master`, and remove it afterwards.
-> 4. Try what the request didn't mention: empty input, a long but realistic value (up to about 20,000 characters: far longer ones hang the browser tool), narrow and wide screens, the neighbouring features. A handful of quick probes is enough.
+> 4. Try what the request didn't mention: empty input, a long but realistic value (up to about 20,000 characters: far longer ones hang the browser tool), narrow and wide screens (only the `> Screen sizes:` `docs/design.md` names, if it does), the neighbouring features. A handful of quick probes is enough.
 >
 > **Full lane: the approved spec is `docs/features/<NNN-slug>/spec.md`, with its wireframes in `wireframes/` if it has any.** It says in detail what was asked for. Also:
 >
