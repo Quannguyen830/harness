@@ -58,6 +58,10 @@ Việc này phải lưu dữ liệu mới, nên đi Full.
 
 Comment lúc nào cũng được, ở cả hai làn. Gõ `/next`, agent sửa tài liệu trước, code sau, rồi trả lời bằng một comment bắt đầu bằng `[harness]`. Mỗi lần bạn phải sửa hoặc đổi ý đều được ghi vào `docs/interventions.md`, kèm lỗi thuộc về ai. Đọc file đó là biết harness hay hỏng ở đâu.
 
+### Muốn biết app hiện giờ làm được gì
+
+Mở `docs/walkthrough.md` trong project đó. File này viết cho bạn, bằng tiếng Việt, tối đa 150 dòng: cách chạy app, app đang làm được gì, các PR gần đây thêm gì, và những gì agent tự chọn kèm cách đổi lại. Agent tạo nó khi project lần đầu có thứ chạy được. PR nào đổi điều bạn thấy hoặc làm trong app thì sửa luôn file này, và agent kiểm tra đánh `FAIL` nếu nó thiếu hoặc sai.
+
 ## 3. Bạn điều khiển thế nào
 
 | Bạn gõ hoặc nói | Chuyện gì xảy ra |

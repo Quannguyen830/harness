@@ -10,7 +10,7 @@ Send this to one fresh `general-purpose` subagent. Fill the blanks, drop the Ful
 > - **Repo and commit:** <path>, `<sha>` on `<branch>`, compared with `master`
 > - **How to run it:** <test command; how to start the app or call the CLI>
 >
-> 1. Read the diff against `master` and the docs it touches.
+> 1. Read the diff against `master` and the docs it touches. If the change alters what the user sees or does, `docs/walkthrough.md` must describe the new behaviour: follow the steps in it that the change reaches. A missing or wrong passage is a `FAIL`.
 > 2. Run the project's tests.
 > 3. Run the change the way its user would: the real CLI, the real page in a browser (the Playwright tools, or a script that measures the page). Compare `master` with the commit where the old behaviour matters. Use a separate `git worktree` in a temporary folder for `master`, and remove it afterwards.
 > 4. Try what the request didn't mention: empty input, a long but realistic value (up to about 20,000 characters: far longer ones hang the browser tool), narrow and wide screens (only the `> Screen sizes:` `docs/design.md` names, if it does), the neighbouring features. A handful of quick probes is enough.

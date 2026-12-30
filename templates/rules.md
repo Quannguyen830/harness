@@ -4,6 +4,7 @@ This repo runs on Quan's harness. These rules come from the harness plugin and a
 
 ## Where things are
 - `docs/product.md` — what the system is today (the current truth)
+- `docs/walkthrough.md` — for Quan, in Vietnamese: how to run the app and what it does now (projects with something to run)
 - `docs/features/<NNN-slug>/` (Full lane) — a half-page `spec.md` per feature, on that feature's branch until its PR is merged
 - `docs/design.md` — visual direction and the list of screens (projects with a UI)
 - `docs/decisions.md` — project-wide decisions, append-only
@@ -22,4 +23,4 @@ Work for later is a GitHub issue that `harness:triage` writes when Quan says "ad
 - In the Full lane, UI waits for wireframes: a screen that is new or changes layout gets a wireframe Quan approves at Gate A before any code builds it.
 - One piece of work = one branch = one PR against `master`; in the Full lane, one commit per `Done when` line. Never commit to `master`, never merge; Quan merges.
 - Stop and ask in the Full lane when something is ambiguous, out of the spec's scope, contradicts a decision, or needs a `Done when` line changed. A few questions in chat; a long list as `> QUESTION` blocks in the doc. In the Auto lane, ask only when the request breaks a recorded decision, before something a revert can't undo, or for a choice only Quan can make.
-- Write code, docs and commits in English.
+- Write code, docs and commits in English; only `docs/walkthrough.md` is in Vietnamese.

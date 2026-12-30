@@ -175,6 +175,7 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 ```
 docs/
   product.md               # the CURRENT truth about the system (living doc)
+  walkthrough.md           # for Quan, in Vietnamese: how to run the app and what it does now (D44)
   decisions.md             # project-wide decision log, append-only
   design.md                # visual direction and the list of screens (projects with a UI, §4.10)
   interventions.md         # intervention log for this project (§8)
@@ -186,6 +187,7 @@ docs/
 ```
 
 - Feature specs are **history**; `product.md` is **the present**. A task that changes behaviour updates `product.md` in the same commit.
+- `product.md` is for agents; **`walkthrough.md` is for Quan**: how to run the app, what it does now, what the latest PRs added, and what the agent chose alone with how to change it. At most 150 lines. The first change that gives the project something to run creates it, a change he can notice updates it in the same PR, and the verifier checks it.
 - Decisions that outlive a feature go into `decisions.md`; feature-local decisions stay in that feature's `spec.md`.
 - **Everything reaches `master` through the feature PR** — spec, code and docs together. No docs are committed straight to `master`.
 - **Spec first:** when a comment changes *what* the feature should do (a `Done when` line, the scope, a decision), the Feedback gear edits the spec first and then the code, in the same PR. When it only changes *how* (code within the spec), the spec stays as it is.
@@ -257,7 +259,7 @@ For work with nothing Quan has to settle first. A measured example: the `--chars
 |---|---|---|
 | When | None of the Full criteria fits | At least one fits: stored **data** changes shape; an **API** for other systems is added or breaks; there are two or more ways and the wrong one is **costly** to undo; it is **unclear when it is done**. Or Quan says "full" |
 | Branch | `auto/<playbook>/<slug>` | `feature/<NNN-slug>` |
-| Written down | Code, tests, `product.md`, PR body | Also a half-page spec, and wireframes for screens |
+| Written down | Code, tests, `product.md`, `walkthrough.md`, PR body | Also a half-page spec, and wireframes for screens |
 | Quan's stops | Merge | Gate A, Gate B |
 
 1. **Choose once, in two steps.** First the kind of work: `feature`, `bug-fix`, `refactoring`, `investigation` or `prototype`. Then, for the three that change code, the lane: the agent notes which Full criteria fit (`commands/next.md` says when each does and doesn't), and `scripts/lane.mjs` turns them into the lane and a line for the branch's first commit, such as `Lane: full (data, unclear-done)`. It says so in one line and starts.
@@ -518,6 +520,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D41 | **Only the screen sizes the app is built for.** `docs/design.md` names them and the scripts read them there. The first real project is for computers only, and `check-spec` still failed it for missing phone wireframes. It is one line in the project's own design doc, not a flag on each script, so no run can forget it. | 2026-12-30 |
 | D42 | **Always ask the stack and the devices, and show stored data field by field.** In the first real project nobody asked about phones or the stack, because the agent took its own defaults for answers, and the fields of its exercises were chosen without Quan. A choice that is costly to undo isn't settled by a good default. Data gets its own optional section because a table of fields doesn't fit in half a page of decisions. | 2026-12-30 |
 | D43 | **One picture per state, and every block says what it is for.** Quan approved screens whose states were drawn side by side, then found them crowded and could not tell what some blocks did, so several open PRs had to be reworked. `check-spec` reads the states from the wireframe and asks for a picture of each. The PR body also links the spec first and is checked after each edit, because embedded pictures were lost there. The price is more image files (D28). | 2026-12-30 |
+| D44 | **Every project with something to run has a walkthrough for Quan** (§4.5). In the first real project code shipped faster than he could follow. That project then kept one through a line in its own `CLAUDE.md`; now the harness does it everywhere. Present only and at most 150 lines, as in D40. | 2026-12-30 |
 
 Still open:
 
