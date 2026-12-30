@@ -151,11 +151,11 @@ export function sortTickets(tickets, startedBranches, openBranches, unmergedPrs 
     if (open.has(t.number) || !(needsQuan || t.labels.includes('ready-for-agent'))) continue;
     const types = t.labels.filter((l) => TICKET_TYPES.includes(l));
     const blocker = dependsOn(t.body).find((n) => n !== t.number && unmet.has(n));
-    const wait = (reason) => waiting.push({ step: 'ticket', issue: t.number, title: t.title, url: t.url, reason });
+    const wait = (reason, why) => waiting.push({ step: 'ticket', issue: t.number, title: t.title, url: t.url, reason, ...(why ? { why } : {}) });
     if (needsQuan) wait(types.includes('full') ? 'Full lane: Quan has to settle it first.' : 'Labelled needs-quan: the issue says what is missing.');
     else if (types.length !== 1 || types[0] === 'full') wait('Labels are wrong: ready-for-agent needs exactly one of feature, bug-fix, refactoring.');
     else if (started.has(t.number)) wait('Its PR was closed or merged, but the ticket is still open.');
-    else if (blocker) wait(`Depends on #${blocker}, which is still open or was closed without a merge.`);
+    else if (blocker) wait(`Depends on #${blocker}, which is still open or was closed without a merge.`, 'depends');
     else ready.push({ ...t, playbook: types[0] });
   }
   return { ready, waiting };

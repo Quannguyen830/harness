@@ -75,13 +75,18 @@ Mở `docs/walkthrough.md` trong project đó. File này viết cho bạn, bằn
 
 Agent tự mở một GitHub issue gắn nhãn `needs-quan`, và đưa link trong PR và trong chat. Có hai loại: **việc chỉ bạn làm được**, như đọc duyệt nội dung hay thêm API key, mỗi việc một ticket; và **những gì agent tự chọn** mà bạn sẽ để ý hoặc có thể muốn khác, mỗi PR nhiều nhất một ticket. PR vẫn được merge, bạn trả lời sau.
 
-Ticket nói rõ đây là gì, làm từng bước thế nào và trả lời ra sao. Bạn trả lời trong chat; nếu comment trên issue thì nhắn agent một câu, vì nó không tự thấy. Trả lời hết thì ticket đóng, hoặc thành việc sẵn sàng làm nếu bạn muốn đổi thứ đã merge.
+Ticket nói rõ đây là gì, làm từng bước thế nào và trả lời ra sao. Xem và trả lời tất cả bằng `/harness:inbox`; nếu comment trên issue thì nhắn agent một câu, vì nó không tự thấy. Trả lời hết thì ticket đóng, hoặc thành việc sẵn sàng làm nếu bạn muốn đổi thứ đã merge.
 
 ## 3. Bạn điều khiển thế nào
+
+**Hai lệnh cần nhớ:** giao việc thì gõ `/harness:next <yêu cầu>`, xem có gì chờ mình thì gõ `/harness:inbox` (hoặc hỏi "có gì cần t không?"). `/next` không kèm yêu cầu thì chủ yếu agent tự gọi. Một ngày bình thường: mở inbox, trả lời vài mục, giao việc mới nếu có, rồi để agent làm.
+
+Inbox gom mọi repo có `harness.json`: việc **cần bạn** (việc đang chặn agent đứng đầu), việc **chưa rõ trạng thái** nên không bị quên, PR **đã merge mà bạn chưa xem**, và thứ **dọn được**. Bạn trả lời từng mục ngay đó, agent ghi lại rồi làm tiếp. Nó chỉ đóng, xoá hay archive khi bạn đồng ý. Không đọc được GitHub thì nó báo lỗi, không báo là trống.
 
 | Bạn gõ hoặc nói | Chuyện gì xảy ra |
 |---|---|
 | `/harness:next <yêu cầu>` | Bắt đầu việc mới |
+| `/harness:inbox` | Xem và trả lời những gì cần bạn, ở mọi project |
 | `/harness:next` | Làm đúng một bước tiếp theo rồi dừng |
 | `/harness:next auto` | Làm liên tục tới khi cần bạn (khác với **làn Auto**, là làm một việc không cần spec) |
 | "thêm vào backlog: X" | Ghi X thành GitHub issue, chưa code |
@@ -127,7 +132,8 @@ Hook mở phiên và hook test chỉ chạy trong **harness project**, tức rep
 |---|---|
 | Một bước làm gì, khi nào dừng | `gears/<tên>.md`, khoảng 10 dòng mỗi file. **Nên đọc đầu tiên** |
 | Cách chọn làn và loại việc | `commands/next.md` |
-| Vì sao `/next` chọn bước này | `scripts/lib/state.mjs`: hàm `featureStep` và `decide` |
+| Vì sao `/next` chọn bước này | `scripts/lib/state.mjs`: hàm `featureStep` và `decide`. Chạy `node scripts/next-state.mjs --root <project>` để xem mà không làm gì |
+| Inbox gom và xếp thế nào | `scripts/inbox.mjs`, `commands/inbox.md` |
 | Agent hỏi và viết spec thế nào | `skills/spec/SKILL.md`, `templates/spec.md` |
 | Agent code thế nào | `skills/auto/SKILL.md`, `playbooks/` cho từng loại việc |
 | Agent kiểm tra được dặn gì, PR nào phải chờ bạn | `skills/auto/verifier.md`, `skills/auto/merging.md` |
@@ -136,12 +142,6 @@ Hook mở phiên và hook test chỉ chạy trong **harness project**, tức rep
 | Lệnh thường bị chặn nhầm | Thêm lệnh đó vào `hooks/safety/tests/false-blocks.test.cjs` trước, rồi sửa hook trong `hooks/safety/` |
 | Skill mượn từ đâu, đã sửa gì | `SOURCES.md` |
 | Vì sao lại quyết định như vậy | `docs/spec.md` §12 |
-
-Xem `/next` đang nghĩ gì về một project mà không chạy bước nào:
-
-```powershell
-node scripts/next-state.mjs --root <đường dẫn project>
-```
 
 Sau khi merge thay đổi vào harness, cập nhật bản trên máy:
 
