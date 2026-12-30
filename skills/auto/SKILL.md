@@ -9,7 +9,7 @@ You own this change until it is merged, or waits for Quan with the reason. **Wit
 
 ## 1. Check the request, then say what you will do
 
-`/next` gives you the request, a `Lane:` line and the playbook: [feature](playbooks/feature.md), [bug-fix](playbooks/bug-fix.md), [refactoring](playbooks/refactoring.md), [investigation](playbooks/investigation.md) or [prototype](playbooks/prototype.md). Read that one. Investigation and prototype end in chat: no branch, no PR, and steps 2 to 4 don't apply.
+`/next` gives you the request, a `Lane:` line and the playbook: [feature](playbooks/feature.md), [bug-fix](playbooks/bug-fix.md), [refactoring](playbooks/refactoring.md), [investigation](playbooks/investigation.md) or [prototype](playbooks/prototype.md). Read that one. Investigation and prototype end in chat: no branch, no PR, and steps 2 to 5 don't apply.
 
 For the other three, read `docs/decisions.md` and `docs/product.md` before any code. If the request breaks a decision, or a rule in `product.md` (a "never", "only" or "always", such as "text is never stored"), ask Quan one question: name the rule, what breaking it means, and your recommendation. Stop until he answers; with his yes, carry on here and update that doc in the same PR. Skip the question only when the request shows he knows the rule ("even though it adds a dependency"); asking for the behaviour is not enough. A description of how things work today is not a rule.
 

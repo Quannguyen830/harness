@@ -4,7 +4,7 @@ You merge your own PR, unless it is of a kind Quan reviews first. `merge-pr` dec
 
 ## Kinds of change
 
-Name every kind that fits. None fits a bug fixed as asked, a refactoring, tests or docs.
+Name every kind that fits. Judge what the finished diff touches, not its playbook: a bug fix in the sign-in code is `access`. When no kind fits, the answer is `none`.
 
 **Quan reviews first:**
 
@@ -14,7 +14,7 @@ Name every kind that fits. None fits a bug fixed as asked, a refactoring, tests 
 | `access` | It changes sign-in, permissions, secrets, or who can see what | Reading a key the project already uses |
 | `money` | It charges, pays, or uses a paid service in a new way | A free library |
 | `outside` | It deploys, publishes, or sends something to people or other systems | Reading from a service it already reads from |
-| `api` | It adds an API that other systems call, or changes one they use | A new optional CLI flag |
+| `api` | It adds an API that other systems call, or changes one they use | An API exactly as the approved spec has it; a new optional CLI flag |
 | `costly-choice` | It settles something that takes more than one small commit to undo, and neither Quan nor the spec settled it | A choice the spec or his request made |
 | `unchecked` | The check failed three times, the PR changes `harness.json`, or the check couldn't cover something important: a screen nobody saw working, a real service nobody called | A minor probe left out |
 | `unsure` | You can't tell whether one of the above fits | |

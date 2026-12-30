@@ -14,7 +14,7 @@ Khi nhờ Claude làm phần mềm, có ba chỗ hay hỏng: Claude hiểu sai �
 
 ## 2. Một việc đi từ đầu đến cuối
 
-Bạn gõ `/harness:next <yêu cầu>`. Agent chọn một trong hai làn:
+Bạn gõ `/harness:next <yêu cầu>`. Agent tự chọn loại việc (**playbook**: tính năng, sửa bug, refactor, tìm hiểu, làm thử), tức là cách làm, rồi chọn một trong hai làn:
 
 ```
 Auto:                                        code → agent khác kiểm tra → PR → merge
@@ -57,11 +57,11 @@ Việc này phải lưu dữ liệu mới, nên đi Full.
 
 | Mức | Loại thay đổi | Chuyện gì xảy ra |
 |---|---|---|
-| **⛔ Gate B: duyệt trước** | Đổi hoặc xoá dữ liệu đã lưu; đăng nhập, quyền, secret; tiền; deploy hay gửi ra ngoài; API hệ thống khác dùng; lựa chọn khó sửa mà chưa ai chốt; chưa kiểm tra được | PR gắn nhãn `needs-quan`. Đầu PR ghi vì sao cần bạn, chỗ cần đọc kỹ, sai thì hỏng gì. Bạn merge, hoặc nói "merge đi" |
+| **⛔ Gate B: duyệt trước** | Đổi hoặc xoá dữ liệu đã lưu; đăng nhập, quyền, secret; tiền; deploy hay gửi ra ngoài; API hệ thống khác dùng mà spec chưa chốt; lựa chọn khó sửa mà chưa ai chốt; chưa kiểm tra được | PR gắn nhãn `needs-quan`. Đầu PR ghi vì sao cần bạn, chỗ cần đọc kỹ, sai thì hỏng gì. Bạn merge, hoặc nói "merge đi" |
 | **Merge trước, xem sau** | Đổi màn hình, hành vi; agent tự chọn điều dễ sửa | Agent merge |
-| **Không cần xem** | Sửa bug đúng yêu cầu, refactor, test, tài liệu | Agent merge |
+| **Không cần xem** | Không thuộc loại nào ở trên | Agent merge |
 
-Agent viết code và agent kiểm tra xếp mức riêng, lấy mức cao hơn; không chắc thì chờ bạn. Script `merge-pr` chỉ merge khi đúng bản code đã được kiểm tra và test xanh trên `master` mới nhất. Mỗi PR thành một commit, muốn bỏ thì revert. Agent không xếp PR chồng lên nhau: việc cần một PR đang chờ thì cũng chờ. Riêng repo harness, mọi PR đều do bạn merge.
+Mức được xếp sau khi code xong, theo thứ code đụng tới, không theo loại việc: sửa một bug chữ thì tự merge, sửa bug đăng nhập thì chờ bạn. Agent viết code và agent kiểm tra xếp mức riêng, lấy mức cao hơn; không chắc thì chờ bạn. Script `merge-pr` chỉ merge khi đúng bản code đã được kiểm tra và test xanh trên `master` mới nhất. Mỗi PR thành một commit, muốn bỏ thì revert. Agent không xếp PR chồng lên nhau: việc cần một PR đang chờ thì cũng chờ. Riêng repo harness, mọi PR đều do bạn merge.
 
 ### Khi bạn comment trên PR
 
