@@ -5,7 +5,7 @@
 > Request: {{request}}
 > Created: {{date}}
 
-<!-- Half a page: at most 250 words over the four sections, and no other section except UI. check-spec enforces it. -->
+<!-- Half a page: at most 250 words over the four sections, and no other section except Data and UI. check-spec enforces it. -->
 
 ## Problem
 
@@ -31,6 +31,19 @@ Format: - [ ] T<n>: <result> → <test or command that shows it> (screens: <scre
 ## Out of scope
 
 - <what this feature will not do>
+
+## Data
+
+<!--
+Only when the feature adds or changes stored data (a table, a schema, a saved file, browser storage); otherwise delete this whole section.
+It doesn't count towards the half page. One table per thing stored, every field in it. For a change: only the fields that change, then one line on what happens to data already saved.
+-->
+
+### <thing>
+
+| Field | What it holds | Example |
+|---|---|---|
+| `<field>` | <what it is for, in plain words> | <a real value> |
 
 ## UI
 

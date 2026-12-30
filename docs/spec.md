@@ -160,7 +160,7 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 |---|---|---|---|---|
 | Auto | `/next <request>` in the Auto lane, an unfinished `auto/` branch, or an approved spec | The request or the approved spec, `docs/product.md`, the code | One ready PR with a verifier's `PASS`, in the Full lane with one commit per `Done when` line; or an answer or prototype in chat | PR open → Quan merges, or a stop in §4.11 |
 | Triage | Quan asks to add, see, answer, change or drop a ticket | The request, the code, existing issues | One GitHub issue per change: agent brief, one type and one state label | Issue created, or a question for Quan |
-| Spec | `/next <request>` in the Full lane, or a spec that is `Status: asking` | The request, `docs/product.md`, `docs/decisions.md`, the codebase | Branch `feature/<NNN-slug>` with `spec.md`, at most half a page (problem, decisions and the ways not taken, done when, out of scope; plus UI with screens); a **draft PR** to `master` | A round of questions asked; or the spec passes `check-spec` and the draft PR is open → Gate A |
+| Spec | `/next <request>` in the Full lane, or a spec that is `Status: asking` | The request, `docs/product.md`, `docs/decisions.md`, the codebase | Branch `feature/<NNN-slug>` with `spec.md`, at most half a page (problem, decisions and the ways not taken, done when, out of scope; plus Data when stored data changes and UI with screens); a **draft PR** to `master` | A round of questions asked; or the spec passes `check-spec` and the draft PR is open → Gate A |
 | Wireframe | Spec has `> Wireframes: pending`, draft PR open | The spec's UI section, `docs/design.md`, the running app (for screens that exist) | Per new/layout screen: `wireframes/<screen>.html` + one PNG per screen size of the app, shown in the spec with numbered notes; three style tiles while no visual direction is chosen; `docs/design.md` lists the screens; `> Wireframes: done` | Every such screen drawn, check-spec passes → Gate A |
 | Feedback | A comment on a PR has no `[harness]` reply after it | The comments | Docs first, then code; verify; pushed to the same branch; one `docs/interventions.md` line per comment; one `[harness]` reply | Docs, tasks and code consistent again |
 
@@ -217,6 +217,8 @@ While building, the short list in §4.11 applies to both lanes. With an approved
 ### 4.8 Asking in rounds
 
 - The agent asks only what a wrong guess would make costly, and writes each answer into the spec. If nothing is open, it doesn't ask.
+- **Two questions are never skipped** unless the request or `docs/decisions.md` answers them: the stack, for a project without code, and the devices, for its first screens (D42).
+- **Stored data is agreed field by field** in the spec's `## Data` section, so Quan sees at Gate A what will be hard to change later.
 - Each round asks at most **5 questions** so Quan can answer quickly. There is **no limit on rounds**: a vague idea simply takes more rounds, and a vague question is split into smaller ones in later rounds.
 - When a question is about how something should look or behave, the agent may build a throwaway prototype instead of asking in words.
 
@@ -513,6 +515,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D39 | **A pass ends the checking, and a recheck covers only the fix.** On harness-sandbox#11 the checks took 10.5 of 18 build minutes: the first round passed, its notes were fixed anyway, and that forced two more full rounds. The price: small flaws reach Quan as notes instead of being fixed at once. | 2026-12-23 |
 | D40 | **The walkthrough describes only the present**, in at most 150 lines. Each version used to add a section, so it reached 434 lines that mixed how the harness works with history and reasons, and Quan could no longer follow it. The old text is in git at `e63f2a4`. | 2026-12-28 |
 | D41 | **Only the screen sizes the app is built for.** `docs/design.md` names them and the scripts read them there. The first real project is for computers only, and `check-spec` still failed it for missing phone wireframes. It is one line in the project's own design doc, not a flag on each script, so no run can forget it. | 2026-12-30 |
+| D42 | **Always ask the stack and the devices, and show stored data field by field.** In the first real project nobody asked about phones or the stack, because the agent took its own defaults for answers, and the fields of its exercises were chosen without Quan. A choice that is costly to undo isn't settled by a good default. Data gets its own optional section because a table of fields doesn't fit in half a page of decisions. | 2026-12-30 |
 
 Still open:
 
