@@ -50,9 +50,9 @@ For any other choice, take the simplest option and report it. A choice fills a g
 
 ## 3. Have it checked
 
-You can't check your own work: you would check what you meant to build. Commit, then start one fresh subagent with the brief in [verifier.md](verifier.md). A change to docs only needs no verifier.
+You can't check your own work: you would check what you meant to build. Commit, then start one fresh subagent with the brief in [verifier.md](verifier.md). A change to docs only (as [merging.md](merging.md) defines it) needs no verifier.
 
-- **`FAIL`:** rerun its command. If the failure is real, fix it, add a test when one can catch it, and have the new commit checked with the recheck brief: a fresh verifier that looks only at what changed since the last checked commit. After three failed rounds, stop and ask.
+- **`FAIL`:** rerun its command. If the failure is real, fix it, add a test when one can catch it, and have the new commit checked with the recheck brief: a fresh verifier that looks only at what changed since the last checked commit. After three failed rounds, stop fixing: open the PR with what still fails under `## Verification`, and in step 5 name the kind `unchecked`, so that it waits for Quan.
 - **`PASS` or `PASS+NOTES`:** stop changing code and open the PR. The notes go into it for Quan to decide on, however cheap they are to fix: every fix costs another round.
 
 The verdict covers the commit it ran on. Code changed after it needs a recheck.

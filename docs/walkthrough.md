@@ -37,7 +37,7 @@ Hai làn chỉ khác nhau ở phần trước khi code: **có điều gì bạn 
 2. Nó so yêu cầu với `docs/decisions.md` và `docs/product.md`. Nếu trái với điều bạn đã quyết, nó hỏi bạn một câu trước khi code.
 3. Nó tạo branch `auto/bug-fix/<tên>`, sửa bug, viết test và chạy test.
 4. Một agent mới, không viết code đó, dùng thử như người dùng thật rồi kết luận:
-   - `FAIL`: sửa rồi kiểm tra lại phần vừa sửa. Sau ba vòng không đạt thì dừng để hỏi bạn.
+   - `FAIL`: sửa rồi kiểm tra lại phần vừa sửa. Sau ba vòng không đạt thì PR chờ bạn, kèm phần còn hỏng.
    - `PASS`: dừng sửa. Ghi chú nhỏ, nếu có, được đưa vào PR để bạn quyết.
 5. Nó mở PR gồm lý do, thay đổi, bằng chứng và cách quay lại, rồi tự merge. Loại PR cần bạn duyệt thì nó chờ (bảng bên dưới).
 
@@ -94,7 +94,7 @@ Ticket nói rõ đây là gì, làm từng bước thế nào và trả lời ra
 - tới Gate A, hoặc PR thuộc loại phải duyệt trước;
 - sắp làm điều mà revert không cứu được: xoá dữ liệu, gửi ra ngoài, deploy, quyền, tiền;
 - gặp lựa chọn chỉ bạn mới quyết được, hoặc phải đổi spec đã duyệt;
-- kiểm tra không đạt ba lần, hoặc không đọc được GitHub.
+- không đọc được GitHub.
 
 ## 4. Bên trong hoạt động ra sao
 

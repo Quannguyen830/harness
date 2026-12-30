@@ -189,7 +189,7 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
   | `later` | The user notices a change, or the agent made a choice that is easy to change | The agent merges; Quan looks when he likes |
   | `none` | A bug fixed as asked, a refactoring, tests, docs | The agent merges |
 
-  The builder and the verifier each name the kinds they see, the higher level wins, and doubt means `first`. A label is never taken off again by an agent's later judgement. `scripts/merge-pr.mjs` applies this and is the only way an agent merges code: it also wants the exact code the verifier passed, no unanswered comment, the latest `master` underneath and a green `verify`. Two agents can still both misjudge a change; then a revert undoes one commit.
+  The builder and the verifier each name the kinds they see, the higher level wins, and doubt means `first`. A label is never taken off again by an agent's later judgement. `scripts/merge-pr.mjs` applies this and is the only way an agent merges code: it also wants the exact code the verifier passed, no unanswered comment, the latest `master` underneath and a green `verify`. A PR that changes `harness.json`, and so its own check, always waits. Two agents can still both misjudge a change; then a revert undoes one commit.
 - **Work ends in one of two states:** merged, or waiting for Quan with a reason. A ready PR in neither is work for `/next`, so a forgotten label doesn't hide it.
 - **How a PR is merged (D46):** always a squash merge, then its branch is deleted, so one PR is one commit on `master`. PRs are never stacked: a squash merge would put the ones on top out of step with `master`. Work that needs a waiting PR waits for its merge, and says so with `Depends on #<n>` in its ticket; meanwhile the agent takes independent work, or stops if there is none.
 
@@ -256,8 +256,8 @@ While building, the short list in §4.11 applies to both lanes. With an approved
 1. `/next I want a habit tracker` → branch `feature/001-habit-tracker`; the agent asks Quan about the costly choices.
 2. Once they are settled, it finishes the half-page spec with lines T1–T3, opens a draft PR and stops at Gate A.
 3. Quan comments on two lines of the spec; `/next` applies them. Quan approves, and the spec PR is merged.
-4. `/next` → T1 on its own branch, a check by an agent that didn't write it, a ready PR; stops at Gate B. Meanwhile Quan can start `/next export to CSV` as a second feature.
-5. Quan leaves one comment; `/next` applies it and has the change checked again. The PR is merged, and `/next` goes on with T2.
+4. `/next` → T1 on its own branch, a check by an agent that didn't write it, a PR. It stores habits as the spec says, so the agent merges it and goes on with T2. Meanwhile Quan can start `/next export to CSV` as a second feature.
+5. T2 deletes old check-ins, so its PR waits at Gate B and says what to look at. Quan leaves one comment; `/next` applies it and has the change checked again. He says "merge it", and T3 follows.
 
 ### 4.10 Features with a UI
 

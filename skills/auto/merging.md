@@ -16,7 +16,7 @@ Name every kind that fits. None fits a bug fixed as asked, a refactoring, tests 
 | `outside` | It deploys, publishes, or sends something to people or other systems | Reading from a service it already reads from |
 | `api` | It adds an API that other systems call, or changes one they use | A new optional CLI flag |
 | `costly-choice` | It settles something that takes more than one small commit to undo, and neither Quan nor the spec settled it | A choice the spec or his request made |
-| `unchecked` | The check failed three times, or couldn't cover something important: a screen nobody saw working, a real service nobody called | A minor probe left out |
+| `unchecked` | The check failed three times, the PR changes `harness.json`, or the check couldn't cover something important: a screen nobody saw working, a real service nobody called | A minor probe left out |
 | `unsure` | You can't tell whether one of the above fits | |
 
 **Merged; Quan sees it when he likes:**
@@ -32,7 +32,7 @@ On the PR's branch, with everything pushed:
 
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/merge-pr.mjs" <number> --builder <your kinds or none> --verifier <the verifier's kinds or none> --verdict <its verdict> --checked <the commit it ran on>`
 
-A PR with docs only needs just `--builder`. The script prints an `action`:
+Separate kinds with commas. Give the command a time limit of 10 minutes: it runs `verify` on the latest `master`. A PR with docs only (`README.md`; Markdown, HTML and pictures in `docs/`) needs just `--builder`. The script prints an `action`:
 
 - **`merged`:** in one commit, and its branch is deleted. In a worktree, go on with `git switch --detach origin/master`; else check out `master` and pull.
 - **`waits`:** it now has the label `needs-quan`. Start its body (below a `Closes #<n>` line) with these three, in plain words, and run the script again until it names nothing missing:
@@ -47,4 +47,4 @@ A PR with docs only needs just `--builder`. The script prints an `action`:
 
 ## When Quan reviews
 
-He merges the PR himself, or says so ("merge it", "approved") in chat or on the PR. Only his own words about this PR count. Then run `merge-pr <number> --approved`: it skips the kinds and still checks the rest. If he wants changes, `harness:feedback` makes them, and the PR goes on waiting for him.
+He merges the PR himself, or says so ("merge it", "approved") in chat or on the PR. Only his own words about this PR count. Then run `merge-pr <number> --approved`: it skips the kinds and still checks the rest; if it refuses for a reason you can't fix, tell him. His yes covers the code he saw: after a later change to it, ask again. If he wants changes, `harness:feedback` makes them, and the PR goes on waiting for him.

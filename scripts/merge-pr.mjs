@@ -2,7 +2,7 @@
 // The only way an agent merges a PR with code (spec §4.4). Decides from the kinds of change whether Quan reviews it first;
 // if not, checks everything a machine can check and squash-merges it. The kinds are explained in skills/auto/merging.md.
 // Usage: node merge-pr.mjs <number> --builder <kinds|none> --verifier <kinds|none> --verdict <PASS|PASS+NOTES|FAIL> --checked <sha> [--approved]
-//   Docs only (nothing outside docs/ and *.md at the root): --builder is enough.
+//   Kinds are separated by commas or spaces. Docs only (README.md; Markdown, HTML and pictures in docs/): --builder is enough.
 //   --approved: Quan himself said to merge this PR. It skips the level and the verdict, nothing else.
 // Run it in the PR's checkout. Prints JSON { action: merged | waits | refused, level, reasons }; exit 0, 0, 1.
 import fs from 'node:fs';
@@ -38,12 +38,33 @@ export function withReviewLine(body, line) {
   return at >= 0 ? `${rest.slice(0, at)}${line}\n\n${rest.slice(at)}\n` : `${rest}\n\n${line}\n`;
 }
 
-/** A diff without what a rebase changes (line numbers, blob ids), so that two versions of one change can be compared. */
-export const normalDiff = (diff) => diff.split('\n').filter((l) => !/^index [0-9a-f]+\.\.[0-9a-f]+/.test(l)).map((l) => l.replace(/^@@ .*$/, '@@')).join('\n');
+const FLAGS = { '--builder': 'kinds', '--verifier': 'kinds', '--verdict': 'one', '--checked': 'one', '--root': 'one', '--approved': 'none' };
+
+/** Read the command line. Anything not understood is an error: a kind that is silently dropped would merge a PR Quan has to review. */
+export function parseArgs(args) {
+  const [number, ...rest] = args;
+  if (!/^\d+$/.test(number ?? '')) throw new Error('usage: merge-pr.mjs <number> --builder <kinds|none> --verifier <kinds|none> --verdict <verdict> --checked <sha> [--approved]');
+  const opts = { number };
+  while (rest.length) {
+    const flag = rest.shift();
+    const type = Object.hasOwn(FLAGS, flag) ? FLAGS[flag] : null;
+    const name = flag.slice(2);
+    if (!type) throw new Error(`not understood: ${flag}`);
+    if (name in opts) throw new Error(`${flag} is given twice`);
+    const values = [];
+    while (rest.length && !rest[0].startsWith('--')) values.push(rest.shift());
+    const text = values.join(' ').trim();
+    if (type === 'none' ? values.length : !text || (type === 'one' && values.length > 1)) throw new Error(`${flag} ${type === 'none' ? 'takes no value' : type === 'one' ? 'needs one value' : 'needs a value: kinds, or none'}`);
+    if (type === 'kinds' && /\bnone\b/.test(text) && text !== 'none') throw new Error(`${flag}: none cannot be combined with a kind`);
+    opts[name] = type === 'none' ? true : type === 'kinds' ? parseKinds(text) : text;
+  }
+  if (opts.checked && !/^[0-9a-f]{7,40}$/.test(opts.checked)) throw new Error('--checked needs the sha of the commit the verifier ran on');
+  return opts;
+}
 
 /**
  * What to do, from facts (pure). `reasons` say why it waits or what has to be fixed first.
- * facts = { harnessProject, pr, viewer, branch, head, clean, upToDate, codeChanged, checkedSame, builder, verifier, verdict, approved, unanswered, verify }
+ * facts = { harnessProject, pr, viewer, branch, head, uncommitted, upToDate, codeChanged, configChanged, checkedSame, builder, verifier, verdict, approved, unanswered, verify }
  */
 export function mergeDecision(f) {
   const { pr } = f;
@@ -60,9 +81,10 @@ export function mergeDecision(f) {
   if (!f.builder && !f.approved) return refuse(['Say what kind of change it is: --builder <kinds|none>.']);
   if (f.codeChanged && !f.verifier && !f.approved) return refuse(['The change has code: the verifier has to name its kinds too (--verifier <kinds|none>).']);
   const passed = !f.codeChanged || /^PASS(\+NOTES)?$/.test(f.verdict ?? '');
-  const { level, kinds, line } = levelFor(f.builder ?? [], f.verifier ?? [], passed || f.approved ? [] : ['unchecked']);
+  const unchecked = !f.approved && (!passed || f.configChanged); // a PR that changes harness.json changes its own check
+  const { level, kinds, line } = levelFor(f.builder ?? [], f.verifier ?? [], unchecked ? ['unchecked'] : []);
   if (!f.approved && (level === 'first' || pr.needsQuan)) {
-    const reasons = [level === 'first' ? `Quan reviews it first: ${kinds.filter((k) => FIRST.includes(k)).join(', ')}.` : 'It already waits for Quan (needs-quan), and only he ends that.'];
+    const reasons = [level === 'first' ? `Quan reviews it first: ${kinds.filter((k) => FIRST.includes(k)).join(', ')}.${f.configChanged ? ' It changes harness.json, which holds the check itself.' : ''}` : 'It already waits for Quan (needs-quan), and only he ends that.'];
     const missing = WAIT_PARTS.filter((p) => !(pr.body ?? '').includes(p));
     if (missing.length) reasons.push(`The body has no ${missing.join(', ')}: add what is missing.`);
     return { action: 'waits', level: 'first', line: level === 'first' ? line : undefined, reasons };
@@ -72,7 +94,7 @@ export function mergeDecision(f) {
     pr.isDraft && 'It is a draft: finish it and mark it ready.',
     f.unanswered > 0 && `${f.unanswered} comment(s) from Quan have no [harness] reply.`,
     f.head !== pr.head && 'This checkout is not at the last commit of the PR: check out its branch, pull and push.',
-    !f.clean && 'There are uncommitted changes.',
+    f.uncommitted && `Uncommitted files (commit, ignore or delete them):\n${f.uncommitted}`,
     !f.upToDate && 'master moved: rebase onto origin/master, push and try again.',
     f.codeChanged && !f.approved && !f.checkedSame && 'The code is not what the verifier checked: have it checked again.',
     pr.mergeable !== 'MERGEABLE' && `GitHub says it is ${String(pr.mergeable).toLowerCase()}, not mergeable.`,
@@ -87,7 +109,7 @@ export function mergeDecision(f) {
 
 const run = (root, cmd, args, input) => execFileSync(cmd, args, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, input, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] });
 const FIELDS = 'number,url,state,isDraft,author,baseRefName,headRefName,headRefOid,mergeable,labels,body,statusCheckRollup';
-const NOT_DOCS = ['--', '.', ':(exclude)docs', ':(exclude,glob)*.md'];
+const NOT_DOCS = ['--', '.', ':(exclude)README.md', ...['md', 'html', 'png', 'jpg', 'svg'].map((e) => `:(exclude,glob)docs/**/*.${e}`)];
 
 function readPr(root, number, gh) {
   const p = JSON.parse(gh(root, ['pr', 'view', String(number), '--json', FIELDS]));
@@ -103,21 +125,30 @@ export function mergePr(root, number, opts = {}, { gh = (r, a, i) => run(r, 'gh'
   if (!harnessProject) return mergeDecision({ harnessProject });
   const verify = JSON.parse(fs.readFileSync(config, 'utf8')).verify?.trim();
 
-  const collect = () => {
+  /** Is the code at HEAD what the verifier checked, at most moved onto a newer master? Replays the checked commit there and compares. */
+  const sameAsChecked = () => {
+    const base = tryGit('merge-base', 'origin/master', 'HEAD');
+    const old = opts.checked && tryGit('merge-base', 'origin/master', opts.checked);
+    if (!base || !old) return false;
+    const r = spawnSync('git', ['merge-tree', '--write-tree', `--merge-base=${old}`, base, opts.checked], { cwd: root, encoding: 'utf8' });
+    const tree = r.stdout?.split('\n')[0]; // written on a conflict too: one in the docs is no matter, one in the code leaves its markers
+    return /^[0-9a-f]{40,}$/.test(tree ?? '') && tryGit('diff', '--quiet', tree, 'HEAD', ...NOT_DOCS) !== null;
+  };
+
+  const collect = (untracked = 'normal') => {
     git('fetch', '-q', 'origin');
     let pr = readPr(root, number, gh);
     for (let i = 0; pr.mergeable === 'UNKNOWN' && pr.state === 'OPEN' && i < 5; i++) { wait(2000); pr = readPr(root, number, gh); } // GitHub works it out after a push
-    const diffOf = (sha) => { const base = tryGit('merge-base', 'origin/master', sha); return base && tryGit('diff', '--binary', '--no-color', '--no-ext-diff', base, sha, ...NOT_DOCS); };
-    const mine = diffOf('HEAD');
-    const checked = opts.checked ? diffOf(opts.checked) : null;
+    const unchanged = (...paths) => tryGit('diff', '--quiet', 'origin/master...HEAD', ...paths) !== null;
     return {
       harnessProject, pr, verify, ...opts,
       viewer: gh(root, ['api', 'user', '--jq', '.login']).trim(),
       head: git('rev-parse', 'HEAD'),
-      clean: git('status', '--porcelain') === '',
+      uncommitted: git('status', '--porcelain', `--untracked-files=${untracked}`),
       upToDate: tryGit('merge-base', '--is-ancestor', 'origin/master', 'HEAD') !== null,
-      codeChanged: mine !== '',
-      checkedSame: checked !== null && mine !== null && normalDiff(checked) === normalDiff(mine),
+      codeChanged: !unchanged(...NOT_DOCS),
+      configChanged: !unchanged('--', 'harness.json'),
+      checkedSame: sameAsChecked(),
       unanswered: unanswered(root, number),
     };
   };
@@ -134,22 +165,20 @@ export function mergePr(root, number, opts = {}, { gh = (r, a, i) => run(r, 'gh'
 
   const v = spawnSync(verify, { cwd: root, shell: true, encoding: 'utf8', timeout: 10 * 60 * 1000, maxBuffer: 256 * 1024 * 1024 });
   if (v.status !== 0) return { action: 'refused', level: d.level, url: facts.pr.url, reasons: [`"${verify}" failed on the latest master with this change:\n${`${v.stdout ?? ''}${v.stderr ?? ''}`.trim().split('\n').slice(-20).join('\n')}`] };
-  facts = collect(); // master, the PR or its comments may have changed while verify ran
+  facts = collect('no'); // master, the PR or its comments may have changed while verify ran; files that verify wrote don't matter
   d = mergeDecision(facts);
   if (d.action !== 'merge') return { ...d, action: 'refused', url: facts.pr.url, reasons: ['Something changed while verify ran: run this again.', ...d.reasons] };
   writeLine(facts.pr, d.line);
   gh(root, ['pr', 'merge', String(number), '--squash', '--match-head-commit', facts.pr.head]);
   tryGit('push', '-q', 'origin', '--delete', facts.pr.branch); // GitHub may have deleted it already
+  tryGit('fetch', '-q', 'origin'); // the next work starts from origin/master
   return { action: 'merged', level: d.level, url: facts.pr.url, reasons: [] };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
-  const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
-  const kinds = (n) => (args.includes(n) ? parseKinds(opt(n)) : undefined);
   try {
-    if (!/^\d+$/.test(args[0] ?? '')) throw new Error('usage: merge-pr.mjs <number> --builder <kinds|none> --verifier <kinds|none> --verdict <verdict> --checked <sha> [--approved]');
-    const result = mergePr(opt('--root') ?? process.cwd(), args[0], { builder: kinds('--builder'), verifier: kinds('--verifier'), verdict: opt('--verdict'), checked: opt('--checked'), approved: args.includes('--approved') });
+    const { number, root, ...opts } = parseArgs(process.argv.slice(2));
+    const result = mergePr(root ?? process.cwd(), number, opts);
     console.log(JSON.stringify(result, null, 2));
     process.exitCode = result.action === 'refused' ? 1 : 0;
   } catch (e) { console.error(`merge-pr: ${String(e.stderr || e.message).trim()}`); process.exitCode = 2; }

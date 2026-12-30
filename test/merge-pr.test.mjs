@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { FIRST, WAIT_PARTS, levelFor, mergeDecision, mergePr, normalDiff, parseKinds, withReviewLine } from '../scripts/merge-pr.mjs';
+import { FIRST, WAIT_PARTS, levelFor, mergeDecision, mergePr, parseArgs, parseKinds, withReviewLine } from '../scripts/merge-pr.mjs';
 
 test('the higher level of builder and verifier wins', () => {
   assert.equal(levelFor([], []).line, 'Review: none');
@@ -23,14 +23,16 @@ test('the Review line goes above the signature and replaces an older one', () =>
   assert.match(again, /Review: none/);
 });
 
-test('a rebase does not change the normal diff; a changed space does', () => {
-  const d = (at, id, text) => `diff --git a/x b/x\nindex ${id}..2222222 100644\n--- a/x\n+++ b/x\n@@ -${at},1 +${at},1 @@ fn\n-a\n+${text}`;
-  assert.equal(normalDiff(d(1, '1111111', 'b')), normalDiff(d(9, '3333333', 'b')));
-  assert.notEqual(normalDiff(d(1, '1111111', 'b')), normalDiff(d(1, '1111111', ' b')));
+test('no kind is ever dropped from the command line', () => {
+  const kinds = (...a) => parseArgs(['7', '--verifier', ...a]).verifier;
+  for (const a of [['visible', 'data'], ['visible,', 'data'], ['visible, data'], ['visible,data']]) assert.deepEqual(kinds(...a, '--verdict', 'PASS'), ['visible', 'data']);
+  assert.deepEqual(kinds('none'), []);
+  for (const a of [[], [''], ['none', 'data'], ['none', '--builder=data'], ['none', '--verifier', 'data'], ['none', '--approved', 'x'], ['none', '--checked', 'HEAD'], ['none', '--verdict', 'PASS', 'data']]) assert.throws(() => kinds(...a), undefined, a.join(' '));
+  assert.throws(() => parseArgs([]), /usage/);
 });
 
 const good = (over = {}, pr = {}) => ({
-  harnessProject: true, viewer: 'quan', head: 'abc', clean: true, upToDate: true, codeChanged: true, checkedSame: true,
+  harnessProject: true, viewer: 'quan', head: 'abc', uncommitted: '', upToDate: true, codeChanged: true, checkedSame: true,
   builder: [], verifier: [], verdict: 'PASS', approved: false, unanswered: 0, verify: 'npm test', ...over,
   pr: { number: 7, state: 'OPEN', author: 'quan', base: 'master', branch: 'auto/bug-fix/x', head: 'abc', isDraft: false, mergeable: 'MERGEABLE', needsQuan: false, body: '', failing: [], ...pr },
 });
@@ -46,6 +48,7 @@ test('mergeDecision never merges a review-first kind, whoever named it', () => {
   }
   assert.equal(mergeDecision(good({ verdict: 'FAIL' })).action, 'waits');
   assert.equal(mergeDecision(good({ verdict: undefined })).action, 'waits');
+  assert.match(mergeDecision(good({ configChanged: true })).reasons[0], /harness\.json/, 'a PR cannot loosen its own check');
   const labelled = mergeDecision(good({}, { needsQuan: true }));
   assert.equal(labelled.action, 'waits', 'a later run cannot lower the level');
   assert.equal(labelled.line, undefined, 'and keeps the reason that is in the body');
@@ -68,7 +71,7 @@ test('mergeDecision refuses when something is not in order', () => {
   refused({}, { failing: ['ci'] }, /not green: ci/);
   refused({ unanswered: 2 }, {}, /2 comment/);
   refused({ head: 'old' }, {}, /last commit/);
-  refused({ clean: false }, {}, /uncommitted/);
+  refused({ uncommitted: '?? shot.png' }, {}, /shot\.png/);
   refused({ upToDate: false }, {}, /rebase/);
   refused({ checkedSame: false }, {}, /checked again/);
   refused({ verify: '' }, {}, /verify command/);
@@ -161,4 +164,24 @@ test('a red verify is refused', (t) => {
   assert.equal(d.action, 'refused');
   assert.match(d.reasons.join(), /boom/);
   assert.ok(!r.merged());
+});
+
+test('a checked line that moved to an identical block needs a new check', (t) => {
+  const r = repo(t);
+  const block = (x) => `function f() {\n  a();\n  b();\n${x}  c();\n  d();\n}\n`;
+  const file = (first, second) => block(first) + '//\n'.repeat(12) + block(second);
+  r.git('checkout', '-q', 'master'); r.commit('z.js', file('', '')); r.git('push', '-q');
+  r.git('checkout', '-q', '-B', 'auto/feature/x', 'master');
+  const sha = r.commit('z.js', file('  wipe();\n', ''));
+  r.commit('z.js', file('', '  wipe();\n'), 'move');
+  r.git('push', '-q', '-u', 'origin', 'HEAD');
+  assert.match(r.merge({ builder: [], verifier: [], verdict: 'PASS', checked: sha }).reasons.join(), /checked again/);
+});
+
+test('files that verify writes do not stop the merge, and code in docs/ needs the verifier', (t) => {
+  const r = repo(t, 'node -e "require(\'fs\').writeFileSync(\'out.txt\',\'x\')"');
+  const sha = r.commit('docs/site.js', 'x\n');
+  r.git('push', '-q', '-u', 'origin', 'HEAD');
+  assert.match(r.merge({ builder: [] }).reasons.join(), /--verifier/);
+  assert.equal(r.merge({ builder: [], verifier: [], verdict: 'PASS', checked: sha }).action, 'merged');
 });
