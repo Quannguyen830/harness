@@ -29,6 +29,13 @@ Then say the goal as you understand it in one line, and start.
 - **Resuming:** read the branch's commits, its diff against `master` and any uncommitted changes (the interrupted work), and carry on from the first step of the playbook that isn't done. If the request is missing and the goal isn't clear, ask.
 - Follow the playbook. Commit as `feat: …`, `fix: …` or `refactor: …`.
 - Update `docs/product.md` in the same commit when behaviour changes, and `docs/design.md` when a screen does.
+- Update `docs/walkthrough.md` in the same PR when what the user sees or does changes; a change he can't notice leaves it alone. It is Quan's own guide to the app, in plain Vietnamese, at most 150 lines. Create it when the project has something to run and no walkthrough yet; one that exists keeps its structure. It holds four things:
+  - how to run the app, as commands he can copy
+  - what it does now, in the order he would try it
+  - what the latest PRs added, about ten
+  - the choices you made alone, each with how to change it
+
+  It describes the present: rewrite the passage that changed, and delete what is no longer true or no longer recent.
 - Run the `verify` command from `harness.json` and read the result.
 
 **From here on, stop and ask for two things only:**
