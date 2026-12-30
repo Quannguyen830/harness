@@ -65,6 +65,8 @@ Fetch, and rebase onto `origin/master` if it moved (verify again; check again on
 - `## Verification`: the verdict, the commit it ran on, its evidence (commands with output, or numbers before and after), and the verifier's open notes. After a recheck, name both commits and what each round covered.
 - `## Undo`: "Revert this PR", or what a revert leaves behind.
 
+**Choices Quan hasn't confirmed:** once the PR is open, put those he would notice or might want otherwise in one ticket, as [waiting-for-quan.md](../triage/waiting-for-quan.md) says, and link it in the body. He can merge before he answers it.
+
 End the body with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 
-Quan merges. Tell him in chat what changed, the proof (with before and after images for a screen), the choices you made, and the PR link.
+Quan merges. Tell him in chat what changed, the proof (with before and after images for a screen), the choices you made, and the links to the PR and the ticket.

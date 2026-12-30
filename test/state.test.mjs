@@ -137,6 +137,12 @@ test('sortTickets: ready ones oldest first; the rest wait for Quan with a reason
   assert.match(r.waiting.find((t) => t.issue === 6).reason, /closed or merged/);
 });
 
+test('sortTickets: a needs-quan ticket without a type waits for Quan and is never picked up', () => {
+  const r = sortTickets([ticket(13, 'needs-quan')], [], []);
+  assert.deepEqual([r.ready.length, r.waiting.map((t) => t.issue)], [0, [13]]);
+  assert.doesNotMatch(r.waiting[0].reason, /Labels are wrong/);
+});
+
 test('decide: a ticket comes after open work, before waiting for Quan, and pauses at 3 waiting PRs', () => {
   const tickets = sortTickets([ticket(5, 'bug-fix', 'ready-for-agent'), ticket(6, 'full', 'needs-quan')], [], []);
   const atGate = (n) => feature({ dir: `a${n}`, branch: `auto/feature/a${n}`, pr: pr({ number: n, isDraft: false }) });

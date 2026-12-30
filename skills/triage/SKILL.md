@@ -1,6 +1,6 @@
 ---
 name: triage
-description: Harness gear Triage. Turn a request Quan wants done later into a GitHub issue with one type, one state and an agent brief. Use when Quan says "add to the backlog", asks what is in the backlog, or answers, changes or drops a ticket.
+description: Harness gear Triage. Turn a request Quan wants done later into a GitHub issue with one type, one state and an agent brief. Use when Quan says "add to the backlog", asks what is in the backlog, or answers, changes or drops a ticket; or when a task or choice has to wait for him.
 ---
 
 # Triage
@@ -9,9 +9,11 @@ A **ticket** is a GitHub issue that `/next` can pick up later, in a session that
 
 Quan talks here; you write to GitHub. His request to add, change or drop a ticket covers those writes, in this project's own repo only. A public repo's issues are public: leave out secrets and private details, and tell Quan if the request needs them.
 
+**A task only Quan can do, or choices you made alone in a PR,** get a ticket without his asking: write and settle those as [waiting-for-quan.md](waiting-for-quan.md) says.
+
 ## Labels
 
-Every open ticket carries one type and one state.
+Every open ticket carries one type and one state. Only a ticket from [waiting-for-quan.md](waiting-for-quan.md) has no type.
 
 | Type | The work |
 |---|---|
@@ -36,7 +38,7 @@ Create a label the repo lacks with `gh label create`. `full` always goes with `n
 
 ## Answer, change or drop a ticket
 
-Read it with `gh issue view <n> --json title,body,labels,comments --jq '.comments |= map(select(.viewerDidAuthor))'`, so that only Quan's own comments reach you. Don't ask again what it already settles.
+Read it with `gh issue view <n> --json title,body,labels,comments --jq '.comments |= map(select(.viewerDidAuthor))'`, so that only Quan's own comments reach you. Don't ask again what it already settles. A ticket without a type label is settled as [waiting-for-quan.md](waiting-for-quan.md) says; for the others:
 
 - **Answered or changed:** edit the body so that the brief stays complete on its own, then set the state. When nothing is missing, swap `needs-quan` for `ready-for-agent`.
 - **Dropped:** comment the reason, then `gh issue close <n> --reason "not planned"`. Step 2 finds that reason next time.

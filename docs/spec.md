@@ -82,7 +82,7 @@ Which gear uses which components:
 | Gear | Components |
 |---|---|
 | `/next` | command `next`, scripts `next-state`, `lane`, `init-project` |
-| Auto | skill `auto` (five playbooks and a verifier brief, from pstack; `approved-spec.md` for the Full lane); skill `tdd`; hook `verify`; for screens script `screenshot`, MCP server `playwright` |
+| Auto | skill `auto` (five playbooks and a verifier brief, from pstack; `approved-spec.md` for the Full lane); skill `tdd`; skill `triage` for what waits for Quan; hook `verify`; for screens script `screenshot`, MCP server `playwright` |
 | Spec | skill `spec` (asks with Matt's `grilling` method) + template `spec.md` (half a page) + scripts `new-feature`, `check-spec` |
 | Wireframe | skill `wireframe` + script `screenshot` + template `design.md`; skill `frontend-design` for the style tiles |
 | Feedback | skill `feedback` + script `pr-feedback`; script `screenshot` to re-render a wireframe |
@@ -159,7 +159,7 @@ Then it picks: **work before anything that needs Quan**, and within each kind th
 | Gear | Triggered when | Input | Output | Stops when |
 |---|---|---|---|---|
 | Auto | `/next <request>` in the Auto lane, an unfinished `auto/` branch, or an approved spec | The request or the approved spec, `docs/product.md`, the code | One ready PR with a verifier's `PASS`, in the Full lane with one commit per `Done when` line; or an answer or prototype in chat | PR open → Quan merges, or a stop in §4.11 |
-| Triage | Quan asks to add, see, answer, change or drop a ticket | The request, the code, existing issues | One GitHub issue per change: agent brief, one type and one state label | Issue created, or a question for Quan |
+| Triage | Quan asks to add, see, answer, change or drop a ticket; or something waits for him while the agent builds | The request, the code, existing issues | One GitHub issue per change: agent brief, one type and one state label | Issue created, or a question for Quan |
 | Spec | `/next <request>` in the Full lane, or a spec that is `Status: asking` | The request, `docs/product.md`, `docs/decisions.md`, the codebase | Branch `feature/<NNN-slug>` with `spec.md`, at most half a page (problem, decisions and the ways not taken, done when, out of scope; plus Data when stored data changes and UI with screens); a **draft PR** to `master` | A round of questions asked; or the spec passes `check-spec` and the draft PR is open → Gate A |
 | Wireframe | Spec has `> Wireframes: pending`, draft PR open | The spec's UI section, `docs/design.md`, the running app (for screens that exist) | Per new/layout screen: `wireframes/<screen>.html` + one PNG per state and screen size, shown in the spec with numbered notes; three style tiles while no visual direction is chosen; `docs/design.md` lists the screens; `> Wireframes: done` | Every such screen drawn, check-spec passes → Gate A |
 | Feedback | A comment on a PR has no `[harness]` reply after it | The comments | Docs first, then code; verify; pushed to the same branch; one `docs/interventions.md` line per comment; one `[harness]` reply | Docs, tasks and code consistent again |
@@ -278,7 +278,7 @@ The steps come from pstack's playbooks (`SOURCES.md`), with the parts that call 
 
 Work for later lives in GitHub Issues. Quan only talks in Claude Code; the agent writes the issues. He says "add to the backlog: X", and the agent checks whether X exists or was rejected, reproduces a bug, asks what is missing, and creates the issue.
 
-- **One type:** `feature`, `bug-fix`, `refactoring` (the playbook) or `full`. It is chosen once, when the ticket is written.
+- **One type**, for a ticket with something to build: `feature`, `bug-fix`, `refactoring` (the playbook) or `full`. It is chosen once, when the ticket is written.
 - **One state:** `ready-for-agent`, or `needs-quan` with the reason at the top of the issue. A `full` ticket is always `needs-quan`: its questions need him.
 - **Picking:** once no open work is left to do alone, `/next` takes the oldest `ready-for-agent` ticket. With **3 PRs waiting for Quan** it stops instead, so that a long backlog doesn't become a pile of conflicting PRs.
 - **Taken** is read from the branch, `auto/<playbook>/issue-<n>-<slug>`, so there is no "in progress" label to forget.
@@ -286,6 +286,13 @@ Work for later lives in GitHub Issues. Quan only talks in Claude Code; the agent
 - **Only Quan's issues, and only his comments on them, reach an agent.** A repo may be public, and a stranger's text would be read as instructions.
 
 The skill comes from Matt's `triage`. His five states serve a project where strangers report issues; here Quan answers in chat, so two are enough. `to-tickets` isn't taken: a spec's `Done when` lines already split big work.
+
+**What waits for Quan gets a ticket too (D45), and the agent opens it without being asked:**
+
+- one for each task only he can do, such as judging content or adding a key;
+- at most one per PR, for the choices the agent made alone that he would notice or might want otherwise. Details only a reader of the code would see stay in the PR body.
+
+Each stands on its own: what it is, what to do step by step, how to answer, and for a choice how to change it. The PR and the chat link it, and an existing ticket is updated instead of duplicated. It carries `needs-quan` and no type, because there is nothing to build yet. He can merge before answering. Once everything is answered the ticket closes, or becomes `ready-for-agent` when a merged choice has to change. The format is in `skills/triage/waiting-for-quan.md`.
 
 ## 5. Gear contract
 
@@ -521,6 +528,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D42 | **Always ask the stack and the devices, and show stored data field by field.** In the first real project nobody asked about phones or the stack, because the agent took its own defaults for answers, and the fields of its exercises were chosen without Quan. A choice that is costly to undo isn't settled by a good default. Data gets its own optional section because a table of fields doesn't fit in half a page of decisions. | 2026-12-30 |
 | D43 | **One picture per state, and every block says what it is for.** Quan approved screens whose states were drawn side by side, then found them crowded and could not tell what some blocks did, so several open PRs had to be reworked. `check-spec` reads the states from the wireframe and asks for a picture of each. The PR body also links the spec first and is checked after each edit, because embedded pictures were lost there. The price is more image files (D28). | 2026-12-30 |
 | D44 | **Every project with something to run has a walkthrough for Quan** (§4.5). In the first real project code shipped faster than he could follow. That project then kept one through a line in its own `CLAUDE.md`; now the harness does it everywhere. Present only and at most 150 lines, as in D40. | 2026-12-30 |
+| D45 | **What waits for Quan gets its own ticket, unasked** (§4.12). In the first real project he couldn't tell what needed him: his tasks were codes in a spec ("T6"), and choices the agent made alone were buried in merged PRs. Only choices he would notice get a ticket, since one for every PR would soon go unread. The price is a longer issue list. | 2026-12-30 |
 
 Still open:
 
