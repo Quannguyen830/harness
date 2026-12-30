@@ -194,6 +194,10 @@ test('a ticket on a real repo: picked, taken by its branch, not picked again whe
   const state = () => decide(collectFacts(root, { github: () => prs, issues: () => issues, fetch: false }));
 
   assert.deepEqual([state().step, state().issue], ['ticket', 12]);
+  issues[0].body = 'Depends on #11';
+  prs.push({ number: 11, url: 'u', headRefName: 'fix-typo', state: 'OPEN', isDraft: false, unansweredAt: null });
+  assert.deepEqual([state().step, state().waiting.map((w) => w.issue)], ['idle', [12]], 'a PR on any branch holds the ticket, and is not taken for a feature');
+  prs.pop();
   git(root, 'checkout', '-q', '-b', 'auto/bug-fix/issue-12-label');
   git(root, 'commit', '-q', '--allow-empty', '-m', 'chore: start issue-12-label', '-m', 'Request: #12 label is cut');
   const resumed = state();

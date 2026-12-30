@@ -209,7 +209,7 @@ docs/
 
 - The `Done when` lines of the feature's `spec.md` are its tasks: ``- [ ] T3: <result> → `<test or command>` ``.
 - **One line = one small PR** that leaves the app working when merged on its own. It ticks its line (`- [x]`), so a task is done when its PR is merged, and the feature when every line is ticked on `master`.
-- **Branches:** `feature/<NNN-slug>` for the spec, `build/<NNN-slug>/t<n>` for line T`<n>`. That name is how `/next` finds the parts of a feature. The prefix differs because git can't hold `feature/001-x` and `feature/001-x/t1` side by side.
+- **Branches:** `feature/<NNN-slug>` for the spec, `build/<NNN-slug>/t<n>` for line T`<n>` (`t<n>-2` for another try, never the same name again). That name is how `/next` finds the parts of a feature. The prefix differs because git can't hold `feature/001-x` and `feature/001-x/t1` side by side.
 - They are built in the order they are written, each after the merge of the one before.
 - **A line only Quan can finish** is held by its `needs-quan` ticket, through `Spec line: <NNN-slug>/T<n>` in the ticket. `/next` skips it while the ticket is open and goes on with the next line.
 - **Try one part early (D47):** when a feature brings a new screen, or content made in bulk, its first line is a small part Quan can really use, marked `(try)`, such as one exercise out of ten. With its PR the agent opens a `needs-quan` ticket that says how to try it; `Try first: <NNN-slug>` in the ticket holds every other line. Quan agrees and the build goes on, or he wants changes, and that part is changed and tried again. `check-spec` asks for the mark when there is a new screen; content in bulk is the agent's to spot.
@@ -297,7 +297,7 @@ Work for later lives in GitHub Issues. Quan only talks in Claude Code; the agent
 - **One type**, for a ticket with something to build: `feature`, `bug-fix`, `refactoring` (the playbook) or `full`. It is chosen once, when the ticket is written.
 - **One state:** `ready-for-agent`, or `needs-quan` with the reason at the top of the issue. A `full` ticket is always `needs-quan`: its questions need him.
 - **Picking:** once no open work is left to do alone, `/next` takes the oldest `ready-for-agent` ticket. With **3 PRs waiting for Quan** it stops instead, so that a long backlog doesn't become a pile of conflicting PRs.
-- **Waiting for other work:** a ticket with `Depends on #<n>` is left alone until that PR or ticket is merged or closed.
+- **Waiting for other work:** a ticket with `Depends on #<n>` is left alone until that PR is merged or that ticket is closed.
 - **Taken** is read from the branch, `auto/<playbook>/issue-<n>-<slug>`, so there is no "in progress" label to forget.
 - **Done:** the PR says `Closes #<n>`, and the merge closes the issue. If the PR is closed without a merge, the ticket waits for Quan instead of being tried again.
 - **Only Quan's issues, and only his comments on them, reach an agent.** A repo may be public, and a stranger's text would be read as instructions.
