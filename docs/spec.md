@@ -72,7 +72,7 @@ The harness has two concepts. A gear is a **step**; a component is a **thing** C
 
 | | Gear | Component |
 |---|---|---|
-| What | One step of the workflow: `/next`, Spec, Wireframe, Auto, Feedback, Triage | One concrete artifact |
+| What | One step of the workflow: `/next`, `/inbox`, Spec, Wireframe, Auto, Feedback, Triage | One concrete artifact |
 | Kinds | One kind | **skill**, **command**, **hook**, **agent** (subagent), **template**, **script**, **MCP server** |
 | Defined by | A contract `gears/<name>.md` (§5) | The file itself, plus a `SOURCES.md` line if borrowed |
 | Relation | Assembled from one or more components | May be shared by several gears, or used on its own outside any gear |
@@ -82,6 +82,7 @@ Which gear uses which components:
 | Gear | Components |
 |---|---|
 | `/next` | command `next`, scripts `next-state`, `lane`, `init-project` |
+| `/inbox` | command `inbox`, script `inbox`; skill `triage` to settle a ticket |
 | Auto | skill `auto` (five playbooks and a verifier brief, from pstack; `approved-spec.md` for the Full lane); skill `tdd`; skill `triage` for what waits for Quan; script `merge-pr` with its list of kinds `merging.md`; hook `verify`; for screens script `screenshot`, MCP server `playwright` |
 | Spec | skill `spec` (asks with Matt's `grilling` method) + template `spec.md` (half a page) + scripts `new-feature`, `check-spec` |
 | Wireframe | skill `wireframe` + script `screenshot` + template `design.md`; skill `frontend-design` for the style tiles |
@@ -126,6 +127,8 @@ Request
 ```
 
 ### 4.2 How Quan drives it: `/next` and `/next auto`
+
+Quan gives work with `/next <request>` and answers what needs him in `/inbox` (§4.13). Plain `/next` is mostly the agent's: it calls it after a merge, an approval or an answer.
 
 Quan never has to remember which gear comes next. `/next` is the dispatcher gear: it reads the state of the repo and GitHub and calls the one gear that is due.
 
@@ -319,6 +322,22 @@ The skill comes from Matt's `triage`. His five states serve a project where stra
 - at most one per PR, for the choices the agent made alone that he would notice or might want otherwise. Details only a reader of the code would see stay in the PR body.
 
 Each stands on its own: what it is, what to do step by step, how to answer, and for a choice how to change it. The PR and the chat link it, and an existing ticket is updated instead of duplicated. It carries `needs-quan` and no type, because there is nothing to build yet. The merge doesn't wait for his answer. Once everything is answered the ticket closes, or becomes `ready-for-agent` when a merged choice has to change. The format is in `skills/triage/waiting-for-quan.md`.
+
+### 4.13 The inbox
+
+`/inbox` is the one command Quan has to remember. It covers every GitHub repo of his that has a `harness.json`, in one list from `scripts/inbox.mjs`:
+
+| Group | What is in it |
+|---|---|
+| Needs Quan | `needs-quan` tickets and PRs with their reason, specs with a question or at Gate A, a line whose PR was closed, sessions that wait for him. What blocks an agent comes first, then the oldest |
+| State unknown | Whatever fits no other group: a PR without a label or a reason, a branch without a PR, a wrongly labelled ticket. A forgotten label can't hide work |
+| Merged without him | PRs of level `later` (§4.4) from the last 7 days |
+| Can be cleaned up | Branches of merged or closed PRs, finished sessions |
+
+- **He answers there,** one item at a time. The agent records the answer in the ticket or PR, and work that it frees starts at once in its own session.
+- **Nothing is closed, deleted or archived without his yes** to that list.
+- **If GitHub can't be read, it says so.** An empty list means that nothing waits; when a list was cut off, a note says so. Only what he wrote is read; PRs by others are counted, not shown.
+- **`/next` is for work, `/inbox` for what stops it.** `/next` knows one project and picks the next step; the inbox knows them all and picks nothing.
 
 ## 5. Gear contract
 
@@ -560,6 +579,7 @@ Backups of removed files: `~/.claude/backups/harness-v0.4-2026-11-18/`.
 | D48 | **Waiting PR comments are named at session start, and "approved" is the go-ahead to build.** In the first real project comments were only picked up once Quan said so in chat. No watching between sessions: it works only while the session that opened the PR lives. PR comments by strangers no longer reach an agent, as for issues (D35). | 2026-12-30 |
 | D49 | **One session per ticket or feature, in its own worktree, one at a time per project** (§4.2). In the first real project everything ended up in one session, and in a test two sessions fixed the same PR comment and one threw its work away. The last commit of a pushed branch shows that it is taken, because it needs no lock that a dead session would leave behind. The price: a session that goes quiet for an hour looks finished. | 2026-12-30 |
 | D50 | **The agent merges its own PRs, except the kinds Quan reviews first** (§4.4). Replaces the "only Quan merges" part of D6, D16 and D33. In the first real project he had to merge every PR of a spec he had already approved, and small PRs (D46) would have multiplied that. Screens are merged before he looks: he approved the wireframe and tried the first part (D47). A script does the merge, so that the checks don't depend on an agent remembering them. No switch per project. The harness repo has no `harness.json`: there Quan merges everything, because he has to understand every change (principle 12). | 2026-12-30 |
+| D51 | **One inbox over all projects** (§4.13), as its own gear next to `/next`. After the first real project Quan had 12 tickets in 2 repos and 15 open PRs in 7, and couldn't tell which session to go back to. The way not taken: a board of our own, which would have to be kept in step with GitHub. Quan's repos on GitHub are the list of projects, so nothing has to be registered. The harness repo has no `harness.json`, so it isn't covered. | 2026-12-30 |
 
 Still open:
 
