@@ -49,7 +49,7 @@ Việc này phải lưu dữ liệu mới, nên đi Full.
 
 1. **Hỏi.** Agent chỉ hỏi những điều chọn sai thì tốn công sửa, tối đa 5 câu mỗi vòng, câu nào cũng có đáp án khuyên dùng.
 2. **Spec nửa trang.** Nó tạo branch `feature/001-<tên>`, viết `spec.md` và mở draft PR. Spec có bốn mục: Problem, Decisions, Done when, Out of scope. Mỗi dòng Done when là một kết quả bạn thấy được, kèm cách kiểm tra.
-3. **Wireframe**, chỉ khi có màn hình mới hoặc đổi bố cục. Agent vẽ màn hình bằng hộp xám, có bản điện thoại và bản máy tính, mỗi chỗ đáng chú ý được đánh số. Nếu project chưa chọn phong cách, nó vẽ thêm ba mẫu màu và chữ A, B, C để bạn chọn.
+3. **Wireframe**, chỉ khi có màn hình mới hoặc đổi bố cục. Agent vẽ màn hình bằng hộp xám, ở đúng các cỡ màn hình bạn đã chọn (điện thoại, máy tính hoặc cả hai, ghi ở `docs/design.md`), mỗi chỗ đáng chú ý được đánh số. Nếu project chưa chọn phong cách, nó vẽ thêm ba mẫu màu và chữ A, B, C để bạn chọn.
 4. **⛔ Gate A: bạn duyệt.** Comment vào dòng nào muốn sửa, hoặc nói "approved" trong chat hay trên PR. Trước đó chưa có dòng code nào.
 5. **Code.** Mỗi dòng Done when là một commit. Từ đây các bước giống làn Auto: agent khác kiểm tra, rồi PR chuyển sang ready. Nếu có màn hình, ảnh thật được đặt cạnh wireframe.
 6. **⛔ Gate B: bạn merge.**

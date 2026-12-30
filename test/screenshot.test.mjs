@@ -10,7 +10,8 @@ test('local files become file URLs; URLs pass through', () => {
   assert.equal(path.isAbsolute(new URL(toUrl('x.html')).pathname.replace(/^\/([A-Za-z]:)/, '$1')), true);
 });
 
-test('one prefix gives a mobile and a desktop file; Playwright is pinned', () => {
-  assert.deepEqual(outputs('w/habit-list').map((o) => o.file), ['w/habit-list-mobile.png', 'w/habit-list-desktop.png']);
+test('one prefix gives one file per screen size; Playwright is pinned', () => {
+  assert.deepEqual(outputs('w/habit-list', ['desktop']).map((o) => o.file), ['w/habit-list-desktop.png']);
+  assert.deepEqual(outputs('w/habit-list', ['mobile', 'desktop']).map((o) => o.file), ['w/habit-list-mobile.png', 'w/habit-list-desktop.png']);
   assert.match(PLAYWRIGHT, /^playwright@\d+\.\d+\.\d+$/);
 });

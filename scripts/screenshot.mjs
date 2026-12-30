@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Screenshots one page at a mobile and a desktop width, full page.
+// Screenshots one page, full page, at each screen size docs/design.md names (both when it names none).
 // Usage: node screenshot.mjs <html-file-or-url> <out-prefix>
 //   writes <out-prefix>-mobile.png (390 wide) and <out-prefix>-desktop.png (1280 wide).
 // Uses the Playwright CLI at a pinned version and the Chrome or Edge already installed;
@@ -8,17 +8,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { projectSizes, VIEWPORTS } from './lib/screens.mjs';
 
 export const PLAYWRIGHT = 'playwright@1.49.1';
-export const VIEWPORTS = { mobile: '390,844', desktop: '1280,800' };
 const CHANNELS = ['chrome', 'msedge', null];
 
 export function toUrl(source) {
   return /^(https?|file):\/\//.test(source) ? source : pathToFileURL(path.resolve(source)).href;
 }
 
-export function outputs(prefix) {
-  return Object.keys(VIEWPORTS).map((name) => ({ name, file: `${prefix}-${name}.png` }));
+export function outputs(prefix, sizes) {
+  return sizes.map((name) => ({ name, file: `${prefix}-${name}.png` }));
 }
 
 const q = (s) => `"${String(s).replace(/"/g, '\\"')}"`;
@@ -32,11 +32,11 @@ function shoot(url, size, file, channel) {
   return r.status === 0 && fs.existsSync(file);
 }
 
-export function screenshot(source, prefix) {
+export function screenshot(source, prefix, sizes) {
   const url = toUrl(source);
   fs.mkdirSync(path.dirname(path.resolve(prefix)), { recursive: true });
   for (const channel of CHANNELS) {
-    const shots = outputs(prefix);
+    const shots = outputs(prefix, sizes);
     if (shots.every(({ name, file }) => shoot(url, VIEWPORTS[name], file, channel))) return shots.map((s) => s.file);
   }
   return null;
@@ -46,7 +46,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const [source, prefix] = process.argv.slice(2);
   if (!source || !prefix) { console.error('usage: screenshot.mjs <html-file-or-url> <out-prefix>'); process.exit(2); }
   if (!/^https?:\/\//.test(source) && !fs.existsSync(source)) { console.error(`screenshot: ${source} not found`); process.exit(2); }
-  const files = screenshot(source, prefix);
+  let sizes;
+  try { sizes = projectSizes(process.cwd()); } catch (e) { console.error(`screenshot: ${e.message}`); process.exit(2); }
+  const files = screenshot(source, prefix, sizes);
   if (!files) {
     console.error(`screenshot: failed for ${source}. Install a browser with "npx ${PLAYWRIGHT} install chromium", or check the URL is up.`);
     process.exit(1);
