@@ -39,6 +39,13 @@ function checkTiles(body, dir, sizes) {
   return problems;
 }
 
+/** The states a wireframe draws, in order: the ids of its elements with class "state". The first one has no name in its picture's file. */
+export function wireframeStates(html) {
+  return [...html.matchAll(/<\w+\b[^>]*\bclass="([^"]*)"[^>]*>/g)]
+    .filter((m) => m[1].split(/\s+/).includes('state'))
+    .map((m) => m[0].match(/\bid="([^"]+)"/)?.[1]).filter(Boolean);
+}
+
 // The UI section (wireframe gear, spec §4.3): screen names and kinds, task links, wireframe files.
 function checkUi(text, tasks, dir, sizes) {
   const problems = [];
@@ -71,6 +78,9 @@ function checkUi(text, tasks, dir, sizes) {
     if (tile) problems.push(...checkTiles(tile.body, dir, sizes));
     for (const s of drawn) {
       const files = [`${s.name}.html`, ...sizes.map((size) => `${s.name}-${size}.png`)];
+      const html = dir && path.join(dir, 'wireframes', `${s.name}.html`);
+      const states = html && fs.existsSync(html) ? wireframeStates(fs.readFileSync(html, 'utf8')) : [];
+      for (const state of states.slice(1)) files.push(...sizes.map((size) => `${s.name}-${state}-${size}.png`));
       if (s.kind === 'layout') files.push(...sizes.map((size) => `${s.name}-before-${size}.png`));
       for (const f of files) {
         if (!s.body.includes(`wireframes/${f}`)) problems.push(`screen ${s.name} does not link wireframes/${f}`);

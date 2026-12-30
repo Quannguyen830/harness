@@ -19,7 +19,7 @@ Send this to one fresh `general-purpose` subagent. Fill the blanks, drop the Ful
 >
 > - Show every `Done when` line on the running app, the way its user would meet it. A passing unit test is not enough when the line is about what the user sees.
 > - Check that the decisions were followed, and list behaviour the spec didn't ask for.
-> - For every screen and state with a wireframe, open the wireframe's HTML and the app at the same widths with the wireframe's sample content, and compare layout, spacing, sizes and text by measuring both pages. A wireframe is low fidelity: colour and type come from `docs/design.md`.
+> - For every screen and state with a wireframe, open the wireframe's HTML (a state other than the first is at `#<state>`) and the app at the same widths with the wireframe's sample content, and compare layout, spacing, sizes and text by measuring both pages. A wireframe is low fidelity: colour and type come from `docs/design.md`.
 >
 > Hold the change to the words of the request and the spec; Quan approved the spec later, so it wins where they disagree. Where the result differs from what they say, that is a `FAIL`, also when the difference is deliberate, documented or arguably better: Quan decides that, not the builder.
 >

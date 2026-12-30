@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Screenshots one page, full page, at each screen size docs/design.md names (both when it names none).
-// Usage: node screenshot.mjs <html-file-or-url> <out-prefix>
+// Usage: node screenshot.mjs <html-file-or-url>[#<state>] <out-prefix>
 //   writes <out-prefix>-mobile.png (390 wide) and <out-prefix>-desktop.png (1280 wide).
 // Uses the Playwright CLI at a pinned version and the Chrome or Edge already installed;
 // falls back to Playwright's own Chromium if neither works.
@@ -13,8 +13,16 @@ import { projectSizes, VIEWPORTS } from './lib/screens.mjs';
 export const PLAYWRIGHT = 'playwright@1.49.1';
 const CHANNELS = ['chrome', 'msedge', null];
 
+/** "today.html#empty" → ["today.html", "empty"]: a wireframe shows the state its #hash names. */
+export function splitState(source) {
+  const m = source.match(/^(.*\.html?)#([\w-]+)$/i);
+  return m ? [m[1], m[2]] : [source, null];
+}
+
 export function toUrl(source) {
-  return /^(https?|file):\/\//.test(source) ? source : pathToFileURL(path.resolve(source)).href;
+  if (/^(https?|file):\/\//.test(source)) return source;
+  const [file, state] = splitState(source);
+  return pathToFileURL(path.resolve(file)).href + (state ? `#${state}` : '');
 }
 
 export function outputs(prefix, sizes) {
@@ -45,7 +53,7 @@ export function screenshot(source, prefix, sizes) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [source, prefix] = process.argv.slice(2);
   if (!source || !prefix) { console.error('usage: screenshot.mjs <html-file-or-url> <out-prefix>'); process.exit(2); }
-  if (!/^https?:\/\//.test(source) && !fs.existsSync(source)) { console.error(`screenshot: ${source} not found`); process.exit(2); }
+  if (!/^https?:\/\//.test(source) && !fs.existsSync(splitState(source)[0])) { console.error(`screenshot: ${source} not found`); process.exit(2); }
   let sizes;
   try { sizes = projectSizes(process.cwd()); } catch (e) { console.error(`screenshot: ${e.message}`); process.exit(2); }
   const files = screenshot(source, prefix, sizes);

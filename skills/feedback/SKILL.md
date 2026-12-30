@@ -20,7 +20,7 @@ An Auto PR (`auto/` branch) has no spec: where the table says spec, change `docs
 | **"approved"** (Gate A) | Set `> Status: approved` in the spec. If it has `### Style tiles`, keep only the chosen tile (below) |
 | **A style tile letter** ("B", "pick B") | Write that tile's tokens into `docs/design.md`'s Visual direction and set `Recommended:` to `Chosen: <x>`. At approval, delete the other tiles' files and rows; with no pick, the recommended tile is the chosen one |
 | Changes *what* the feature should do (a `Done when` line, the scope, a decision) | **Spec first:** edit the spec (and `docs/decisions.md` if it outlives the feature), then the code. If the spec isn't approved yet, editing the spec is all there is |
-| On a wireframe (a note line, an image, "move X") | Edit `wireframes/<screen>.html`, render it again with `scripts/screenshot.mjs`, update the screen's notes in the spec. Adding a screen or turning one into new/layout instead: add or edit its UI block and set `> Wireframes: pending`, so `/next` draws it before Gate A |
+| On a wireframe (a note line, an image, "move X") | Edit `wireframes/<screen>.html`, render each changed state again with `scripts/screenshot.mjs`, update the screen's notes in the spec. Adding a screen or turning one into new/layout instead: add or edit its UI block and set `> Wireframes: pending`, so `/next` draws it before Gate A |
 | Changes *how*, within the spec | Change the code and its tests |
 | A question | Answer it in your reply; change nothing unless the answer shows a defect |
 | Ambiguous, or reaches into another feature | Stop and ask (a few in chat; many as `> QUESTION` blocks in the spec) |
@@ -31,7 +31,7 @@ If a spec change touches tasks already committed, rework their code in this same
 
 1. Edit the docs, then the code, test-first where behaviour changes (`harness:tdd`).
 2. If code changed, run the `verify` command from `harness.json` and read the result. Don't push on red. Then have the change rechecked as step 3 of `harness:auto` says, with Quan's comment as what failed, and put the new verdict in the PR body.
-3. If the code change touches a screen and the PR body has a `## UI` section, capture that screen's states again into `screenshots/` (as [approved-spec.md](../auto/approved-spec.md) describes), push, then point every image link in the body at the new commit sha and run `gh pr edit <number> --body-file <file>`. Links pinned to the old sha keep showing the old screen.
+3. If the code change touches a screen and the PR body has a `## UI` section, capture that screen's states again into `screenshots/` (as [approved-spec.md](../auto/approved-spec.md) describes), push, then point every image link in the body at the new commit sha and run `gh pr edit <number> --body-file <file>`. Links pinned to the old sha keep showing the old screen. Then check that the pictures arrived, as step 6 of `harness:wireframe` describes.
 
 ## 4. Log every correction (harness spec §8)
 
