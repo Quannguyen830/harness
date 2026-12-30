@@ -53,6 +53,7 @@ Việc này phải lưu dữ liệu mới, nên đi Full.
 4. **⛔ Gate A: bạn duyệt.** Comment vào dòng nào muốn sửa, hoặc nói "approved" trong chat hay trên PR. Khi bạn duyệt, agent merge PR spec đó. Trước lúc này chưa có dòng code nào.
 5. **Code từng dòng.** Mỗi dòng Done when là một PR nhỏ trên branch riêng, `build/001-<tên>/t1`, `t2`…, merge xong app vẫn chạy được. Các bước giống làn Auto. Nếu có màn hình, ảnh thật được đặt cạnh wireframe.
 6. **⛔ Gate B: bạn merge từng PR.** Merge xong t1 thì t2 mới bắt đầu, từ `master` mới nhất. Dòng nào chờ bạn thì được bỏ qua tới khi ticket của nó đóng.
+7. **Dùng thử sớm.** Tính năng có màn hình mới hoặc nội dung làm hàng loạt thì t1 là một phần nhỏ dùng được, ví dụ một bài tập. Agent mở ticket chỉ cách thử rồi chờ. Bạn đồng ý thì nó làm tiếp; muốn sửa thì nó sửa phần đó và mời bạn thử lại.
 
 **Cách merge:** luôn chọn **Squash and merge** rồi xoá branch, để mỗi PR là một commit. Agent không xếp PR chồng lên nhau: việc cần một PR đang chờ thì đợi, agent làm việc khác không liên quan, hoặc dừng nếu không có.
 

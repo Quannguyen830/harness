@@ -68,6 +68,8 @@ function checkUi(text, tasks, dir, sizes) {
   for (const t of linked) for (const s of t.screens) if (!names.has(s)) problems.push(`${t.id} names unknown screen ${s}`);
   for (const n of names) if (!linked.some((t) => t.screens.includes(n))) problems.push(`screen ${n} is built by no task (add "(screens: ${n})" to a task)`);
 
+  if (tasks.length > 1 && screens.some((s) => s.kind === 'new') && !tasks[0].tryout) problems.push(`${tasks[0].id} must be a small part Quan can use, marked "(try)": the feature has a new screen, and he tries it before the rest is built`);
+
   const drawn = screens.filter((s) => s.name && NEEDS_WIREFRAME.includes(s.kind));
   const state = text.match(WIREFRAMES_RE)?.[1]?.toLowerCase() ?? null;
   if (drawn.length && !state) problems.push(`screens ${drawn.map((s) => s.name).join(', ')} need wireframes: add "> Wireframes: pending" to the header`);
@@ -113,6 +115,7 @@ export function checkSpec(text, { dir, sizes = parseSizes(null) } = {}) {
   if (!tasks.length) problems.push('no "Done when" lines (like "- [ ] T1: <result> → `<test or command>`")');
   const ids = new Set(tasks.map((t) => t.id));
   if (ids.size !== tasks.length) problems.push('duplicate task ids');
+  if (tasks.slice(1).some((t) => t.tryout)) problems.push('only the first "Done when" line can be marked "(try)"');
   for (const t of tasks) {
     if (!/→\s*\S/.test(t.title)) problems.push(`${t.id} names no check (add "→ <test or command>")`);
   }

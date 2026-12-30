@@ -23,7 +23,8 @@
 
 <!--
 One line per result Quan can see, in the order they are built. Each line is one task and one small PR, which ticks it and leaves the app working.
-Format: - [ ] T<n>: <result> → <test or command that shows it> (screens: <screen>)   — screens only for lines that build UI
+Format: - [ ] T<n>: <result> → <test or command that shows it> (try) (screens: <screen>)
+(screens: …) only for lines that build UI. (try) only on the first line, when the feature brings a new screen or content made in bulk: a small part Quan uses before the rest is built.
 -->
 
 - [ ] T1: <result> → `<test or command>`

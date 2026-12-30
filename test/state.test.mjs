@@ -9,8 +9,8 @@ const base = (over = {}) => ({ harnessProject: true, idea: null, otherDocs: [], 
 
 test('parseTasks reads ids, done state, screens', () => {
   assert.deepEqual(parseTasks('- [x] T1: Model (covers: A1)\n- [ ] T2: UI (covers: A2) (after: T1) (screens: habit-list, settings)\nnoise'), [
-    { id: 'T1', done: true, title: 'Model', screens: [] },
-    { id: 'T2', done: false, title: 'UI', screens: ['habit-list', 'settings'] },
+    { id: 'T1', done: true, title: 'Model', tryout: false, screens: [] },
+    { id: 'T2', done: false, title: 'UI', tryout: false, screens: ['habit-list', 'settings'] },
   ]);
 });
 
@@ -76,6 +76,17 @@ test('a line that waits for Quan is skipped while its ticket is open', () => {
   const only = onMaster(tasks.slice(0, 1), { waits: waits['001-streaks'] });
   assert.equal(featureStep(only), null);
   assert.equal(decide(base({ features: [only] })).step, 'idle', 'it is no work, so /next auto does not loop on it');
+});
+
+test('after the part to try, the rest of the feature waits for its ticket; changes to that part do not', () => {
+  assert.deepEqual(parseTasks('- [ ] T1: One exercise → `npm test` (try) (screens: today)').map((t) => [t.title, t.tryout, t.screens]), [['One exercise → `npm test`', true, ['today']]]);
+  const waits = waitingLines([{ number: 15, labels: ['needs-quan'], body: '**Waiting for Quan:** try it.\n\nTry first: 001-streaks\n' }])['001-streaks'];
+  assert.deepEqual(waits, { all: 15 });
+  const tasks = ['- [x] T1: a (try)', '- [ ] T2: b'];
+  assert.equal(featureStep(onMaster(tasks, { waits })), null);
+  const change = featureStep(onMaster(tasks, { waits, builds: [build('T1', pr({ state: 'MERGED' })), build('T1', null, 'build/001-streaks/t1-2')] }));
+  assert.deepEqual([change.step, change.branch], ['build', 'build/001-streaks/t1-2']);
+  assert.equal(featureStep(onMaster(tasks)).line, 'T2', 'the ticket is closed: go on');
 });
 
 test('a ticket waits for the PR or ticket it depends on', () => {
