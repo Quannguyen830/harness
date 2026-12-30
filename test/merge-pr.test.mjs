@@ -27,7 +27,7 @@ test('no kind is ever dropped from the command line', () => {
   const kinds = (...a) => parseArgs(['7', '--verifier', ...a]).verifier;
   for (const a of [['visible', 'data'], ['visible,', 'data'], ['visible, data'], ['visible,data']]) assert.deepEqual(kinds(...a, '--verdict', 'PASS'), ['visible', 'data']);
   assert.deepEqual(kinds('none'), []);
-  for (const a of [[], [''], ['none', 'data'], ['none', '--builder=data'], ['none', '--verifier', 'data'], ['none', '--approved', 'x'], ['none', '--checked', 'HEAD'], ['none', '--verdict', 'PASS', 'data']]) assert.throws(() => kinds(...a), undefined, a.join(' '));
+  for (const a of [[], [''], [','], ['none', 'data'], ['none', '--builder=data'], ['none', '--verifier', 'data'], ['none', '--approved', 'x'], ['none', '--checked', 'HEAD'], ['none', '--verdict', 'PASS', 'data']]) assert.throws(() => kinds(...a), undefined, a.join(' '));
   assert.throws(() => parseArgs([]), /usage/);
 });
 
@@ -183,5 +183,32 @@ test('files that verify writes do not stop the merge, and code in docs/ needs th
   const sha = r.commit('docs/site.js', 'x\n');
   r.git('push', '-q', '-u', 'origin', 'HEAD');
   assert.match(r.merge({ builder: [] }).reasons.join(), /--verifier/);
+  assert.equal(r.merge({ builder: [], verifier: [], verdict: 'PASS', checked: sha }).action, 'merged');
+});
+
+test('a conflict in code that was resolved after the check needs a new check, whichever side was kept', (t) => {
+  const r = repo(t);
+  r.git('rm', '-q', 'app.js');
+  const sha = r.commit('new.js', 'x\n');
+  r.git('checkout', '-q', 'master'); r.commit('app.js', 'edited\n'); r.git('push', '-q');
+  r.git('checkout', '-q', 'auto/feature/x');
+  assert.throws(() => r.git('rebase', '-q', 'master'), undefined, 'modify/delete conflict');
+  r.git('add', 'app.js'); // keeps the file: the checked deletion is gone
+  r.git('-c', 'core.editor=true', 'rebase', '--continue');
+  r.git('push', '-q', '-u', 'origin', 'HEAD');
+  assert.match(r.merge({ builder: [], verifier: [], verdict: 'PASS', checked: sha }).reasons.join(), /checked again/);
+});
+
+test('a conflict in the docs that was resolved after the check is no matter', (t) => {
+  const r = repo(t);
+  r.git('checkout', '-q', 'master'); r.commit('docs/product.md', 'old\n'); r.git('push', '-q');
+  r.git('checkout', '-q', '-B', 'auto/feature/x', 'master');
+  r.commit('app.js', 'two\n');
+  const sha = r.commit('docs/product.md', 'mine\n');
+  r.git('checkout', '-q', 'master'); r.commit('docs/product.md', 'theirs\n'); r.git('push', '-q');
+  r.git('checkout', '-q', 'auto/feature/x');
+  assert.throws(() => r.git('rebase', '-q', 'master'));
+  fs.writeFileSync(path.join(r.root, 'docs/product.md'), 'both\n'); r.git('add', '-A'); r.git('-c', 'core.editor=true', 'rebase', '--continue');
+  r.git('push', '-q', '-u', 'origin', 'HEAD');
   assert.equal(r.merge({ builder: [], verifier: [], verdict: 'PASS', checked: sha }).action, 'merged');
 });

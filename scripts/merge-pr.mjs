@@ -57,6 +57,7 @@ export function parseArgs(args) {
     if (type === 'none' ? values.length : !text || (type === 'one' && values.length > 1)) throw new Error(`${flag} ${type === 'none' ? 'takes no value' : type === 'one' ? 'needs one value' : 'needs a value: kinds, or none'}`);
     if (type === 'kinds' && /\bnone\b/.test(text) && text !== 'none') throw new Error(`${flag}: none cannot be combined with a kind`);
     opts[name] = type === 'none' ? true : type === 'kinds' ? parseKinds(text) : text;
+    if (type === 'kinds' && !opts[name].length && text !== 'none') throw new Error(`${flag} needs a value: kinds, or none`);
   }
   if (opts.checked && !/^[0-9a-f]{7,40}$/.test(opts.checked)) throw new Error('--checked needs the sha of the commit the verifier ran on');
   return opts;
@@ -109,7 +110,9 @@ export function mergeDecision(f) {
 
 const run = (root, cmd, args, input) => execFileSync(cmd, args, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, input, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] });
 const FIELDS = 'number,url,state,isDraft,author,baseRefName,headRefName,headRefOid,mergeable,labels,body,statusCheckRollup';
-const NOT_DOCS = ['--', '.', ':(exclude)README.md', ...['md', 'html', 'png', 'jpg', 'svg'].map((e) => `:(exclude,glob)docs/**/*.${e}`)];
+const DOC_TYPES = ['md', 'html', 'png', 'jpg', 'svg'];
+const NOT_DOCS = ['--', ':(top)', ':(top,exclude)README.md', ...DOC_TYPES.map((e) => `:(top,exclude,glob)docs/**/*.${e}`)];
+const isDoc = (file) => file === 'README.md' || (file.startsWith('docs/') && DOC_TYPES.some((e) => file.endsWith(`.${e}`)));
 
 function readPr(root, number, gh) {
   const p = JSON.parse(gh(root, ['pr', 'view', String(number), '--json', FIELDS]));
@@ -130,8 +133,9 @@ export function mergePr(root, number, opts = {}, { gh = (r, a, i) => run(r, 'gh'
     const base = tryGit('merge-base', 'origin/master', 'HEAD');
     const old = opts.checked && tryGit('merge-base', 'origin/master', opts.checked);
     if (!base || !old) return false;
-    const r = spawnSync('git', ['merge-tree', '--write-tree', `--merge-base=${old}`, base, opts.checked], { cwd: root, encoding: 'utf8' });
-    const tree = r.stdout?.split('\n')[0]; // written on a conflict too: one in the docs is no matter, one in the code leaves its markers
+    const r = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', '-z', `--merge-base=${old}`, base, opts.checked], { cwd: root, encoding: 'utf8' });
+    const [tree, ...conflicts] = (r.stdout ?? '').split('\0').filter(Boolean);
+    if (![0, 1].includes(r.status) || !conflicts.every(isDoc)) return false; // somebody resolved a conflict in code after the check
     return /^[0-9a-f]{40,}$/.test(tree ?? '') && tryGit('diff', '--quiet', tree, 'HEAD', ...NOT_DOCS) !== null;
   };
 
@@ -163,7 +167,7 @@ export function mergePr(root, number, opts = {}, { gh = (r, a, i) => run(r, 'gh'
   }
   if (d.action !== 'merge') return { ...d, url: facts.pr.url };
 
-  const v = spawnSync(verify, { cwd: root, shell: true, encoding: 'utf8', timeout: 10 * 60 * 1000, maxBuffer: 256 * 1024 * 1024 });
+  const v = spawnSync(verify, { cwd: root, shell: true, encoding: 'utf8', timeout: 8 * 60 * 1000, maxBuffer: 256 * 1024 * 1024 });
   if (v.status !== 0) return { action: 'refused', level: d.level, url: facts.pr.url, reasons: [`"${verify}" failed on the latest master with this change:\n${`${v.stdout ?? ''}${v.stderr ?? ''}`.trim().split('\n').slice(-20).join('\n')}`] };
   facts = collect('no'); // master, the PR or its comments may have changed while verify ran; files that verify wrote don't matter
   d = mergeDecision(facts);

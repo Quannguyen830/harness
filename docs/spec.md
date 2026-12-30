@@ -228,10 +228,7 @@ docs/
 
 ### 4.7 Stop-and-ask rule
 
-While building, the short list in §4.11 applies to both lanes. With an approved spec the agent also stops when:
-
-- a decision in the spec, a `Done when` line or the scope would have to change;
-- the independent check fails three times.
+While building, the short list in §4.11 applies to both lanes. With an approved spec the agent also stops when a decision in the spec, a `Done when` line or the scope would have to change. After three failed checks its PR waits for Quan with what still fails (§4.4).
 
 **How to ask:**
 
