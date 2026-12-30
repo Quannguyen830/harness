@@ -64,7 +64,7 @@ Under `## Screens` in `docs/design.md`, add each new screen and point each drawn
 
 ## 6. Check, commit, stop at Gate A
 
-1. Set `> Wireframes: done` in the spec header. If the spec was `> Status: approved`, set it back to `> Status: draft`: Quan approves code-bound wireframes before any task uses them.
+1. Set `> Wireframes: done` in the spec header. If the spec was already `> Status: approved`, set it back to `> Status: draft`: Quan approves wireframes before any task uses them.
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-spec.mjs" docs/features/<NNN-slug>/spec.md` and fix every problem.
 3. One commit `docs(<NNN>): wireframes`, with the HTML, the PNGs, the spec and `docs/design.md`; push.
 4. Show the wireframes on the PR page, so Quan reviews them without opening the spec: add (or replace) a `## Wireframes` section in the draft PR body. Its first line links the spec's UI section on the branch, `https://github.com/<owner>/<repo>/blob/<branch>/docs/features/<NNN-slug>/spec.md#ui`, where the pictures always show beside their notes. Then one table per screen (and the style tiles first, if there are any), its images linked absolute and pinned to the commit you just pushed (`https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`). Write the body to a file and run `gh pr edit <number> --body-file <file>`.

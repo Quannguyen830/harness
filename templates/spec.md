@@ -22,7 +22,7 @@
 ## Done when
 
 <!--
-One line per result Quan can see, in the order they are built. Each line is one task and one commit, which ticks it.
+One line per result Quan can see, in the order they are built. Each line is one task and one small PR, which ticks it and leaves the app working.
 Format: - [ ] T<n>: <result> → <test or command that shows it> (screens: <screen>)   — screens only for lines that build UI
 -->
 

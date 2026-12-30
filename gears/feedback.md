@@ -1,6 +1,6 @@
 # Gear: feedback
-- Purpose: Handle every unanswered comment on a feature or Auto PR: approval, spec changes (docs first), code changes, questions.
-- Triggered when: A comment on an open feature or Auto PR has no [harness] reply after it.
+- Purpose: Handle every unanswered comment on a spec, build or Auto PR: approval, spec changes (docs first), code changes, questions.
+- Triggered when: A comment on an open spec, build or Auto PR has no [harness] reply after it.
 - Input: The unanswered comments (scripts/pr-feedback.mjs), the feature spec, the branch.
 - Output: Docs first, then code; verify passes; pushed to the same branch; one interventions.md line per correction; one [harness] reply.
 - Gate: none (the PR returns to Gate A or Gate B)

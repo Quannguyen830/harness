@@ -30,6 +30,10 @@ Each criterion is concrete and can be checked on its own.
 
 Say what is out of scope, so the agent doesn't gold-plate or guess about neighbouring features.
 
+### Name what it waits for
+
+Work that needs another PR or ticket to be merged first says so on a line of its own: `Depends on #<n>`. `/next` leaves the ticket alone until that one is merged or closed.
+
 ## Template
 
 ```markdown

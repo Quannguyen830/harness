@@ -20,6 +20,8 @@ When a later commit changes the choices of a PR, bring its ticket up to date.
 ```markdown
 **Waiting for Quan:** <what he has to do, in one sentence>. <What is blocked until then, or "Nothing is blocked.">
 
+Spec line: <NNN-slug>/T<n>
+
 ## What it is
 
 <What this is about and why only he can settle it. For choices: the PR they come from.>
@@ -33,11 +35,11 @@ When a later commit changes the choices of a PR, bring its ticket up to date.
 <An example answer.> Tell the agent in chat; if you comment here, tell the agent that you did.
 ```
 
-For choices, `## What to do` is a table instead: `| Choice, and why | To change it |`, one row each.
+The `Spec line:` line is only for a task from a spec: `/next` reads it, and skips that line while the ticket is open. For choices, `## What to do` is a table instead: `| Choice, and why | To change it |`, one row each.
 
 ## When Quan answers
 
 Record each answer in the body, so that what is still open stays visible.
 
-- **Everything is answered and nothing has to change:** comment what he said, then `gh issue close <n>`. For a task from a spec, also tick its `Done when` line: on the feature's branch, or in the next PR when that one is merged.
+- **Everything is answered and nothing has to change:** comment what he said, then `gh issue close <n>`. `/next` then picks up the `Done when` line of a task from a spec, and its PR ticks it.
 - **Something has to change:** if the PR is still open, change it there as `harness:feedback` does, then close the ticket. If it is merged, turn the ticket into work once everything is answered: add the brief ([AGENT-BRIEF.md](AGENT-BRIEF.md)), the type label and the `Lane:` line, and swap `needs-quan` for `ready-for-agent`. The PR that makes the change closes it.

@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Harness gear Spec (Full lane). Settle with Quan what has to be decided before the code, keep it in a half-page docs/features/<NNN-slug>/spec.md on the feature branch, open the draft PR, then stop at Gate A. Use when /next picks the ask or spec step, or when Quan asks to be grilled on an idea.
+description: Harness gear Spec (Full lane). Settle with Quan what has to be decided before the code, keep it in a half-page docs/features/<NNN-slug>/spec.md, open the draft PR, stop at Gate A, and merge that PR once he approves. Use when /next picks the ask or spec step, when Quan approves a spec, or when Quan asks to be grilled on an idea.
 ---
 
 # Spec
@@ -46,7 +46,7 @@ Give the spec a short English title. Fill the template's four sections, at most 
 
 - **Problem:** one sentence, from the user's point of view.
 - **Decisions:** the choices that are costly to change, one line each, with the way not taken and why. A decision that will outlive the feature also gets an entry in `docs/decisions.md`, in the format at the top of that file.
-- **Done when:** one line per result Quan can see, in the order to build them, each with the test or command that shows it: ``- [ ] T2: Reloading keeps the list → `npm test` ``. A line is also a task: one commit, small enough to review in one sitting. Name what is to be tested when the command alone doesn't say it. Tests and docs belong to the line they serve, never to a line of their own.
+- **Done when:** one line per result Quan can see, in the order to build them, each with the test or command that shows it: ``- [ ] T2: Reloading keeps the list → `npm test` ``. A line is also a task: one PR, built and merged before the next one starts. So each is small enough to review in one sitting and leaves the app working when nothing after it is built. Name what is to be tested when the command alone doesn't say it. Tests and docs belong to the line they serve, never to a line of their own.
 - **Out of scope:** what Quan ruled out, and what a reader might expect but won't get.
 - **Data:** only when the feature adds or changes stored data: a table, a schema, a saved file, browser storage. It doesn't count towards the 250 words. One table per thing stored, with every field, what it holds in plain words and an example value; for a change, only the fields that change, and what happens to data already saved. Quan agrees on the shape here, so leave no field for the builder to add.
 - **UI:** only when the feature changes what the user sees; it doesn't count towards the 250 words. One block per screen, named with the project-wide id from `docs/design.md` (a new screen gets a new kebab-case name). Classify each one by what changes for the user: **new** screen; **layout** when structure, content or flow change (a new button, a moved section, a new step); **style** when only spacing, colour or type change within `docs/design.md`. Describe each screen's purpose and states in words; the wireframe gear draws them. Every screen is built by a `Done when` line that names it: `(screens: habit-list)`. Any new or layout screen → add `> Wireframes: pending` under the Status line. Quan can reclassify a screen at Gate A.
@@ -57,6 +57,16 @@ Don't invent requirements Quan didn't settle, and leave no placeholders. Too lon
 
 1. Set `> Status: draft`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-spec.mjs" docs/features/<NNN-slug>/spec.md` and fix every problem it reports.
 2. Commit on the feature branch: `docs(<NNN>): spec`, and push.
-3. Open the feature's **draft** PR (if it doesn't exist yet): `gh pr create --draft --base master --head feature/<NNN-slug> --title "feat(<NNN>): <feature title>" --body-file <file>`, with a body of: the spec's four sections and its Data section if it has one, a link to the spec file on the branch, and the line `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. If the request starts with a ticket (`#12`), start the body with `Closes #12`.
+3. Open the feature's **draft** PR (if it doesn't exist yet): `gh pr create --draft --base master --head feature/<NNN-slug> --title "feat(<NNN>): <feature title>" --body-file <file>`, with a body of: the spec's four sections and its Data section if it has one, a link to the spec file on the branch, and the line `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. If the request starts with a ticket (`#12`), start the body with `Part of #12`: the PR of the last line closes the ticket.
 4. If the spec has `> Wireframes: pending`, stop here and say in one line that `/next` draws the wireframes next; Gate A comes after them.
 5. ⛔ Gate A: give Quan a short summary in chat (in his language): the problem, the decisions with the ways not taken, what is stored and any field he may not expect, how he will see that it is done, and the PR link. Tell him he can comment on any spec line in the PR, and that approving means saying "approved" here or commenting "approved" on the PR. Stop.
+
+## When Quan approves
+
+His approval covers merging the spec PR, and nothing else: the PRs with code are his to merge.
+
+1. Set `> Status: approved`; with style tiles, keep only the chosen one as `harness:feedback` describes. Commit `docs(<NNN>): approve spec` and push.
+2. `gh pr diff <number> --name-only` must list files under `docs/` only. If it lists anything else, stop and tell Quan.
+3. `gh pr ready <number>`, then `gh pr merge <number> --squash --delete-branch`. On a conflict, rebase onto `origin/master`, push with `--force-with-lease` and merge again.
+
+If Quan merged the PR himself, that is his approval. From here `/next` builds the lines from `master`.

@@ -1,5 +1,6 @@
 // Project state for /next (spec §4.2): one branch + one PR per piece of work, several open at once.
-// Full lane: `feature/<NNN-slug>` with a spec Quan approves. Auto lane: `auto/<playbook>/<slug>` without one (spec §4.11).
+// Full lane: `feature/<NNN-slug>` holds the spec until Quan approves it, then `build/<NNN-slug>/t<n>` one `Done when` line each.
+// Auto lane: `auto/<playbook>/<slug>` without a spec (spec §4.11).
 // `decide` and `featureStep` are pure; `collectFacts` reads git and GitHub.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,10 +10,11 @@ export const QUESTION_RE = /^>\s*QUESTION\b/m;
 export const WIREFRAMES_RE = /^>\s*Wireframes:\s*(\w+)/im;
 export const TASK_RE = /^- \[( |x|X)\] (T\d+):\s*(.*)$/;
 export const FEATURE_BRANCH = 'feature/';
+export const BUILD_BRANCH = 'build/';
 export const AUTO_BRANCH = 'auto/';
 export const TICKET_TYPES = ['feature', 'bug-fix', 'refactoring', 'full'];
 export const MAX_WAITING_PRS = 3;
-export const isWorkBranch = (name) => [FEATURE_BRANCH, AUTO_BRANCH].some((p) => (name ?? '').startsWith(p));
+export const isWorkBranch = (name) => [FEATURE_BRANCH, BUILD_BRANCH, AUTO_BRANCH].some((p) => (name ?? '').startsWith(p));
 
 export function parseStatus(text) {
   return text?.match(/^>?\s*Status:\s*(\w+)/im)?.[1]?.toLowerCase() ?? null;
@@ -52,12 +54,42 @@ function autoStep({ branch, pr }) {
   return { step: 'gate-b', reason: `PR #${pr.number} (Auto) is ready for Quan to merge.` };
 }
 
+/** `build/<dir>/t<n>` builds line T<n>; a second try gets a suffix (`t2-2`). Returns { dir, line } or null. */
+export function lineOf(branch) {
+  const m = branch?.match(/^build\/([^/]+)\/t(\d+)(?:-[^/]+)?$/i);
+  return m ? { dir: m[1], line: `T${m[2]}` } : null;
+}
+
+/** The step of an approved feature: its spec is on master and each `Done when` line is one PR, merged before the next starts. */
+function buildStep({ dir, spec, builds = [], waits = {} }) {
+  const [open] = builds.filter((b) => !b.pr || b.pr.state !== 'MERGED' && b.pr.state !== 'CLOSED');
+  if (open) {
+    const { line, branch, pr } = open;
+    const at = { line, branch, pr: pr ?? undefined };
+    if (!pr?.unansweredAt && QUESTION_RE.test(open.spec ?? '')) return { step: 'question', ...at, reason: `A > QUESTION block about ${line} is waiting for Quan.` };
+    if (!pr) return { step: 'build', ...at, reason: `${branch} has no PR yet: finish ${line}, have it checked and open the PR.` };
+    if (pr.unansweredAt) return { step: 'feedback', ...at, reason: `PR #${pr.number} has a comment without a [harness] reply.` };
+    if (pr.isDraft) return { step: 'build', ...at, reason: `PR #${pr.number} (${line}) is still a draft: have it checked and mark it ready.` };
+    if (pr.conflicting) return { step: 'build', ...at, reason: `PR #${pr.number} (${line}) conflicts with master: rebase, check again and push before Quan merges.` };
+    return { step: 'gate-b', ...at, reason: `PR #${pr.number} (${line}) is ready for Quan to merge; the next line starts after that.` };
+  }
+  const next = parseTasks(spec).find((t) => !t.done && !waits[t.id]);
+  if (!next) return null; // finished, or only lines left that wait for a ticket
+  const tries = builds.filter((b) => b.line === next.id);
+  const last = tries.sort((a, b) => b.pr.number - a.pr.number)[0]?.pr;
+  if (last?.state === 'CLOSED') return { step: 'question', line: next.id, pr: last, reason: `PR #${last.number} for ${next.id} was closed without a merge: ask Quan what was wrong before building it again.` };
+  const start = `${BUILD_BRANCH}${dir}/${next.id.toLowerCase()}${tries.length ? `-${tries.length + 1}` : ''}`;
+  return { step: 'build', line: next.id, start, reason: `Spec approved; the next line to build is ${next.id}: ${next.title}${last ? ` (PR #${last.number} was merged without ticking it)` : ''}` };
+}
+
 /**
  * feature = { dir, branch, spec, pr: { number, url, isDraft, conflicting, unansweredAt } | null }
  * An Auto change has the same shape with a branch under `auto/` and no spec.
- * returns { step, reason }
+ * An approved feature is { dir, spec, onMaster: true, builds: [{ line, branch, pr, spec }], waits: { T6: <ticket> } }.
+ * returns { step, reason, ... }, or null when an approved feature leaves nothing to do
  */
 export function featureStep(f) {
+  if (f.onMaster) return buildStep(f);
   const pr = f.pr;
   if (pr?.unansweredAt) return { step: 'feedback', reason: `PR #${pr.number} has a comment without a [harness] reply.` };
   if (f.branch.startsWith(AUTO_BRANCH)) return autoStep(f);
@@ -67,11 +99,7 @@ export function featureStep(f) {
   if (!pr) return { step: 'spec', reason: 'Spec written but no draft PR yet: finish it by opening one.' };
   if (f.spec.match(WIREFRAMES_RE)?.[1]?.toLowerCase() === 'pending') return { step: 'wireframe', reason: 'The spec has new or layout screens without a wireframe; draw them before Gate A.' };
   if (status !== 'approved') return { step: 'gate-a', reason: `Spec waits for approval on draft PR #${pr.number} (say or comment "approved").` };
-  const next = parseTasks(f.spec).find((t) => !t.done);
-  if (next) return { step: 'build', reason: `Spec approved; the next line to build is ${next.id}: ${next.title}` };
-  if (pr.isDraft) return { step: 'build', reason: 'Every "Done when" line is ticked: have it checked and mark the PR ready.' };
-  if (pr.conflicting) return { step: 'build', reason: `PR #${pr.number} conflicts with master: rebase, check again and push before Quan merges.` };
-  return { step: 'gate-b', reason: `PR #${pr.number} is ready for Quan to merge.` };
+  return { step: 'spec', reason: `Quan approved the spec: merge its PR #${pr.number}, so that the first line can be built from master.` };
 }
 
 /** The ticket an `auto/<playbook>/issue-<n>-<slug>` branch works on, or null. */
@@ -80,11 +108,27 @@ export function ticketOf(branch) {
   return n ? Number(n) : null;
 }
 
+/** The issues and PRs a ticket's `Depends on #<n>` line names. */
+export function dependsOn(body) {
+  return [...(body ?? '').matchAll(/^\W*Depends on\b(.*)$/gim)].flatMap((m) => [...m[1].matchAll(/#(\d+)/g)].map((n) => Number(n[1])));
+}
+
+/** Spec lines that wait for Quan: { <dir>: { T6: <ticket number> } }, from the `Spec line: <dir>/T<n>` line of open needs-quan tickets. */
+export function waitingLines(tickets) {
+  const out = {};
+  for (const t of tickets.filter((x) => x.labels.includes('needs-quan'))) {
+    for (const [, dir, line] of (t.body ?? '').matchAll(/^\W*Spec line:\W*([\w-]+)\/(T\d+)\b/gim)) (out[dir] ??= {})[line.toUpperCase()] = t.number;
+  }
+  return out;
+}
+
 /**
  * Split Quan's open tickets into what an agent can start and what waits for him, oldest first.
- * ticket = { number, title, url, labels: [name] }; startedBranches = every work branch, its PR open or closed.
+ * ticket = { number, title, url, body, labels: [name] }; startedBranches = every work branch, its PR open or closed.
+ * unmergedPrs = numbers of PRs that are open or were closed without a merge; a ticket that depends on one, or on an open ticket, waits.
  */
-export function sortTickets(tickets, startedBranches, openBranches) {
+export function sortTickets(tickets, startedBranches, openBranches, unmergedPrs = []) {
+  const unmet = new Set([...unmergedPrs, ...tickets.map((t) => t.number)]);
   const started = new Set(startedBranches.map(ticketOf));
   const open = new Set(openBranches.map(ticketOf));
   const ready = [];
@@ -93,10 +137,12 @@ export function sortTickets(tickets, startedBranches, openBranches) {
     const needsQuan = t.labels.includes('needs-quan');
     if (open.has(t.number) || !(needsQuan || t.labels.includes('ready-for-agent'))) continue;
     const types = t.labels.filter((l) => TICKET_TYPES.includes(l));
+    const blocker = dependsOn(t.body).find((n) => n !== t.number && unmet.has(n));
     const wait = (reason) => waiting.push({ step: 'ticket', issue: t.number, title: t.title, url: t.url, reason });
     if (needsQuan) wait(types.includes('full') ? 'Full lane: Quan has to settle it first.' : 'Labelled needs-quan: the issue says what is missing.');
     else if (types.length !== 1 || types[0] === 'full') wait('Labels are wrong: ready-for-agent needs exactly one of feature, bug-fix, refactoring.');
     else if (started.has(t.number)) wait('Its PR was closed or merged, but the ticket is still open.');
+    else if (blocker) wait(`Depends on #${blocker}, which is not merged or closed yet.`);
     else ready.push({ ...t, playbook: types[0] });
   }
   return { ready, waiting };
@@ -125,7 +171,10 @@ export function decide(facts) {
   if ((facts.otherDocs ?? []).some((d) => QUESTION_RE.test(d))) {
     return withCleanup({ step: 'question', reason: 'A > QUESTION block in docs/product.md or docs/decisions.md is waiting for Quan.' });
   }
-  const steps = (facts.features ?? []).map((f, i) => ({ ...featureStep(f), feature: f.dir, branch: f.branch, playbook: f.playbook, request: f.request, pr: f.pr ?? undefined, order: i }));
+  const steps = (facts.features ?? []).flatMap((f, i) => {
+    const s = featureStep(f);
+    return s ? [{ feature: f.dir, branch: f.branch, playbook: f.playbook, request: f.request, pr: f.pr ?? undefined, ...s, order: i }] : [];
+  });
   const tickets = facts.tickets ?? { ready: [], waiting: [] };
   const [ticket] = tickets.ready;
   const prsWaiting = steps.filter((s) => s.pr && NEEDS_QUAN.includes(s.step)).length;
@@ -190,7 +239,7 @@ function inlineComments(root, number) {
   return JSON.parse(gh(root, ['api', `repos/${nameWithOwner}/pulls/${number}/comments`]));
 }
 
-/** All PRs from feature and auto branches, normalised: { number, url, headRefName, state, isDraft, conflicting, unansweredAt }. */
+/** All PRs from feature, build and auto branches, normalised: { number, url, headRefName, state, isDraft, conflicting, unansweredAt }. */
 export function collectGitHub(root) {
   const prs = JSON.parse(gh(root, ['pr', 'list', '--state', 'all', '--limit', '200', '--json', PR_FIELDS]))
     .filter((p) => isWorkBranch(p.headRefName));
@@ -204,7 +253,7 @@ export function collectGitHub(root) {
 /** Open issues written by Quan (the signed-in gh user). On a public repo anyone can open one, and its text would reach an agent. */
 export function collectTickets(root) {
   try {
-    return JSON.parse(gh(root, ['issue', 'list', '--state', 'open', '--author', '@me', '--limit', '200', '--json', 'number,title,url,labels']))
+    return JSON.parse(gh(root, ['issue', 'list', '--state', 'open', '--author', '@me', '--limit', '200', '--json', 'number,title,url,labels,body']))
       .map((t) => ({ ...t, labels: t.labels.map((l) => l.name) }));
   } catch (e) {
     if (/disabled issues/.test(String(e.stderr ?? e.message))) return [];
@@ -220,11 +269,25 @@ export function fetchUnaddressed(root, number) {
 }
 
 function workBranches(root) {
-  const refs = [FEATURE_BRANCH, AUTO_BRANCH].flatMap((p) => [`refs/heads/${p}`, `refs/remotes/origin/${p}`]);
+  const refs = [FEATURE_BRANCH, BUILD_BRANCH, AUTO_BRANCH].flatMap((p) => [`refs/heads/${p}`, `refs/remotes/origin/${p}`]);
   const out = tryGit(root, ['for-each-ref', '--format=%(refname:short)', ...refs]) ?? '';
   const names = new Set(out.split('\n').filter(Boolean).map((r) => r.replace(/^origin\//, '')));
   return [...names].sort();
 }
+
+/** Approved features: their spec is on master. A spec marked done or dropped is left alone. */
+function featuresOnMaster(root) {
+  const ref = ['origin/master', 'master'].find((r) => tryGit(root, ['rev-parse', '--verify', '-q', r]) !== null);
+  if (!ref) return new Map();
+  const files = (tryGit(root, ['ls-tree', '-r', '--name-only', ref, 'docs/features/']) ?? '').split('\n');
+  const dirs = files.map((f) => f.match(/^docs\/features\/([^/]+)\/spec\.md$/)?.[1]).filter(Boolean);
+  return new Map(dirs.map((dir) => [dir, tryGit(root, ['show', `${ref}:docs/features/${dir}/spec.md`]) ?? '']));
+}
+
+const specMeta = (spec) => ({
+  playbook: spec?.match(/^>\s*Playbook:\s*([a-z-]+)/m)?.[1],
+  request: spec?.match(/^>\s*Request:\s*(.+)$/m)?.[1].trim(),
+});
 
 function readFromBranch(root, branch, rel, current) {
   if (branch === current) return readIf(path.join(root, rel));
@@ -258,22 +321,36 @@ export function collectFacts(root, { idea = null, github = collectGitHub, issues
   if (isWorkBranch(facts.branch) && closed.has(facts.branch) && !openPr.has(facts.branch)) facts.staleBranch = facts.branch;
 
   const branches = new Set([...workBranches(root), ...openPr.keys()]);
+  const approved = featuresOnMaster(root);
+  const waits = waitingLines(tickets);
+  const builds = new Map(); // dir → every branch that builds one of its lines, its PR open or closed
+  for (const branch of new Set([...branches, ...closed])) {
+    const at = lineOf(branch);
+    if (!at) continue;
+    const pr = openPr.get(branch) ?? prs.filter((p) => p.headRefName === branch).sort((a, b) => b.number - a.number)[0] ?? null;
+    const spec = pr && pr.state !== 'OPEN' ? null : readFromBranch(root, branch, `docs/features/${at.dir}/spec.md`, facts.branch);
+    builds.set(at.dir, [...(builds.get(at.dir) ?? []), { line: at.line, branch, pr, spec }]);
+  }
+  for (const [dir, spec] of approved) {
+    if (['done', 'dropped'].includes(parseStatus(spec))) continue;
+    facts.features.push({ dir, spec, onMaster: true, builds: builds.get(dir) ?? [], waits: waits[dir] ?? {}, ...specMeta(spec), pr: null });
+  }
   for (const branch of [...branches].sort()) {
     if (closed.has(branch) && !openPr.has(branch)) continue;
     if (branch.startsWith(AUTO_BRANCH)) {
       facts.features.push({ dir: branch.slice(AUTO_BRANCH.length), branch, spec: null, pr: openPr.get(branch) ?? null, ...autoStart(root, branch) });
       continue;
     }
+    if (branch.startsWith(BUILD_BRANCH)) continue;
     const dir = branch.slice(FEATURE_BRANCH.length);
+    if (approved.has(dir) && !openPr.has(branch)) continue; // its spec PR is merged
     const spec = readFromBranch(root, branch, `docs/features/${dir}/spec.md`, facts.branch);
     facts.features.push({
-      dir, branch, spec,
-      playbook: spec?.match(/^>\s*Playbook:\s*([a-z-]+)/m)?.[1],
-      request: spec?.match(/^>\s*Request:\s*(.+)$/m)?.[1].trim(),
+      dir, branch, spec, ...specMeta(spec),
       pr: openPr.get(branch) ?? null,
     });
   }
-  facts.tickets = sortTickets(tickets, [...branches, ...prs.map((p) => p.headRefName)], facts.features.map((f) => f.branch));
+  facts.tickets = sortTickets(tickets, [...branches, ...prs.map((p) => p.headRefName)], facts.features.map((f) => f.branch), prs.filter((p) => p.state !== 'MERGED').map((p) => p.number));
   for (const f of ['product.md', 'decisions.md']) {
     const t = readIf(path.join(root, 'docs', f));
     if (t) facts.otherDocs.push(t);
