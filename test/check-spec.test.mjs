@@ -44,6 +44,16 @@ test('more than half a page is reported; the UI section and comments do not coun
   assert.ok(!checkSpec(`${good}\n## UI\n${long}\n`).some((p) => /words; half a page/.test(p)));
 });
 
+test('stored data has its own section with a table of fields, outside the half page', () => {
+  const data = (body) => checkSpec(`${good}\n## Data\n${body}\n`);
+  const table = '### habit\n| Field | What it holds | Example |\n|---|---|---|\n| `name` | What Quan calls it | Read |';
+  assert.deepEqual(data(table), []);
+  assert.deepEqual(data(`${table}\n${'word '.repeat(260)}`), []);
+  assert.deepEqual(checkSpec(`${good}\n## Data\n${table}\n`.replaceAll('\n', '\r\n')), []);
+  assert.ok(data('A habit has a name.').some((p) => p.startsWith('"## Data" has no table of fields')));
+  assert.ok(data(table.replace('`name`', '`<field>`')).some((p) => p.includes('placeholders')));
+});
+
 test('the problem is one line, and every "Done when" line names its check', () => {
   assert.ok(checkSpec(good.replace('tomorrow.', 'tomorrow.\nAnd more.')).some((p) => p.includes('one sentence')));
   assert.ok(checkSpec(good.replace('resets it → `npm test`', 'resets it')).some((p) => p.startsWith('T2 names no check')));

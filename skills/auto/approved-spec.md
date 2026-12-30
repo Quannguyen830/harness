@@ -8,7 +8,7 @@ Quan has approved `docs/features/<NNN-slug>/spec.md`. You take the same steps as
 
 - You are on `feature/<NNN-slug>`, which already has its draft PR. Never start another branch.
 - The `Done when` lines are the units, in order. Start at the first unticked one. Each is one commit, `feat(<NNN>/T<n>): <what it does>` (or `fix`, `refactor`), with its code, tests, docs and the line ticked `- [x]`; run the check the line names first. Push after each, so that another session can go on from there.
-- Stop and ask also when the work needs a change to a decision, a `Done when` line or the scope. Up to 3 questions go in chat; more go as `> QUESTION` blocks under the spec section they concern.
+- Stop and ask also when the work needs a change to a decision, a `Done when` line, a stored field in `## Data` or the scope. Up to 3 questions go in chat; more go as `> QUESTION` blocks under the spec section they concern.
 - **A line with `(screens: …)`:** build the screen to its wireframe (layout, content, states, numbered notes) and to `docs/design.md`'s Visual direction, whose tokens you use as they are. If that says _Not chosen yet_, stop and ask. Capture every state at both widths with `node "${CLAUDE_PLUGIN_ROOT}/scripts/screenshot.mjs" <url> <prefix>` (or the Playwright MCP when a state needs clicks), filled with the wireframe's own sample content, and compare the images with the wireframe note by note.
 
 **Before step 3, with a UI section:** commit the final captures as `docs/features/<NNN-slug>/screenshots/<screen>-<state>`: `docs(<NNN>): screenshots`. For a **style** screen, also capture `master`'s version as `<screen>-before`.

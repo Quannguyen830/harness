@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { parseStatus, parseTasks, WIREFRAMES_RE } from './lib/state.mjs';
 
 const SECTIONS = ['Problem', 'Decisions', 'Done when', 'Out of scope'];
-const MAX_WORDS = 250; // half a page, without the header, comments and UI section
+const OPTIONAL = ['Data', 'UI'];
+const MAX_WORDS = 250; // half a page, without the header, comments and optional sections
 
 export const SCREEN_KINDS = ['new', 'layout', 'style'];
 const NEEDS_WIREFRAME = ['new', 'layout'];
@@ -88,13 +89,14 @@ export function checkSpec(text, { dir } = {}) {
     if (!sections.has(s)) problems.push(`missing section "## ${s}"`);
     else if (!sections.get(s)) problems.push(`section "## ${s}" is empty`);
   }
-  for (const s of sections.keys()) if (![...SECTIONS, 'UI'].includes(s)) problems.push(`section "## ${s}" does not belong in the spec; it has only ${SECTIONS.join(', ')} and, with screens, UI`);
+  for (const s of sections.keys()) if (![...SECTIONS, ...OPTIONAL].includes(s)) problems.push(`section "## ${s}" does not belong in the spec; it has only ${SECTIONS.join(', ')} and, when they apply, ${OPTIONAL.join(' and ')}`);
+  if (sections.has('Data') && !/^\|.*\|\s*\n\|[\s:|-]+\|\s*\n\|/m.test(sections.get('Data'))) problems.push('"## Data" has no table of fields; list them, or delete the section if nothing stored changes');
   const words = SECTIONS.flatMap((s) => sections.get(s)?.split(/\s+/).filter(Boolean) ?? []).length;
   if (words > MAX_WORDS) problems.push(`${words} words; half a page is at most ${MAX_WORDS}`);
   if (/\n/.test(sections.get('Problem') ?? '')) problems.push('"## Problem" must be one sentence on one line');
   if (!parseStatus(text)) problems.push('missing "> Status:" line');
   if (parseStatus(text) === 'asking') problems.push('"> Status: asking": set it to draft once Quan has settled the choices');
-  if (/<(title|problem|choice|reason|result|screen|test or command)>/.test(visible)) problems.push('template placeholders left in (e.g. <result>)');
+  if (/<(title|problem|choice|reason|result|screen|test or command|thing|field)>/.test(visible)) problems.push('template placeholders left in (e.g. <result>)');
 
   const tasks = parseTasks(sections.get('Done when') ?? '');
   if (!tasks.length) problems.push('no "Done when" lines (like "- [ ] T1: <result> → `<test or command>`")');
