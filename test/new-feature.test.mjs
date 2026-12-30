@@ -42,3 +42,18 @@ test('numbers continue across feature branches, and a branch is created', () => 
   assert.equal(r.dir, '005-export-csv');
   assert.equal(execFileSync('git', ['branch', '--show-current'], { cwd: root, encoding: 'utf8' }).trim(), 'feature/005-export-csv');
 });
+
+test('a worktree can start a feature while the main folder has master checked out, from the latest origin/master', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-nfw-'));
+  const g = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  const [origin, main, other, tree] = ['origin', 'main', 'other', 'tree'].map((d) => path.join(tmp, d));
+  const commit = (cwd, m) => g(cwd, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', m);
+  fs.mkdirSync(origin); g(origin, 'init', '-q', '--bare', '-b', 'master');
+  g(tmp, 'clone', '-q', origin, 'main'); g(main, 'checkout', '-q', '-B', 'master'); commit(main, 'one'); g(main, 'push', '-q', 'origin', 'master');
+  g(main, 'worktree', 'add', '-q', '--detach', tree);
+  g(tmp, 'clone', '-q', origin, 'other'); commit(other, 'two'); g(other, 'push', '-q', 'origin', 'master');
+  const r = createFeature(tree, 'export to CSV', { templateDir: path.resolve('templates'), branch: true });
+  assert.equal(g(tree, 'branch', '--show-current'), r.branch);
+  assert.equal(g(tree, 'log', '-1', '--format=%s'), 'two');
+  assert.equal(g(main, 'branch', '--show-current'), 'master');
+});

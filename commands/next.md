@@ -14,11 +14,23 @@ Arguments: `$ARGUMENTS`
 - If the arguments are empty or exactly `auto`, run: `node "${CLAUDE_PLUGIN_ROOT}/scripts/next-state.mjs"`
 - Otherwise the arguments are a new request; run: `node "${CLAUDE_PLUGIN_ROOT}/scripts/next-state.mjs" --idea "<the arguments>"`
 
-The script prints JSON `{ step, kind, reason, feature, branch, line, start, playbook, request, issue, pr, waiting, cleanup }`. Trust it; do not re-derive the state. If there is a `cleanup`, do it first.
+The script prints JSON `{ step, kind, reason, feature, branch, line, start, playbook, request, issue, pr, recentCommit, busy, waiting, cleanup }`. Trust it; do not re-derive the state. If there is a `cleanup`, do it first.
+
+### One session per piece of work
+
+A **piece of work** is one ticket, one Auto request, or one feature with its spec and all its lines. Each gets its own session in its own worktree, so Quan can hand out work from any session. Do this before a step that works on one (`auto`, `ticket`, `ask`, `spec`, `wireframe`, `build`, `feedback`), and before starting a new request, once you have chosen its lane.
+
+- **This is its session** when you were started for it, or already worked on it here: go on with section 2.
+- **`recentCommit` is set, and those commits aren't from this session:** another session may be on that branch. Name the branch and the time, and ask Quan before you touch it.
+- **`busy` is set:** this project already has work running, and it does one piece at a time. Name it and stop; offer to put a new request in the backlog. Other projects can run in parallel.
+- **Its session still exists** (`mcp__ccd_session_mgmt__list_sessions` shows its branch or PR): send the step there, and give Quan the link.
+- **Otherwise start one** with `mcp__ccd_session__start_session`: `initiation: "user_asked"` (one session per piece of work is Quan's standing rule), `use_worktree: true`. The brief holds Quan's request in his words or the ticket number, the playbook and the `Lane:` line or the feature, the skill to call (`harness:auto`, `harness:spec`, …), and that it is the session of this piece of work, up to a PR that is ready for Quan. Give Quan the link and stop.
+
+Without those tools (Claude Code in a terminal), do the work here.
 
 ## 2. Go to the feature's branch, then run exactly that step
 
-For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the pull if the branch has no upstream yet).
+For any step with a `branch`: `git checkout <branch>` and `git pull` (skip the pull if the branch has no upstream yet). If another worktree has the branch checked out, that worktree's session owns it: tell Quan instead of forcing it.
 
 | step | What you do |
 |---|---|
@@ -74,7 +86,7 @@ Pass the request in Quan's words, and the `line`. Say the playbook, the lane and
 
 ## 3. Auto mode
 
-Only when the arguments are exactly `auto`: after a step finishes, go back to section 1. Keep going while `kind` is `work`; stop at the first step whose `kind` is `needs-quan` (or `init`/`idle`/`blocked`), or when a stop-and-ask condition hits. Never merge a PR with code, never skip a gate. When you stop, list everything in `waiting` too.
+Only when the arguments are exactly `auto`: after a step finishes, here or in the session you started for it, go back to section 1. Keep going while `kind` is `work`; stop at the first step whose `kind` is `needs-quan` (or `init`/`idle`/`blocked`), or when a stop-and-ask condition hits. Never merge a PR with code, never skip a gate. When you stop, list everything in `waiting` too.
 
 Without `auto`, run one step and stop.
 

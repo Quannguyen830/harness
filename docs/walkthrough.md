@@ -87,7 +87,7 @@ Ticket nói rõ đây là gì, làm từng bước thế nào và trả lời ra
 
 Đừng nhầm: **làn Auto** là làm một việc không cần spec; **`/next auto`** là chạy liên tục.
 
-**Nhiều việc có thể mở cùng lúc**, `/next` ưu tiên theo thứ tự: comment của bạn, việc đang dở, ticket sẵn sàng cũ nhất, rồi mới tới những gì chờ bạn. Khi có 3 PR chờ bạn, nó ngừng lấy ticket mới.
+**Mỗi ticket hoặc tính năng có một phiên riêng.** Bạn giao việc ở phiên nào cũng được, agent tự mở phiên mới trong thư mục riêng (worktree) và đưa link. Trong một project mỗi lúc chỉ chạy một việc; các project khác nhau thì chạy song song được. Branch vừa có commit trong một giờ qua thì phiên khác phải hỏi bạn trước khi làm tiếp. `/next` ưu tiên: comment của bạn, việc đang dở, ticket sẵn sàng cũ nhất, rồi mới tới những gì chờ bạn. Khi có 3 PR chờ bạn, nó ngừng lấy ticket mới.
 
 **Agent dừng lại chờ bạn khi:**
 - tới Gate A hoặc Gate B;

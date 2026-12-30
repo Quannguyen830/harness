@@ -89,6 +89,20 @@ test('after the part to try, the rest of the feature waits for its ticket; chang
   assert.equal(featureStep(onMaster(tasks)).line, 'T2', 'the ticket is closed: go on');
 });
 
+test('a branch with a commit in the last hour is marked, and other work that seems to be running is named', () => {
+  const now = Date.parse('2026-12-30T12:00:00Z');
+  const ago = (minutes) => now - minutes * 60000;
+  const auto = (slug, minutes, p = null) => feature({ dir: `feature/${slug}`, branch: `auto/feature/${slug}`, pr: p, lastCommitAt: ago(minutes) });
+  const r = decide(base({ now, features: [auto('a', 12), auto('b', 59), auto('c', 60)] }));
+  assert.deepEqual([r.branch, r.recentCommit], ['auto/feature/a', '12 min ago']);
+  assert.deepEqual(r.busy, [{ feature: 'feature/b', branch: 'auto/feature/b', recentCommit: '59 min ago' }], 'an hour is no longer recent');
+  assert.equal(r.lastCommitAt, undefined);
+  assert.equal(decide(base({ now, idea: 'x', features: [auto('a', 12)] })).busy.length, 1, 'a new request hears about it too');
+  assert.equal(decide(base({ now, idea: 'x', features: [auto('a', 12, pr({ isDraft: false }))] })).busy, undefined, 'a PR that waits for Quan is not running work');
+  const line = decide(base({ now, features: [onMaster(['- [ ] T1: a'], { builds: [{ ...build('T1', null), lastCommitAt: ago(5) }] })] }));
+  assert.equal(line.recentCommit, '5 min ago');
+});
+
 test('a ticket waits for the PR or ticket it depends on', () => {
   assert.deepEqual(dependsOn('Depends on #7 and #9\n\nSee #3.'), [7, 9]);
   assert.deepEqual(dependsOn('It depends on nothing. #3'), []);

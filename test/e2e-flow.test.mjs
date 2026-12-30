@@ -170,6 +170,10 @@ test('auto lane on a real repo: an auto/ branch is found with its playbook and r
   git(root, 'checkout', '-q', 'master');
   const { step, branch, playbook, request } = state();
   assert.deepEqual([step, branch, playbook, request], ['auto', 'auto/bug-fix/label', 'bug-fix', 'the label is cut off, fix it']);
+  assert.equal(state().recentCommit, '0 min ago', 'another session may still be on it');
+  git(root, 'branch', 'auto/bug-fix/empty');
+  assert.equal(decide(collectFacts(root, { idea: 'x', github: () => prs, fetch: false })).busy.length, 1, 'the commits of master are not work on a branch');
+  git(root, 'branch', '-D', 'auto/bug-fix/empty');
   git(root, 'checkout', '-q', 'auto/bug-fix/label');
   prs.push({ number: 1, url: 'https://x/pull/1', headRefName: 'auto/bug-fix/label', state: 'OPEN', isDraft: false, conflicting: false, unansweredAt: null });
   assert.deepEqual([state().step, state().kind], ['gate-b', 'needs-quan']);
