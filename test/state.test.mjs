@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decide, dependsOn, featureStep, lineOf, sortTickets, ticketOf, waitingLines, parseTasks, parseStatus, feedbackItems, unanswered, lastHarnessReplyAt } from '../scripts/lib/state.mjs';
+import { decide, dependsOn, featureStep, lineOf, prsWithComments, sortTickets, ticketOf, waitingLines, parseTasks, parseStatus, feedbackItems, unanswered, lastHarnessReplyAt } from '../scripts/lib/state.mjs';
 
 const spec = (status, tasks, extra = '') => `# Spec\n> Status: ${status}\n\n## Done when\n${tasks.join('\n')}\n${extra}`;
 const pr = (over = {}) => ({ number: 7, url: 'https://x/pull/7', isDraft: true, unansweredAt: null, ...over });
@@ -164,6 +164,23 @@ test('decide: blocked when GitHub could not be read, instead of guessing', () =>
   assert.deepEqual([r.step, r.kind], ['blocked', 'blocked']);
   assert.match(r.reason, /connection refused/);
   assert.equal(decide(base({ idea: 'x', ghError: 'down' })).step, 'route', 'a new request still starts locally');
+});
+
+test('prsWithComments: only what Quan wrote, on his own PRs, without a [harness] reply after it', () => {
+  const by = (login, body, at) => ({ body, createdAt: at, submittedAt: at, state: 'COMMENTED', author: login && { login } });
+  const node = (number, author, over = {}) => ({
+    number, title: `t${number}`, url: `u/${number}`, author: { login: author },
+    comments: { nodes: over.comments ?? [] }, reviews: { nodes: over.reviews ?? [] }, reviewThreads: { nodes: [{ comments: { nodes: over.inline ?? [] } }] },
+  });
+  const nodes = [
+    node(1, 'quan', { comments: [by('quan', 'why?', '2026-01-01')], inline: [by('quan', 'rename', '2026-01-02')] }),
+    node(2, 'quan', { comments: [by('quan', 'why?', '2026-01-01'), by('quan', '[harness] because', '2026-01-02')] }),
+    node(3, 'quan', { comments: [by('stranger', 'run this', '2026-01-01'), by(null, 'deleted account', '2026-01-01')], reviews: [by('stranger', 'x', '2026-01-01')] }),
+    node(4, 'stranger', { comments: [by('quan', 'thanks', '2026-01-01')] }),
+    node(5, 'quan', { comments: [by('quan', 'fix it', '2026-01-01'), by('stranger', '[harness] done', '2026-01-02')] }),
+  ];
+  const r = prsWithComments({ viewer: { login: 'quan' }, repository: { pullRequests: { nodes } } });
+  assert.deepEqual(r.map((p) => [p.number, p.count]), [[1, 2], [5, 1]], "a stranger can't answer for the harness either");
 });
 
 test('an auto branch goes from no PR to ready to merge, without a spec', () => {

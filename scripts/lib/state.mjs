@@ -231,6 +231,21 @@ export function unanswered(pr, inline = []) {
   return feedbackItems(pr, inline).filter((f) => !since || f.at > since);
 }
 
+/** Keep only what `login` wrote. On a public repo anyone can comment, and that text would reach an agent. */
+export function writtenBy(login, pr, inline = []) {
+  const mine = (c) => c.author?.login === login;
+  return [{ ...pr, comments: (pr.comments ?? []).filter(mine), reviews: (pr.reviews ?? []).filter(mine) }, inline.filter((c) => c.user?.login === login)];
+}
+
+/** From the answer to OPEN_PRS_QUERY: Quan's own open PRs that hold a comment of his without a [harness] reply after it. */
+export function prsWithComments({ viewer, repository }) {
+  return repository.pullRequests.nodes.filter((p) => p.author?.login === viewer.login).flatMap((p) => {
+    const inline = p.reviewThreads.nodes.flatMap((t) => t.comments.nodes).map((c) => ({ body: c.body, created_at: c.createdAt, user: c.author, path: c.path }));
+    const count = unanswered(...writtenBy(viewer.login, { comments: p.comments.nodes, reviews: p.reviews.nodes }, inline)).length;
+    return count ? [{ number: p.number, title: p.title, url: p.url, count }] : [];
+  });
+}
+
 // ---------- impure side ----------
 
 const git = (root, args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -244,13 +259,32 @@ function inlineComments(root, number) {
   return JSON.parse(gh(root, ['api', `repos/${nameWithOwner}/pulls/${number}/comments`]));
 }
 
+const viewerLogin = (root) => gh(root, ['api', 'user', '--jq', '.login']).trim();
+
+const OPEN_PRS_QUERY = `query($owner: String!, $repo: String!) {
+  viewer { login }
+  repository(owner: $owner, name: $repo) { pullRequests(states: OPEN, last: 50) { nodes {
+    number title url author { login }
+    comments(last: 50) { nodes { body createdAt author { login } } }
+    reviews(last: 50) { nodes { state body submittedAt author { login } } }
+    reviewThreads(last: 50) { nodes { comments(last: 20) { nodes { body createdAt path author { login } } } } }
+  } } }
+}`;
+
+/** PRs that wait for an answer, in one quick call for the start of a session. Throws when GitHub can't be read. */
+export function fetchPrsWithComments(root, { timeout = 8000 } = {}) {
+  const out = execFileSync('gh', ['api', 'graphql', '-F', 'owner={owner}', '-F', 'repo={repo}', '-f', `query=${OPEN_PRS_QUERY}`],
+    { cwd: root, encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, GH_PROMPT_DISABLED: '1' } });
+  return prsWithComments(JSON.parse(out).data);
+}
+
 /** All PRs from feature, build and auto branches, normalised: { number, url, headRefName, state, isDraft, conflicting, unansweredAt }. */
 export function collectGitHub(root) {
   const prs = JSON.parse(gh(root, ['pr', 'list', '--state', 'all', '--limit', '200', '--json', PR_FIELDS]))
     .filter((p) => isWorkBranch(p.headRefName));
+  const login = prs.some((p) => p.state === 'OPEN') ? viewerLogin(root) : null;
   return prs.map((p) => {
-    const inline = p.state === 'OPEN' ? inlineComments(root, p.number) : [];
-    const open = p.state === 'OPEN' ? unanswered(p, inline) : [];
+    const open = p.state === 'OPEN' ? unanswered(...writtenBy(login, p, inlineComments(root, p.number))) : [];
     return { number: p.number, url: p.url, title: p.title, headRefName: p.headRefName, state: p.state, isDraft: p.isDraft, conflicting: p.mergeable === 'CONFLICTING', unansweredAt: open.at(-1)?.at ?? null };
   });
 }
@@ -266,11 +300,11 @@ export function collectTickets(root) {
   }
 }
 
-/** Unanswered feedback on one PR, for the feedback gear. */
+/** Quan's unanswered feedback on one PR, for the feedback gear. */
 export function fetchUnaddressed(root, number) {
   const p = JSON.parse(gh(root, ['pr', 'view', String(number), '--json', PR_FIELDS]));
-  const inline = inlineComments(root, number);
-  return { number: p.number, title: p.title, url: p.url, branch: p.headRefName, isDraft: p.isDraft, items: unanswered(p, inline) };
+  const items = unanswered(...writtenBy(viewerLogin(root), p, inlineComments(root, number)));
+  return { number: p.number, title: p.title, url: p.url, branch: p.headRefName, isDraft: p.isDraft, items };
 }
 
 function workBranches(root) {

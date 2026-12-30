@@ -50,7 +50,7 @@ Việc này phải lưu dữ liệu mới, nên đi Full.
 1. **Hỏi.** Agent chỉ hỏi những điều chọn sai thì tốn công sửa, tối đa 5 câu mỗi vòng, câu nào cũng có đáp án khuyên dùng. Project chưa có code thì luôn hỏi tech stack; có màn hình đầu tiên thì luôn hỏi dùng trên máy tính hay điện thoại.
 2. **Spec nửa trang.** Nó tạo branch `feature/001-<tên>`, viết `spec.md` và mở draft PR. Spec có bốn mục: Problem, Decisions, Done when, Out of scope. Nếu lưu dữ liệu, có thêm mục Data ghi từng trường để bạn chốt. Mỗi dòng Done when là một kết quả bạn thấy được, kèm cách kiểm tra.
 3. **Wireframe**, chỉ khi có màn hình mới hoặc đổi bố cục. Agent vẽ màn hình bằng hộp xám, ở đúng các cỡ màn hình bạn đã chọn (điện thoại, máy tính hoặc cả hai, ghi ở `docs/design.md`), mỗi trạng thái (có dữ liệu, trống, lỗi) một ảnh. Mỗi khối được đánh số kèm một câu nói nó để làm gì, và agent hỏi bạn bỏ được khối nào. Nếu project chưa chọn phong cách, nó vẽ thêm ba mẫu màu và chữ A, B, C để bạn chọn.
-4. **⛔ Gate A: bạn duyệt.** Comment vào dòng nào muốn sửa, hoặc nói "approved" trong chat hay trên PR. Khi bạn duyệt, agent merge PR spec đó. Trước lúc này chưa có dòng code nào.
+4. **⛔ Gate A: bạn duyệt.** Comment vào dòng nào muốn sửa, hoặc nói "approved" trong chat hay trên PR. Khi bạn duyệt, agent merge PR spec đó rồi code luôn, bạn không phải nhắc. Trước lúc này chưa có dòng code nào.
 5. **Code từng dòng.** Mỗi dòng Done when là một PR nhỏ trên branch riêng, `build/001-<tên>/t1`, `t2`…, merge xong app vẫn chạy được. Các bước giống làn Auto. Nếu có màn hình, ảnh thật được đặt cạnh wireframe.
 6. **⛔ Gate B: bạn merge từng PR.** Merge xong t1 thì t2 mới bắt đầu, từ `master` mới nhất. Dòng nào chờ bạn thì được bỏ qua tới khi ticket của nó đóng.
 7. **Dùng thử sớm.** Tính năng có màn hình mới hoặc nội dung làm hàng loạt thì t1 là một phần nhỏ dùng được, ví dụ một bài tập. Agent mở ticket chỉ cách thử rồi chờ. Bạn đồng ý thì nó làm tiếp; muốn sửa thì nó sửa phần đó và mời bạn thử lại.
@@ -59,7 +59,7 @@ Việc này phải lưu dữ liệu mới, nên đi Full.
 
 ### Khi bạn comment trên PR
 
-Comment lúc nào cũng được, ở cả hai làn. Gõ `/next`, agent sửa tài liệu trước, code sau, rồi trả lời bằng một comment bắt đầu bằng `[harness]`. Mỗi lần bạn phải sửa hoặc đổi ý đều được ghi vào `docs/interventions.md`, kèm lỗi thuộc về ai. Đọc file đó là biết harness hay hỏng ở đâu.
+Comment lúc nào cũng được, ở cả hai làn. Mở phiên mới thì agent báo PR nào có comment chưa trả lời; đang giữa phiên thì nó không tự thấy. Gõ `/next`, agent sửa tài liệu trước, code sau, rồi trả lời bằng một comment bắt đầu bằng `[harness]`. Mỗi lần bạn phải sửa hoặc đổi ý đều được ghi vào `docs/interventions.md`, kèm lỗi thuộc về ai. Đọc file đó là biết harness hay hỏng ở đâu.
 
 ### Muốn biết app hiện giờ làm được gì
 
@@ -114,7 +114,7 @@ Harness ghép từ vài loại mảnh:
 | **Template** | Mẫu file | `templates/spec.md` |
 
 Các hook:
-- **Mở phiên:** nạp luật chung vào project, nên sửa luật một chỗ là mọi project nhận.
+- **Mở phiên:** nạp luật chung vào project, nên sửa luật một chỗ là mọi project nhận; và báo comment PR đang chờ.
 - **Trước khi agent dừng:** nếu code có đổi thì chạy lệnh test của project. Test đỏ thì agent phải sửa tiếp; đỏ lần thứ ba liên tiếp thì nó được dừng và báo bạn.
 - **Trước khi chạy lệnh, đọc hoặc sửa file:** chặn lệnh nguy hiểm và file bí mật. Đây là lưới đỡ lỗi bất cẩn, không phải tường bảo mật; lệnh chạy qua PowerShell không được kiểm tra.
 

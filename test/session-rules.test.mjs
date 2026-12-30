@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 
+import { commentsNote } from '../hooks/session-rules.mjs';
+
 const hook = path.resolve('hooks/session-rules.mjs');
 const fire = (cwd) => spawnSync(process.execPath, [hook], { input: JSON.stringify({ cwd, source: 'startup' }), encoding: 'utf8' });
 
@@ -30,4 +32,19 @@ test('prints nothing outside a harness project', () => {
   const r = fire(repo(false));
   assert.equal(r.status, 0);
   assert.equal(r.stdout, '');
+});
+
+test('names the PRs with a waiting comment, and is silent when there are none', () => {
+  assert.equal(commentsNote([]), '');
+  const note = commentsNote([{ number: 12, title: 'feat: x', url: 'https://x/pull/12', count: 2 }]);
+  assert.match(note, /PR #12 "feat: x": 2 comments, https:\/\/x\/pull\/12/);
+});
+
+test('without gh the rules are printed as usual, with no error', () => {
+  const dir = repo(true);
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== 'path'));
+  const r = spawnSync(process.execPath, [hook], { input: JSON.stringify({ cwd: dir }), encoding: 'utf8', env: { ...env, PATH: '' } });
+  assert.deepEqual([r.status, r.stderr], [0, '']);
+  assert.match(r.stdout, /^# Harness rules/);
+  assert.doesNotMatch(r.stdout, /wait for an answer/);
 });
