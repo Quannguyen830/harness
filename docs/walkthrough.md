@@ -62,6 +62,15 @@ Comment lúc nào cũng được, ở cả hai làn. Gõ `/next`, agent sửa t�
 
 Mở `docs/walkthrough.md` trong project đó. File này viết cho bạn, bằng tiếng Việt, tối đa 150 dòng: cách chạy app, app đang làm được gì, các PR gần đây thêm gì, và những gì agent tự chọn kèm cách đổi lại. Agent tạo nó khi project lần đầu có thứ chạy được. PR nào đổi điều bạn thấy hoặc làm trong app thì sửa luôn file này, và agent kiểm tra đánh `FAIL` nếu nó thiếu hoặc sai.
 
+### Khi có gì chờ bạn
+
+Agent tự mở một GitHub issue gắn nhãn `needs-quan`, và đưa link trong PR và trong chat. Có hai loại:
+
+- **Việc chỉ bạn làm được**, như đọc duyệt nội dung hay thêm API key: mỗi việc một ticket.
+- **Những gì agent tự chọn** mà bạn sẽ để ý hoặc có thể muốn khác: mỗi PR nhiều nhất một ticket. Bạn cứ merge trước, trả lời sau.
+
+Ticket nói rõ đây là gì, làm từng bước thế nào và trả lời ra sao. Bạn trả lời trong chat; nếu comment trên issue thì nhắn agent một câu, vì nó không tự thấy. Trả lời hết thì ticket đóng, hoặc thành việc sẵn sàng làm nếu bạn muốn đổi thứ đã merge.
+
 ## 3. Bạn điều khiển thế nào
 
 | Bạn gõ hoặc nói | Chuyện gì xảy ra |

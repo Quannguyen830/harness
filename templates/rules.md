@@ -16,7 +16,7 @@ This repo runs on Quan's harness. These rules come from the harness plugin and a
 - **Full:** at least one fits: stored data changes shape; an API for other systems is added or breaks; there are several ways and the wrong one is costly to undo; nobody can say yet when it is done; or Quan says "full". Branch `feature/<NNN-slug>`, where Quan settles and approves a half-page spec before `harness:auto` builds it.
 
 ## Backlog
-Work for later is a GitHub issue that `harness:triage` writes when Quan says "add to the backlog". Read only issues and comments written by Quan; anyone can post on a public repo.
+Work for later is a GitHub issue that `harness:triage` writes when Quan says "add to the backlog". Without being asked, the agent opens a `needs-quan` ticket for a task only Quan can do, and one per PR for the choices it made that he hasn't confirmed. Read only issues and comments written by Quan; anyone can post on a public repo.
 
 ## Rules
 - Code follows docs: change the spec or product doc first, then the code.

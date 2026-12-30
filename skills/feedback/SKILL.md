@@ -22,6 +22,7 @@ An Auto PR (`auto/` branch) has no spec: where the table says spec, change `docs
 | Changes *what* the feature should do (a `Done when` line, the scope, a decision) | **Spec first:** edit the spec (and `docs/decisions.md` if it outlives the feature), then the code. If the spec isn't approved yet, editing the spec is all there is |
 | On a wireframe (a note line, an image, "move X") | Edit `wireframes/<screen>.html`, render each changed state again with `scripts/screenshot.mjs`, update the screen's notes in the spec. Adding a screen or turning one into new/layout instead: add or edit its UI block and set `> Wireframes: pending`, so `/next` draws it before Gate A |
 | Changes *how*, within the spec | Change the code and its tests |
+| Confirms or changes a choice listed in the PR's `needs-quan` ticket | Make the change if there is one, then settle the ticket as [waiting-for-quan.md](../triage/waiting-for-quan.md) says |
 | A question | Answer it in your reply; change nothing unless the answer shows a defect |
 | Ambiguous, or reaches into another feature | Stop and ask (a few in chat; many as `> QUESTION` blocks in the spec) |
 
