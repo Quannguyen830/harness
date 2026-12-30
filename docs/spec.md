@@ -329,14 +329,14 @@ Each stands on its own: what it is, what to do step by step, how to answer, and 
 
 | Group | What is in it |
 |---|---|
-| Needs Quan | `needs-quan` tickets and PRs with their reason, specs with a question or at Gate A, sessions that wait for him. What blocks an agent comes first, then the oldest |
+| Needs Quan | `needs-quan` tickets and PRs with their reason, specs with a question or at Gate A, a line whose PR was closed, sessions that wait for him. What blocks an agent comes first, then the oldest |
 | State unknown | Whatever fits no other group: a PR without a label or a reason, a branch without a PR, a wrongly labelled ticket. A forgotten label can't hide work |
 | Merged without him | PRs of level `later` (§4.4) from the last 7 days |
 | Can be cleaned up | Branches of merged or closed PRs, finished sessions |
 
 - **He answers there,** one item at a time. The agent records the answer in the ticket or PR, and work that it frees starts at once in its own session.
 - **Nothing is closed, deleted or archived without his yes** to that list.
-- **If GitHub can't be read, it says so.** An empty list always means that nothing waits. Only what he wrote is read; PRs by others are counted, not shown.
+- **If GitHub can't be read, it says so.** An empty list means that nothing waits; when a list was cut off, a note says so. Only what he wrote is read; PRs by others are counted, not shown.
 - **`/next` is for work, `/inbox` for what stops it.** `/next` knows one project and picks the next step; the inbox knows them all and picks nothing.
 
 ## 5. Gear contract

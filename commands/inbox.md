@@ -12,7 +12,7 @@ Arguments: `$ARGUMENTS`
 
 Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/inbox.mjs"`, with `--repo <owner>/<name>` when he names one project. If it prints an `error`, tell him that and stop: you don't know whether something waits.
 
-In the desktop app, also call `mcp__ccd_session_mgmt__list_sessions`. A session whose `state` is `needs_input` or `failed` waits for him. Match sessions to the items by branch or PR, and show each pair once, as the item with a link to its session.
+In the desktop app, also call `mcp__ccd_session_mgmt__list_sessions` with `limit: 200` (its default leaves out all but the newest 20; if 200 come back, say that older ones weren't looked at). A session whose `state` is `needs_input` or `failed` waits for him. Match sessions to the items by branch or PR, and show each pair once, as the item with a link to its session.
 
 ## 2. Show
 
@@ -22,7 +22,7 @@ In his language, short enough for one screen. Leave out an empty group; when all
 2. **State unknown** (`unknown`): nobody is on these, and nothing says why. Give each your proposal: finish it, label it, or close it. Group those that are alike.
 3. **Merged without you** (`merged`): the last 7 days, one line each, newest last. He may look; nothing is expected.
 4. **Can be cleaned up** (`cleanup`): a count per project.
-5. One line for the rest: how many tickets are `ready` for an agent, what is `working` now, and the `notes`.
+5. One line for the rest: what is `ready` for an agent, what is `working` now, and the `notes`. Name a `ready` PR with a comment of his that nobody answered, and offer to have it handled now.
 
 Then propose the first item under "Needs you" and ask what he wants to do with it.
 
@@ -32,8 +32,10 @@ Open the item first (`gh issue view <n> -R <repo> --json title,body,comments --j
 
 | Item | On his answer |
 |---|---|
-| Ticket | Record and settle it as "When Quan answers" in `${CLAUDE_PLUGIN_ROOT}/skills/triage/waiting-for-quan.md` says; a ticket with a type label as `harness:triage` says. Pass `-R <repo>` to every `gh` command |
+| Ticket | Record and settle it as "When Quan answers" in `${CLAUDE_PLUGIN_ROOT}/skills/triage/waiting-for-quan.md` says; one labelled `feature`, `bug-fix` or `refactoring` as `harness:triage` says. Pass `-R <repo>` to every `gh` command |
 | PR that waits for his review | "Merge it": the project's session follows "When Quan reviews" in `${CLAUDE_PLUGIN_ROOT}/skills/auto/merging.md`. Changes: it follows `harness:feedback` |
+| Ticket labelled `full` | It needs a spec, not an answer: ask whether to start it now. On his yes, remove `needs-quan` and have the project's session call `harness:spec`, as "Do #12" in `${CLAUDE_PLUGIN_ROOT}/commands/next.md` says. Never label it `ready-for-agent` |
+| Feature whose PR was closed | Ask what was wrong. The project's session builds the line again only when he says so |
 | Spec | "Approved" or changes: the project's session follows `harness:spec` or `harness:feedback`. For open questions, ask them here and pass on the answers |
 | Session | Pass his answer on, in his words |
 | State unknown | Do what he chose: finish it in the project's session, add the label with its reason, or close it |
@@ -49,6 +51,6 @@ Show exactly what would go, then ask once per group. His yes covers only what yo
 - **Branches of merged PRs:** `gh api -X DELETE repos/<repo>/git/refs/heads/<branch>`.
 - **Branches marked `unmerged`:** ask about each one, and say what is lost.
 - **Old PRs he gives up:** `gh pr close <n> -R <repo> --comment "[harness] Closed: <his reason>"`. Keep the branch unless he says otherwise.
-- **Finished sessions** (their PR is merged or closed, nothing running): archive them with `mcp__ccd_session_mgmt__archive_session`. Archiving can delete files that git ignores in the session's worktree, such as `.env`: say so when you ask.
+- **Finished sessions** (their PR is merged or closed, nothing running): archive them with `mcp__ccd_session_mgmt__archive_session`. Don't judge by a PR marked `prLinkedByClaude`: it isn't the session's own. Archiving takes the session's finished side sessions with it, and can delete files that git ignores in the session's worktree, such as `.env`: say so when you ask.
 
 Read the list again just before you delete, and leave out what changed. End with what you did, and what still waits.

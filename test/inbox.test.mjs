@@ -10,7 +10,7 @@ const labels = (...l) => nodes(l.map((name) => ({ name })));
 const by = (login, body, at) => ({ body, createdAt: at, author: { login } });
 const pr = (number, headRefName, over = {}) => ({ number, title: `p${number}`, url: `u/${number}`, body: '', createdAt: OLD, isDraft: false, headRefName, author: { login: 'quan' }, labels: labels(), comments: nodes([]), reviews: nodes([]), reviewThreads: nodes([]), ...over });
 const issue = (number, body, ...l) => ({ number, title: `i${number}`, url: `i/${number}`, body, createdAt: OLD, labels: labels(...l) });
-const branch = (name, over = {}, ...prs) => ({ name, target: { oid: 'tip', committedDate: OLD, ...over }, associatedPullRequests: nodes(prs) });
+const branch = (name, over = {}, ...prs) => ({ name, target: { oid: 'tip', committedDate: OLD, ...over }, associatedPullRequests: nodes(prs.map((p) => ({ baseRefName: 'master', ...p }))) });
 const repo = (over = {}) => ({ nameWithOwner: 'quan/app', defaultBranchRef: { name: 'master' }, open: nodes([]), done: nodes([]), issues: nodes([]), refs: nodes([branch('master')]), ...over });
 const sort = (over, specs) => sortRepo(repo(over), 'quan', specs, NOW);
 const ids = (group) => group.map((x) => x.number ?? x.branch);
@@ -60,11 +60,11 @@ test('work with a fresh commit is running, not unknown', () => {
 test('a branch can go only when its last commit is in its merged PR', () => {
   const r = sort({ refs: nodes([
     branch('master'), branch('a', {}, { number: 1, state: 'MERGED', headRefOid: 'tip' }), branch('b', {}, { number: 2, state: 'MERGED', headRefOid: 'older' }),
-    branch('c', {}, { number: 3, state: 'CLOSED', headRefOid: 'tip' }), branch('d'), branch('e', {}, { number: 5, state: 'OPEN' }),
+    branch('c', {}, { number: 3, state: 'CLOSED', headRefOid: 'tip' }), branch('d'), branch('f', {}, { number: 6, state: 'MERGED', headRefOid: 'tip', baseRefName: 'a' }), branch('e', {}, { number: 5, state: 'OPEN' }),
   ]) });
   assert.deepEqual(r.cleanup.map((x) => [x.branch, x.unmerged]), [['a', undefined], ['c', true]]);
-  assert.deepEqual(ids(r.unknown), ['b', 'd']);
-  assert.match(r.unknown[0].reason, /not in PR #2/);
+  assert.deepEqual(ids(r.unknown), ['b', 'd', 'f'], 'f was merged into another branch');
+  assert.match(r.unknown[0].reason, /PR #2 did not bring/);
 });
 
 test('tickets: what blocks an agent is marked, wrong labels are unknown, no ticket is lost', () => {
@@ -104,11 +104,42 @@ test('only repos with a harness.json are read, over every page', async () => {
   };
   assert.deepEqual((await collectInbox({ graphql, now: NOW })).repos, ['quan/a', 'quan/b']);
   assert.deepEqual(asked.sort(), ['a', 'b']);
-  await assert.rejects(collectInbox({ graphql, only: ['quan/a-plain'] }), /not a repo/);
+  await assert.rejects(collectInbox({ graphql, only: ['quan/a-plain'] }), /Not a repo/);
+  assert.deepEqual((await collectInbox({ graphql, only: ['Quan/B'], now: NOW })).repos, ['quan/b']);
 });
 
 test('GitHub down: an error and exit 1, never an empty list', () => {
   const r = spawnSync(process.execPath, ['scripts/inbox.mjs'], { encoding: 'utf8', env: { ...process.env, GH_TOKEN: 'bad', GITHUB_TOKEN: '', GH_HOST: 'localhost:9' } });
   assert.equal(r.status, 1);
   assert.match(JSON.parse(r.stdout).error, /could not be read/);
+});
+
+const onMaster = (text) => ({ entries: [{ name: '001-a', object: { entries: [{ name: 'spec.md', object: { text } }, { name: 'wireframes', object: {} }] } }, { name: 'README.md', object: {} }] });
+const SPEC = '# S\n> Status: approved\n\n- [x] T1: a\n- [ ] T2: b\n- [ ] T3: c\n';
+
+test('an approved feature on master is never lost between its PRs', () => {
+  const at = (over) => sort({ features: onMaster(SPEC), ...over });
+  const closed = { ...pr(7, 'build/001-a/t2'), state: 'CLOSED' };
+  const gone = at({ done: nodes([closed]) });
+  assert.deepEqual(gone.needsQuan.map((x) => [x.title, x.url, x.blocks]), [['001-a/T2', 'u/7', true]]);
+  const kept = at({ done: nodes([closed]), refs: nodes([branch('build/001-a/t2', {}, { number: 7, state: 'CLOSED', headRefOid: 'tip' })]) });
+  assert.deepEqual([kept.needsQuan.length, kept.cleanup.length], [1, 0], 'not offered for deletion while the question is open');
+  assert.deepEqual(at({}).ready.map((x) => x.title), ['001-a/T2'], 'nobody has started the next line');
+  const building = at({ open: nodes([pr(8, 'build/001-a/t2')]) });
+  assert.deepEqual([building.ready.length, ids(building.unknown)], [0, [8]]);
+  const held = at({ issues: nodes([issue(9, 'Try first: 001-a', 'needs-quan')]) });
+  assert.deepEqual([ids(held.needsQuan), held.ready], [[9], []]);
+  assert.deepEqual(sort({ features: onMaster(SPEC.replace('approved', 'dropped')) }).ready, []);
+});
+
+test('questions are shown at once, also on a branch with a fresh commit and in the project docs', () => {
+  const fresh = { committedDate: '2026-12-30T11:45:00Z' };
+  const specs = { 'feature/001-a': '# S\n> Status: asking\n', 'build/002-b/t1': '# S\n> Status: approved\n> QUESTION (T1): ?\n' };
+  const r = sort({ refs: nodes([branch('feature/001-a', fresh), branch('build/002-b/t1', fresh)]), product: { text: '> QUESTION: which?' } }, specs);
+  assert.deepEqual(r.needsQuan.map((x) => x.branch ?? x.title), ['docs/product.md', 'feature/001-a', 'build/002-b/t1']);
+});
+
+test('a ticket that depends on a PR closed without a merge says so', () => {
+  const r = sort({ issues: nodes([issue(5, 'Depends on #7', 'feature', 'ready-for-agent')]), done: nodes([{ ...pr(7, 'fix'), state: 'CLOSED' }]) });
+  assert.match(r.ready[0].reason, /Depends on #7/);
 });
